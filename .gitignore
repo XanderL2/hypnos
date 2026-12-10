@@ -1,0 +1,20 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Bytecode / caché
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Variables de entorno y secretos
+.env
+*.db
+*.sqlite3
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
