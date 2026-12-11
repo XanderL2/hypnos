@@ -42,11 +42,7 @@ class CommandPaletteScreen(ModalScreen):
 
     AUTO_FOCUS = ""
 
-    BINDINGS = [
-        Binding("slash", "filter", "Filter"),
-        Binding("q", "dismiss", "Close"),
-        Binding("escape", "dismiss", "Close", show=False),
-    ]
+    BINDINGS = [Binding("escape", "dismiss", "Close", key_display="q")]
 
     DEFAULT_CSS = """
     CommandPaletteScreen {
@@ -122,12 +118,6 @@ class CommandPaletteScreen(ModalScreen):
         margin-left: 2;
         color: $fg-secondary;
     }
-
-    CommandPaletteScreen #tip {
-        padding: 1 2;
-        background: $bg;
-        color: $fg-secondary;
-    }
     """
 
     def compose(self) -> ComposeResult:
@@ -145,15 +135,11 @@ class CommandPaletteScreen(ModalScreen):
                                 yield Static(key, classes="shortcut-key")
                                 yield Static(text, classes="shortcut-text")
 
-            yield Static(
-                "[b $bg on $accent] P [/]  Command palette: type what you want to do, "
-                "e.g. [$fg]«generate username»[/] or [$fg]«audit»[/].",
-                id="tip",
-            )
-        yield AppFooter(pinned=("dismiss", "open_palette"))
+        yield AppFooter()
 
-    def action_filter(self) -> None:
-        self.app.start_editing(self.query_one("#filter", TextInput))
+    def search_input(self) -> TextInput:
+        """Search (/) on this screen types in the filter box."""
+        return self.query_one("#filter", TextInput)
 
     def on_input_changed(self, event: Input.Changed) -> None:
         text = event.value.lower()

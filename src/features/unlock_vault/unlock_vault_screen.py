@@ -13,6 +13,7 @@ from shared.components import (
     ListRow,
     Panel,
     PasswordInput,
+    Toggle,
 )
 
 LOGO = """\
@@ -134,6 +135,13 @@ class UnlockVaultScreen(Screen):
 
     def on_mount(self) -> None:
         self.app.start_editing(self.query_one("#password", PasswordInput))
+
+    def action_toggle_visibility(self) -> None:
+        toggle = self.query_one("#password Toggle", Toggle)
+        toggle.value = not toggle.value
+
+    def action_lock(self) -> None:
+        self.notify("The vault is already locked.")
 
     def _recent_rows(self) -> list[ListRow]:
         rows = []

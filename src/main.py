@@ -8,10 +8,30 @@ from features.unlock_vault import UnlockVaultScreen
 class MyApp(VimApp):
 
     BINDINGS = [
-        Binding("P", "open_palette", "Palette", priority=True),
+        Binding("ctrl+g", "feature('generator', 'Generator')", show=False, priority=True),
+        Binding("ctrl+l", "feature('lock', 'Lock')", show=False, priority=True),
     ]
 
-    NORMAL_MODE_ACTIONS = VimApp.NORMAL_MODE_ACTIONS | {"open_palette"}
+    KEY_SEQUENCES = VimApp.KEY_SEQUENCES | {
+        "?": "open_help",
+        "o": "feature('new_entry', 'New entry')",
+        "i": "feature('edit_entry', 'Edit')",
+        "y": "feature('copy_password', 'Copy password')",
+        "Y": "feature('copy_username', 'Copy username')",
+        "v": "feature('toggle_visibility', 'Show / hide')",
+        "f": "feature('toggle_favorite', 'Favorite')",
+        "dd": "feature('delete_entry', 'Delete')",
+        "a": "feature('audit', 'Audit')",
+        "O": "feature('new_group', 'New group')",
+    }
+
+    KEY_HINTS = VimApp.KEY_HINTS | {"?": "Help"}
+
+    COMMANDS = VimApp.COMMANDS | {
+        "w": "feature('save', 'Save')",
+        "set": "feature('settings', 'Settings')",
+        "help": "open_help",
+    }
 
     def __init__(self) -> None:
         super().__init__()
@@ -22,7 +42,7 @@ class MyApp(VimApp):
     def on_mount(self) -> None:
         self.push_screen(UnlockVaultScreen())
 
-    def action_open_palette(self) -> None:
+    def action_open_help(self) -> None:
         if not isinstance(self.screen, CommandPaletteScreen):
             self.push_screen(CommandPaletteScreen())
 

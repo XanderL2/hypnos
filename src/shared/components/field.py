@@ -46,6 +46,10 @@ class Field(Vertical):
         self._hint = hint
         self._hint_tone = hint_tone
 
+    @property
+    def label(self) -> str:
+        return self._label
+
     def compose_add_child(self, widget: Widget) -> None:
         self._content.append(widget)
 
