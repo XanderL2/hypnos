@@ -4,7 +4,7 @@ from textual.screen import Screen
 from textual.widget import Widget
 from textual.widgets import Static
 
-from .text_input import TextInput
+from ..inputs.text_input import TextInput
 
 
 class _PromptInput(TextInput):

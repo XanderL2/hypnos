@@ -4,8 +4,7 @@ from textual.timer import Timer
 from textual.widget import Widget
 from textual.widgets import Button, Input, ListView, Select, Static, Switch
 
-from shared.components.app_footer import AppFooter
-from shared.components.field import Field
+from shared.components import AppFooter, Field
 
 KEY_NAMES = {"!": "exclamation_mark", "?": "question_mark", ":": "colon", "/": "slash"}
 """Textual's name for keys that are not letters."""
