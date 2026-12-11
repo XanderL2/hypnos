@@ -20,6 +20,11 @@ class Panel(Vertical):
         padding: 1 2;
     }
 
+    Panel:focus-within > .panel--body {
+        border: round $accent;
+        border-title-color: $accent;
+    }
+
     Panel.-accent > .panel--body {
         border: round $accent;
         border-title-color: $accent;

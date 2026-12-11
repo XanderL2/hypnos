@@ -1,9 +1,19 @@
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
-from textual.widgets import Footer, Static
+from textual.widgets import ListView, Static
 
-from shared.components import ActionButton, AppHeader, Dropdown, Field, Panel, PasswordInput
+from shared.components import (
+    ActionButton,
+    AppFooter,
+    AppHeader,
+    Dropdown,
+    Field,
+    ItemList,
+    ListRow,
+    Panel,
+    PasswordInput,
+)
 
 LOGO = """\
 ╔═╗ ╔═╗ ╔═╗ ╔═╗
@@ -11,9 +21,9 @@ LOGO = """\
 ╚═╝ ╚═╝ ╚═╝ ╚═╝"""
 
 RECENT_VAULTS = [
-    ("personal.kdbx", "~/vaults · 2 h ago · 142 entries"),
-    ("work.kdbx", "~/Sync · yesterday · 58 entries"),
-    ("servers.kdbx", "~/ops · 6 days ago · 23 entries"),
+    ("~/vaults/personal.kdbx", "2 h ago · 142 entries"),
+    ("~/Sync/work.kdbx", "yesterday · 58 entries"),
+    ("~/ops/servers.kdbx", "6 days ago · 23 entries"),
 ]
 
 
@@ -67,17 +77,6 @@ class UnlockVaultScreen(Screen):
         padding: 1;
     }
 
-    UnlockVaultScreen .recent {
-        padding: 0 1;
-        margin-bottom: 1;
-        border-left: outer transparent;
-    }
-
-    UnlockVaultScreen .recent.-selected {
-        background: $bg-selected;
-        border-left: outer $accent;
-    }
-
     UnlockVaultScreen #actions {
         height: auto;
     }
@@ -109,12 +108,12 @@ class UnlockVaultScreen(Screen):
             yield Static("secrets that make no noise", id="tagline")
 
             with Horizontal(id="panels"):
-                with Panel(title="Open vault", subtitle="KDBX 4", accent=True, id="unlock-panel"):
+                with Panel(title="Open vault", subtitle="KDBX 4", id="unlock-panel"):
                     yield Field(
                         "Vault",
                         Dropdown(
-                            [("~/vaults/personal.kdbx", "personal"), ("~/vaults/work.kdbx", "work")],
-                            value="personal",
+                            [(path, path) for path, _ in RECENT_VAULTS],
+                            value=RECENT_VAULTS[0][0],
                             allow_blank=False,
                             id="vault",
                         ),
@@ -127,14 +126,22 @@ class UnlockVaultScreen(Screen):
                         yield Static("▬ key file", id="key-file")
 
                 with Panel(title="Recent", id="recent-panel"):
-                    for index, (name, detail) in enumerate(RECENT_VAULTS):
-                        recent = Static(f"[b]{name}[/b]\n[$fg-muted]{detail}[/]", classes="recent")
-                        recent.set_class(index == 0, "-selected")
-                        yield recent
+                    yield ItemList(*self._recent_rows(), id="recent")
 
             yield Static("Locks after 5 min of inactivity", id="security-info")
 
-        yield Footer()
+        yield AppFooter()
 
     def on_mount(self) -> None:
-        self.query_one("#password", PasswordInput).focus()
+        self.app.start_editing(self.query_one("#password", PasswordInput))
+
+    def _recent_rows(self) -> list[ListRow]:
+        rows = []
+        for path, detail in RECENT_VAULTS:
+            folder, file_name = path.rsplit("/", 1)
+            rows.append(ListRow(file_name, f"{folder} · {detail}", name=path))
+        return rows
+
+    def on_list_view_selected(self, event: ListView.Selected) -> None:
+        self.query_one("#vault", Dropdown).value = event.item.name
+        self.app.start_editing(self.query_one("#password", PasswordInput))

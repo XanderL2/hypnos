@@ -1,8 +1,17 @@
+from textual import events
+from textual.binding import Binding
 from textual.widgets import Input
 
 
 class TextInput(Input):
-    """Text box: dark background, thin border, accent border when focused."""
+    """Text box: dark background, thin border, accent border when focused.
+
+    In an app with vim-style keys, you can only type after pressing enter on it.
+    """
+
+    BINDINGS = [Binding("enter", "submit", "Confirm", key_display="enter")]
+
+    SCOPED_CSS = False
 
     DEFAULT_CSS = """
     TextInput {
@@ -17,5 +26,30 @@ class TextInput(Input):
         &.-invalid {
             border: solid $error;
         }
+        & > .input--cursor {
+            background: transparent;
+            color: $fg;
+            text-style: none;
+        }
+    }
+
+    .-inside TextInput > .input--cursor {
+        background: $input-cursor-background;
+        color: $input-cursor-foreground;
+        text-style: $input-cursor-text-style;
     }
     """
+
+    def _can_type(self) -> bool:
+        is_editing = getattr(self.app, "is_editing", None)
+        return is_editing is None or is_editing()
+
+    def check_consume_key(self, key: str, character: str | None) -> bool:
+        return self._can_type() and super().check_consume_key(key, character)
+
+    async def _on_key(self, event: events.Key) -> None:
+        if event.is_printable and not self._can_type():
+            event.stop()
+            event.prevent_default()
+            return
+        await super()._on_key(event)

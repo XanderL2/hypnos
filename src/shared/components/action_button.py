@@ -1,10 +1,13 @@
 from typing import Literal
 
+from textual.binding import Binding
 from textual.widgets import Button
 
 
 class ActionButton(Button):
     """Raised button: `primary` (accent color) or `secondary` (gray)."""
+
+    BINDINGS = [Binding("enter", "press", "Press", key_display="enter")]
 
     DEFAULT_CSS = """
     ActionButton.-style-default {
@@ -22,8 +25,11 @@ class ActionButton(Button):
             border-top: tall $line-button-top;
         }
         &:focus {
-            text-style: none;
-            background-tint: $fg 8%;
+            color: $accent;
+            text-style: bold;
+            background-tint: transparent;
+            border-top: tall $accent;
+            border-bottom: tall $accent-dark;
         }
         &.-active {
             background: $bg-button;
@@ -44,7 +50,11 @@ class ActionButton(Button):
                 border-top: tall $accent-light;
             }
             &:focus {
+                color: $bg;
                 text-style: bold;
+                background: $accent-light;
+                border-top: tall $fg;
+                border-bottom: tall $accent;
             }
             &.-active {
                 background: $accent;

@@ -1,4 +1,5 @@
 from textual.app import ComposeResult, RenderResult
+from textual.binding import Binding
 from textual.containers import Horizontal
 from textual.content import Content
 from textual.events import Click
@@ -8,6 +9,11 @@ from textual.widgets import Label, Switch
 
 class _TrackSwitch(Switch):
     """Switch drawn with full cells: a colored track and a 2-cell knob."""
+
+    BINDINGS = [
+        Binding("enter", "toggle_switch", "Toggle", key_display="enter"),
+        Binding("space", "toggle_switch", "Toggle", show=False),
+    ]
 
     def render(self) -> RenderResult:
         width = max(self.size.width, 2)
@@ -51,6 +57,10 @@ class Toggle(Horizontal):
         }
         &.-on > .toggle--label {
             color: $fg;
+        }
+        &:focus-within > .toggle--label {
+            color: $accent;
+            text-style: underline;
         }
         & > .toggle--hint {
             margin-left: 1;
