@@ -2,7 +2,7 @@ from textual.widgets import Select
 
 
 class Dropdown(Select):
-    """Desplegable con el mismo aspecto que `TextInput`."""
+    """Dropdown list that looks like `TextInput`."""
 
     DEFAULT_CSS = """
     Dropdown {

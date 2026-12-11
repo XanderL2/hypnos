@@ -4,7 +4,7 @@ from textual.widgets import Button
 
 
 class ActionButton(Button):
-    """Botón con relieve: `primary` (color de acento) o `secondary` (gris)."""
+    """Raised button: `primary` (accent color) or `secondary` (gray)."""
 
     DEFAULT_CSS = """
     ActionButton.-style-default {

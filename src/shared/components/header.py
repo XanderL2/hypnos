@@ -4,7 +4,7 @@ from textual.widgets import Header
 
 
 class AppHeader(Header):
-    """Cabecera de la app: icono, título · subtítulo y reloj."""
+    """App header: icon, title · subtitle and clock."""
 
     DEFAULT_CSS = """
     AppHeader {
@@ -24,13 +24,14 @@ class AppHeader(Header):
     def __init__(self, **kwargs) -> None:
         kwargs.setdefault("time_format", "%H:%M")
         super().__init__(show_clock=True, **kwargs)
+        self.icon = "☰"
 
     def format_title(self) -> Content:
-        titulo = self.screen_title
-        subtitulo = self.screen_sub_title
-        if not subtitulo:
-            return Content(titulo)
-        return Content.assemble(titulo, (f" · {subtitulo}", "$fg-muted"))
+        title = self.screen_title
+        subtitle = self.screen_sub_title
+        if not subtitle:
+            return Content(title)
+        return Content.assemble(title, (f" · {subtitle}", "$fg-muted"))
 
     def _on_click(self, event: Click) -> None:
         event.prevent_default()  

@@ -5,7 +5,7 @@ from textual.widget import Widget
 
 
 class PasswordText(Widget):
-    """Muestra una contraseña con números y símbolos en otro color, para leerla sin confusiones."""
+    """Shows a password with digits and symbols in other colors, so it is easy to read."""
 
     DEFAULT_CSS = """
     PasswordText {

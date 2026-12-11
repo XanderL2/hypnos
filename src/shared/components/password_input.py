@@ -8,7 +8,7 @@ from .toggle import Toggle
 
 
 class PasswordInput(Horizontal):
-    """Campo de contraseña oculto con un interruptor para mostrarla."""
+    """Hidden password box with a switch to show it."""
 
     DEFAULT_CSS = """
     PasswordInput {
@@ -27,7 +27,7 @@ class PasswordInput(Horizontal):
         self,
         value: str = "",
         placeholder: str = "",
-        toggle_label: str = "ver",
+        toggle_label: str = "show",
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)

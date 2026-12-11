@@ -1,5 +1,5 @@
 from textual.app import App
-from shared.themes import THEMES, THEME_NAMES
+from shared.themes import THEMES, ThemeName
 from features.unlock_vault import UnlockVaultScreen
 
 class MyApp(App):
@@ -7,9 +7,8 @@ class MyApp(App):
     def __init__(self) -> None:
         super().__init__()
 
-        #* Themes
         self._register_themes()
-        self.theme = THEME_NAMES.HUSH
+        self.theme = ThemeName.HUSH
 
     def on_mount(self) -> None:
         self.push_screen(UnlockVaultScreen())

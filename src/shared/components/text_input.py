@@ -2,7 +2,7 @@ from textual.widgets import Input
 
 
 class TextInput(Input):
-    """Campo de texto: fondo oscuro, borde fino y borde de acento con foco."""
+    """Text box: dark background, thin border, accent border when focused."""
 
     DEFAULT_CSS = """
     TextInput {

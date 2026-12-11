@@ -7,7 +7,7 @@ from textual.widgets import Label, Switch
 
 
 class _TrackSwitch(Switch):
-    """Switch dibujado con celdas enteras: pista de color y una bolita de 2 celdas."""
+    """Switch drawn with full cells: a colored track and a 2-cell knob."""
 
     def render(self) -> RenderResult:
         width = max(self.size.width, 2)
@@ -25,7 +25,7 @@ class _TrackSwitch(Switch):
 
 
 class Toggle(Horizontal):
-    """Interruptor con texto y una pista opcional en gris (p. ej. «Mayúsculas  A–Z»)."""
+    """On/off switch with a label and an optional gray hint (e.g. "Uppercase  A–Z")."""
 
     DEFAULT_CSS = """
     Toggle {

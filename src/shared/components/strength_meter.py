@@ -4,7 +4,7 @@ from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Label
 
-LEVELS = ["", "muy débil", "débil", "aceptable", "fuerte", "muy fuerte"]
+LEVELS = ["", "very weak", "weak", "fair", "strong", "very strong"]
 TONES = ["", "weak", "weak", "fair", "strong", "strong"]
 
 
@@ -26,7 +26,7 @@ class _Segment(Widget):
 
 
 class StrengthMeter(Horizontal):
-    """Barra de 5 segmentos con el nivel de fuerza (0-5) y un detalle opcional."""
+    """5-segment bar with the strength level (0-5) and an optional detail."""
 
     DEFAULT_CSS = """
     StrengthMeter {

@@ -7,7 +7,7 @@ from shared.components import ActionButton, AppHeader, Dropdown, Field, Panel, P
 
 
 class UnlockVaultScreen(Screen):
-    """Pantalla para abrir un baúl con la contraseña maestra."""
+    """Screen to open a vault with the master password."""
 
     DEFAULT_CSS = """
     UnlockVaultScreen {
@@ -37,22 +37,22 @@ class UnlockVaultScreen(Screen):
     def compose(self) -> ComposeResult:
         yield AppHeader()
 
-        with Panel(title="Abrir baúl", subtitle="KDBX 4", accent=True, id="unlock-panel"):
+        with Panel(title="Open vault", subtitle="KDBX 4", accent=True, id="unlock-panel"):
             yield Field(
-                "Baúl",
+                "Vault",
                 Dropdown(
-                    [("~/vaults/personal.kdbx", "personal"), ("~/vaults/trabajo.kdbx", "trabajo")],
+                    [("~/vaults/personal.kdbx", "personal"), ("~/vaults/work.kdbx", "work")],
                     value="personal",
                     allow_blank=False,
                     id="vault",
                 ),
             )
-            yield Field("Contraseña maestra", PasswordInput(id="password"))
+            yield Field("Master password", PasswordInput(id="password"))
 
             with Horizontal(id="actions"):
-                yield ActionButton("Desbloquear", variant="primary", id="unlock")
-                yield ActionButton("Nuevo baúl", id="new-vault")
-                yield Static("▬ archivo llave", id="key-file")
+                yield ActionButton("Unlock", variant="primary", id="unlock")
+                yield ActionButton("New vault", id="new-vault")
+                yield Static("▬ key file", id="key-file")
 
         yield Footer()
 

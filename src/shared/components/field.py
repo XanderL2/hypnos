@@ -9,7 +9,7 @@ Tone = Literal["muted", "success", "warning", "error"]
 
 
 class Field(Vertical):
-    """Etiqueta encima del contenido, con un aviso opcional a la derecha."""
+    """Label above the content, with an optional hint on the right."""
 
     DEFAULT_CSS = """
     Field {

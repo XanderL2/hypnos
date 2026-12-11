@@ -5,7 +5,7 @@ from textual.widgets import Label
 
 
 class Panel(Vertical):
-    """Recuadro con borde, título a la izquierda y subtítulo a la derecha."""
+    """Box with a border, a title on the left and a subtitle on the right."""
 
     DEFAULT_CSS = """
     Panel {

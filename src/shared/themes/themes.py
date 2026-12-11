@@ -103,7 +103,7 @@ _DRACULA = {
     "password-symbol": "#ffb86c",
 }
 
-HUSH_LIGHT = {
+_HUSH_LIGHT = {
     "bg": "#f6f5f1",
     "bg-deepest": "#ffffff",
     "bg-surface": "#eeece6",
@@ -137,7 +137,7 @@ HUSH_LIGHT = {
     "password-symbol": "#c2660a",
 }
 
-def _makeTheme(name: str, colors: dict[str, str], dark: bool = True) -> Theme:
+def _make_theme(name: str, colors: dict[str, str], dark: bool = True) -> Theme:
     return Theme(
         name=name,
         dark=dark,
@@ -169,15 +169,15 @@ def _makeTheme(name: str, colors: dict[str, str], dark: bool = True) -> Theme:
         },
     )
 
-class THEME_NAMES(StrEnum):
+class ThemeName(StrEnum):
     HUSH = "hush"
     NORD = "nord"
     DRACULA = "dracula"
     HUSH_LIGHT = "hush-light"
 
 THEMES = [
-    _makeTheme(THEME_NAMES.HUSH, _HUSH),
-    _makeTheme(THEME_NAMES.NORD, _NORD),
-    _makeTheme(THEME_NAMES.DRACULA, _DRACULA),
-    _makeTheme(THEME_NAMES.HUSH_LIGHT, HUSH_LIGHT, dark=False),
+    _make_theme(ThemeName.HUSH, _HUSH),
+    _make_theme(ThemeName.NORD, _NORD),
+    _make_theme(ThemeName.DRACULA, _DRACULA),
+    _make_theme(ThemeName.HUSH_LIGHT, _HUSH_LIGHT, dark=False),
 ]

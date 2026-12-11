@@ -1,3 +1,3 @@
-from .themes import THEME_NAMES, THEMES
+from .themes import ThemeName, THEMES
 
-__all__ = ["THEME_NAMES", "THEMES"]
+__all__ = ["ThemeName", "THEMES"]
