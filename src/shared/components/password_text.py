@@ -1,0 +1,35 @@
+from textual.app import RenderResult
+from textual.content import Content
+from textual.reactive import reactive
+from textual.widget import Widget
+
+
+class PasswordText(Widget):
+    """Muestra una contraseña con números y símbolos en otro color, para leerla sin confusiones."""
+
+    DEFAULT_CSS = """
+    PasswordText {
+        width: 1fr;
+        height: auto;
+        color: $password-letter;
+    }
+    """
+
+    value: reactive[str] = reactive("")
+
+    def __init__(self, value: str = "", **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.set_reactive(PasswordText.value, value)
+
+    def render(self) -> RenderResult:
+        parts = []
+        for char in self.value:
+            if char.isdigit():
+                parts.append((char, "$password-digit"))
+            elif char.isalpha():
+                parts.append(char)
+            elif char == " ":
+                parts.append(("·", "$password-symbol"))
+            else:
+                parts.append((char, "$password-symbol"))
+        return Content.assemble(*parts)
