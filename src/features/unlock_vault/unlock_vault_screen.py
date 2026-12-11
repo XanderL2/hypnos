@@ -20,7 +20,8 @@ RECENT_VAULTS = [
 class UnlockVaultScreen(Screen):
     """Screen to open a vault with the master password."""
 
-    SUB_TITLE = "locked"
+    TITLE = "MyApp"
+    SUB_TITLE = "Unlock Vault"
 
     DEFAULT_CSS = """
     UnlockVaultScreen {
