@@ -42,6 +42,8 @@ class VimApp(App):
             return False
         if action == "enter_item":
             return isinstance(self.focused, (Input, ListView, Select))
+        if action == "quit" and self.screen.is_modal:
+            return False
         return True
 
     def action_focus_next_item(self) -> None:
