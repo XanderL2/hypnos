@@ -1,27 +1,32 @@
 from textual.app import ComposeResult
-from textual.containers import Horizontal, Vertical
-from textual.widgets import Static
+from textual.containers import Horizontal
+from textual.screen import Screen
+from textual.widgets import Footer, Static
 
-from shared.components import ActionButton, Dropdown, Field, Panel, PasswordInput
+from shared.components import ActionButton, AppHeader, Dropdown, Field, Panel, PasswordInput
 
 
-class UnlockPanel(Vertical):
-    """Panel para abrir un baúl con la contraseña maestra."""
+class UnlockVaultScreen(Screen):
+    """Pantalla para abrir un baúl con la contraseña maestra."""
 
     DEFAULT_CSS = """
-    UnlockPanel {
+    UnlockVaultScreen {
+        align: center middle;
+    }
+
+    UnlockVaultScreen #unlock-panel {
+        width: 60;
+    }
+
+    UnlockVaultScreen #actions {
         height: auto;
     }
 
-    UnlockPanel #actions {
-        height: auto;
-    }
-
-    UnlockPanel #new-vault {
+    UnlockVaultScreen #new-vault {
         margin-left: 2;
     }
 
-    UnlockPanel #key-file {
+    UnlockVaultScreen #key-file {
         width: 1fr;
         height: 3;
         content-align: right middle;
@@ -30,7 +35,9 @@ class UnlockPanel(Vertical):
     """
 
     def compose(self) -> ComposeResult:
-        with Panel(title="Abrir baúl", subtitle="KDBX 4", accent=True):
+        yield AppHeader()
+
+        with Panel(title="Abrir baúl", subtitle="KDBX 4", accent=True, id="unlock-panel"):
             yield Field(
                 "Baúl",
                 Dropdown(
@@ -46,6 +53,8 @@ class UnlockPanel(Vertical):
                 yield ActionButton("Desbloquear", variant="primary", id="unlock")
                 yield ActionButton("Nuevo baúl", id="new-vault")
                 yield Static("▬ archivo llave", id="key-file")
+
+        yield Footer()
 
     def on_mount(self) -> None:
         self.query_one("#password", PasswordInput).focus()

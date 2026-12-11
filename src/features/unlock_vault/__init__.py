@@ -1,3 +1,3 @@
-from .unlock_vault import UnlockPanel
+from .unlock_vault_screen import UnlockVaultScreen
 
-__all__ = ["UnlockPanel"]
+__all__ = ["UnlockVaultScreen"]

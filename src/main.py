@@ -1,6 +1,6 @@
 from textual.app import App
-from screens import HomeScreen
 from shared.themes import THEMES, THEME_NAMES
+from features.unlock_vault import UnlockVaultScreen
 
 class MyApp(App):
 
@@ -8,15 +8,15 @@ class MyApp(App):
         super().__init__()
 
         #* Themes
-        self._registerThemes()
-        self.theme = THEME_NAMES.DRACULA
+        self._register_themes()
+        self.theme = THEME_NAMES.HUSH
 
     def on_mount(self) -> None:
-        self.push_screen(HomeScreen())
+        self.push_screen(UnlockVaultScreen())
 
 
 
-    def _registerThemes(self) -> None: 
+    def _register_themes(self) -> None: 
         for name in list(self.available_themes):
             self.unregister_theme(name)
 
