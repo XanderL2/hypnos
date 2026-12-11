@@ -1,8 +1,27 @@
-from textual.app import ComposeResult
+from textual.app import ComposeResult, RenderResult
 from textual.containers import Horizontal
+from textual.content import Content
 from textual.events import Click
 from textual.message import Message
 from textual.widgets import Label, Switch
+
+
+class _TrackSwitch(Switch):
+    """Switch dibujado con celdas enteras: pista de color y una bolita de 2 celdas."""
+
+    def render(self) -> RenderResult:
+        width = max(self.size.width, 2)
+        knob_cells = range(width - 2, width) if self.value else range(0, 2)
+        active = self.has_focus or self.mouse_hover
+        if self.value:
+            track = "$accent" if active else "$accent-dark"
+            knob = "$accent-light"
+        else:
+            track = "$line-border"
+            knob = "$fg-muted" if active else "$fg-dim"
+        return Content.assemble(
+            *[(" ", f"on {knob if index in knob_cells else track}") for index in range(width)]
+        )
 
 
 class Toggle(Horizontal):
@@ -13,30 +32,13 @@ class Toggle(Horizontal):
         width: auto;
         height: 1;
 
-        & > Switch.toggle--switch {
-            width: 6;
+        & > _TrackSwitch {
+            width: 4;
             height: 1;
-            padding: 0 1;
+            padding: 0;
             border: none;
-            background: $line-border;
+            background: transparent;
 
-            & > .switch--slider {
-                color: $fg-dim;
-                background: $line-border;
-            }
-            &.-on {
-                background: $accent;
-            }
-            &.-on > .switch--slider {
-                color: $bg;
-                background: $accent;
-            }
-            &:hover > .switch--slider {
-                color: $fg-muted;
-            }
-            &:hover.-on > .switch--slider {
-                color: $bg;
-            }
             &:focus {
                 border: none;
                 background-tint: transparent;
@@ -75,7 +77,7 @@ class Toggle(Horizontal):
         self.set_class(value, "-on")
 
     def compose(self) -> ComposeResult:
-        yield Switch(value=self._initial, classes="toggle--switch")
+        yield _TrackSwitch(value=self._initial)
         if self._label:
             yield Label(self._label, classes="toggle--label")
         if self._hint:
