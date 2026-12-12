@@ -2,7 +2,7 @@ from textual.binding import Binding
 
 from shared.themes import THEMES, ThemeName
 from shared.vim_app import VimApp
-from features.command_palette import CommandPaletteScreen
+from features.help import HelpScreen
 from features.unlock_vault import UnlockVaultScreen
 
 class MyApp(VimApp):
@@ -43,8 +43,8 @@ class MyApp(VimApp):
         self.push_screen(UnlockVaultScreen())
 
     def action_open_help(self) -> None:
-        if not isinstance(self.screen, CommandPaletteScreen):
-            self.push_screen(CommandPaletteScreen())
+        if not isinstance(self.screen, HelpScreen):
+            self.push_screen(HelpScreen())
 
     def _register_themes(self) -> None:
         for name in list(self.available_themes):

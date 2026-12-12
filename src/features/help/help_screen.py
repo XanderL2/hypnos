@@ -37,7 +37,7 @@ SHORTCUT_GROUPS = [
 ]
 
 
-class CommandPaletteScreen(ModalScreen):
+class HelpScreen(ModalScreen):
     """Window with all the keyboard shortcuts, grouped, with a filter on top."""
 
     AUTO_FOCUS = ""
@@ -45,29 +45,29 @@ class CommandPaletteScreen(ModalScreen):
     BINDINGS = [Binding("escape", "dismiss", "Close", key_display="q")]
 
     DEFAULT_CSS = """
-    CommandPaletteScreen {
+    HelpScreen {
         align: center middle;
         background: $bg-modal-dim 70%;
     }
 
-    CommandPaletteScreen #shortcuts {
+    HelpScreen #shortcuts {
         width: 100;
     }
 
-    CommandPaletteScreen #shortcuts > .panel--body {
+    HelpScreen #shortcuts > .panel--body {
         background: $bg-modal;
     }
 
-    CommandPaletteScreen #shortcuts > .panel--subtitle {
+    HelpScreen #shortcuts > .panel--subtitle {
         background: $bg-modal;
     }
 
-    CommandPaletteScreen #filter-row {
+    HelpScreen #filter-row {
         height: auto;
         margin-bottom: 1;
     }
 
-    CommandPaletteScreen #filter-label {
+    HelpScreen #filter-label {
         width: 2;
         height: 3;
         content-align: left middle;
@@ -75,37 +75,37 @@ class CommandPaletteScreen(ModalScreen):
         text-style: bold;
     }
 
-    CommandPaletteScreen #filter {
+    HelpScreen #filter {
         width: 1fr;
     }
 
-    CommandPaletteScreen #groups {
+    HelpScreen #groups {
         height: auto;
     }
 
-    CommandPaletteScreen .group {
+    HelpScreen .group {
         width: 1fr;
         height: auto;
         margin-right: 2;
     }
 
-    CommandPaletteScreen .group:last-of-type {
+    HelpScreen .group:last-of-type {
         margin-right: 0;
     }
 
-    CommandPaletteScreen .group-title {
+    HelpScreen .group-title {
         color: $fg-secondary;
         text-style: bold;
         border-bottom: solid $line-divider;
         margin-bottom: 1;
     }
 
-    CommandPaletteScreen .shortcut {
+    HelpScreen .shortcut {
         height: 1;
         margin-bottom: 1;
     }
 
-    CommandPaletteScreen .shortcut-key {
+    HelpScreen .shortcut-key {
         width: 7;
         background: $bg-button;
         color: $accent;
@@ -113,7 +113,7 @@ class CommandPaletteScreen(ModalScreen):
         content-align: center middle;
     }
 
-    CommandPaletteScreen .shortcut-text {
+    HelpScreen .shortcut-text {
         width: 1fr;
         margin-left: 2;
         color: $fg-secondary;
