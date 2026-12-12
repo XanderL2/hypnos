@@ -1,3 +1,3 @@
-from .help_screen import HelpScreen
+from .presentation.help_screen import HelpScreen
 
 __all__ = ["HelpScreen"]

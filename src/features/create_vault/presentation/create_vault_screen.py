@@ -1,4 +1,4 @@
-import secrets
+from pathlib import Path
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
@@ -6,31 +6,24 @@ from textual.content import Content
 from textual.screen import Screen
 from textual.widgets import Button, Collapsible, Input, Static
 
+from core.vault import ENCRYPTION, Vault, VaultOperations
 from shared.components import (
     ActionButton,
     Alert,
     AppFooter,
     AppHeader,
-    Dropdown,
     Field,
+    FolderPicker,
     Panel,
     RadioGroup,
     StrengthMeter,
     TextInput,
-    Toggle,
+    short_path,
 )
-
-PHRASE_WORDS = [
-    "anchor", "battery", "candle", "correct", "falcon", "garden", "harbor", "horse",
-    "island", "jacket", "lantern", "marble", "meadow", "orange", "pepper", "planet",
-    "pocket", "river", "rocket", "silver", "staple", "thunder", "velvet", "window",
-]
-
-UNLOCK_TIMES = [("0.5 s", "0.5"), ("1 s", "1"), ("2 s", "2"), ("5 s", "5")]
-
 
 def password_strength(password: str) -> int:
     """Strength from 0 (empty) to 5 (very strong), from its length and kinds of characters."""
+
     if not password:
         return 0
     kinds = sum([
@@ -43,15 +36,11 @@ def password_strength(password: str) -> int:
     return min(score, 5)
 
 
-def new_passphrase(words: int = 4) -> str:
-    """Random words joined with dashes, easy to remember and hard to guess."""
-    return "-".join(secrets.choice(PHRASE_WORDS) for _ in range(words))
-
 
 class CreateVaultScreen(Screen):
     """Screen to create a new vault: name, folder, master password and advanced options."""
 
-    SUB_TITLE = "new vault"
+    SUB_TITLE = "New vault"
 
     DEFAULT_CSS = """
     CreateVaultScreen {
@@ -129,29 +118,6 @@ class CreateVaultScreen(Screen):
         color: $fg-muted;
     }
 
-    CreateVaultScreen #unlock-time {
-        width: 10;
-        height: 1;
-
-        & > SelectCurrent {
-            height: 1;
-            border: none;
-            padding: 0 1;
-        }
-        &:focus > SelectCurrent {
-            border: none;
-            background: $accent-dark;
-        }
-    }
-
-    CreateVaultScreen .setting-note {
-        width: auto;
-        height: 100%;
-        margin-left: 2;
-        content-align: left middle;
-        color: $fg-muted;
-    }
-
     CreateVaultScreen #buttons {
         height: auto;
         margin: 1 0 1 0;
@@ -167,8 +133,10 @@ class CreateVaultScreen(Screen):
         yield AppHeader()
 
         with VerticalScroll(id="scroll", can_focus=False):
+
             with Panel(title="New vault", subtitle="q cancel", accent=True, id="new-vault"):
-                yield Field("Name", TextInput("personal", id="name"))
+
+                yield Field("Name", TextInput("database_name", id="name"))
 
                 with Field("Folder"):
                     with Horizontal(classes="row"):
@@ -177,16 +145,14 @@ class CreateVaultScreen(Screen):
                     yield Static(id="save-path")
 
                 with Field("Master password"):
-                    with Horizontal(classes="row"):
-                        yield TextInput(password=True, id="password")
-                        yield ActionButton("⟳ phrase", id="phrase")
+                    yield TextInput(password=True, id="password")
                     yield StrengthMeter(id="strength")
 
                 yield Field("Repeat password", TextInput(password=True, id="repeat"), id="repeat-field")
 
                 with Collapsible(
                     title="Advanced",
-                    collapsed=False,
+                    collapsed=True,
                     collapsed_symbol="▸",
                     expanded_symbol="▾",
                     id="advanced",
@@ -194,13 +160,6 @@ class CreateVaultScreen(Screen):
                     with Horizontal(classes="setting"):
                         yield Static("Cipher", classes="setting-label")
                         yield RadioGroup("ChaCha20", "AES-256", id="cipher")
-                    with Horizontal(classes="setting"):
-                        yield Static("Unlock time", classes="setting-label")
-                        yield Dropdown(UNLOCK_TIMES, value="1", allow_blank=False, id="unlock-time")
-                        yield Static("more time, more secure", classes="setting-note")
-                    with Horizontal(classes="setting"):
-                        yield Static("Compression", classes="setting-label")
-                        yield Toggle(value=True, id="compression")
 
                 yield Alert(
                     "If you forget the master password, there is no way to recover the vault.",
@@ -250,37 +209,68 @@ class CreateVaultScreen(Screen):
     # ── Buttons and shortcuts ──────────────────────────────────────────
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
+
         if event.button.id == "cancel":
             self.app.pop_screen()
         elif event.button.id == "create":
             self._create_vault()
-        elif event.button.id == "phrase":
-            self.action_generator()
         elif event.button.id == "choose":
-            self.notify("Choosing a folder is not available yet.", severity="warning")
+            self._choose_folder()
+
+    def _choose_folder(self) -> None:
+        folder_input = self.query_one("#folder", TextInput)
+
+        def use_folder(folder: Path | None) -> None:
+            if folder is not None:
+                folder_input.value = short_path(folder).rstrip("/") + "/"
+
+        self.app.push_screen(FolderPicker(Path(folder_input.value or "~")), use_folder)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id in ("name", "folder", "password", "repeat"):
             event.stop()
             self._create_vault()
 
-    def action_generator(self) -> None:
-        """^g on this screen: fill both password boxes with a new passphrase."""
-        phrase = new_passphrase()
-        self.query_one("#password", TextInput).value = phrase
-        self.query_one("#repeat", TextInput).value = phrase
-        self.notify(f"New passphrase: {phrase}")
-
     def _create_vault(self) -> None:
         name = self.query_one("#name", TextInput).value.strip()
         password = self.query_one("#password", TextInput).value
         repeat = self.query_one("#repeat", TextInput).value
 
+        error = self._form_error(name, password, repeat)
+
+        if error:
+            self.notify(error, severity="error")
+            return
+
+        cipher = self.query_one("#cipher", RadioGroup).value
+        vault = Vault(
+            path=Path(self._vault_path()).expanduser(),
+            name=name,
+            password=password,
+            encryption=ENCRYPTION.AES_256 if cipher == "AES-256" else ENCRYPTION.CHA_CHA_20,
+        )
+
+        try:
+            VaultOperations().create_vault(vault)
+        except FileExistsError:
+            self.notify("A vault with that name already exists in this folder.", severity="error")
+            return
+        except OSError as exc:
+            self.notify(f"The vault could not be saved: {exc}", severity="error")
+            return
+
+        self.notify(f"Vault created: {vault.path}")
+        self.app.pop_screen()
+
+
+
+    def _form_error(self, name: str, password: str, repeat: str) -> str | None:
+        """Returns the first problem in the form, or None if everything is right."""
+
         if not name:
-            self.notify("Write a name for the vault.", severity="error")
-        elif len(password) < 8:
-            self.notify("The master password needs at least 8 characters.", severity="error")
-        elif password != repeat:
-            self.notify("The two passwords don't match.", severity="error")
-        else:
-            self.notify(f"Saving vaults is not available yet ({self._vault_path()}).", severity="warning")
+            return "Write a name for the vault."
+        if len(password) < 8:
+            return "The master password needs at least 8 characters."
+        if password != repeat:
+            return "The two passwords don't match."
+        return None

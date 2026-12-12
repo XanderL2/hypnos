@@ -1,0 +1,24 @@
+from pykeepass import create_database
+
+from core.vault.domain.vault_entities import Vault
+
+
+class VaultOperations:
+    """Creates, opens, saves and deletes vaults (.kdbx files). It works with the data only, no UI."""
+
+    def create_vault(self, vault: Vault) -> None:
+        if vault.path.exists():
+            raise FileExistsError("Vault already exists")
+
+        vault.path.parent.mkdir(parents=True, exist_ok=True)
+
+        kp = create_database(
+            filename=str(vault.path.absolute()),
+            password=vault.password,
+        )
+        kp.database_name = vault.name
+
+        headers = kp.kdbx.header.value.dynamic_header
+        headers.cipher_id.data = vault.encryption.value
+
+        kp.save()

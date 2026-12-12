@@ -1,0 +1,120 @@
+from pathlib import Path
+
+from textual.app import ComposeResult
+from textual.binding import Binding
+from textual.containers import Horizontal
+from textual.screen import ModalScreen
+from textual.widgets import Button, ListView, Static
+
+from ..actions.action_button import ActionButton
+from ..data_display.item_list import ItemList, ListRow
+from ..layout.panel import Panel
+from ..structure.app_footer import AppFooter
+
+
+def short_path(folder: Path) -> str:
+    """The folder as text, with your home folder written as `~`."""
+    home = Path.home()
+    if folder == home or home in folder.parents:
+        return "~/" + str(folder.relative_to(home)).removeprefix(".")
+    return str(folder)
+
+
+class FolderPicker(ModalScreen[Path | None]):
+    """Window to choose a folder. Returns the chosen folder, or None if you cancel."""
+
+    BINDINGS = [Binding("escape", "dismiss", "Cancel", key_display="q")]
+
+    DEFAULT_CSS = """
+    FolderPicker {
+        align: center middle;
+        background: $bg-modal-dim 70%;
+    }
+
+    FolderPicker #picker {
+        width: 70;
+    }
+
+    FolderPicker #picker > .panel--body {
+        background: $bg-modal;
+    }
+
+    FolderPicker #picker > .panel--subtitle {
+        background: $bg-modal;
+    }
+
+    FolderPicker #current {
+        color: $fg-secondary;
+        margin-bottom: 1;
+    }
+
+    FolderPicker #folders {
+        height: 14;
+    }
+
+    FolderPicker #folders > ListItem {
+        margin-bottom: 0;
+    }
+
+    FolderPicker #buttons {
+        height: auto;
+        margin: 1 0;
+        align-horizontal: right;
+    }
+
+    FolderPicker #cancel {
+        margin-right: 2;
+    }
+    """
+
+    def __init__(self, start: Path) -> None:
+        super().__init__()
+        self._folder = self._existing_folder(start)
+
+    def compose(self) -> ComposeResult:
+        with Panel(title="Choose folder", subtitle="q cancel", accent=True, id="picker"):
+            yield Static(id="current")
+            yield ItemList(id="folders")
+            with Horizontal(id="buttons"):
+                yield ActionButton("Cancel", id="cancel")
+                yield ActionButton("Use this folder", variant="primary", id="use")
+        yield AppFooter()
+
+    async def on_mount(self) -> None:
+        await self._show(self._folder)
+        self.app.start_editing(self.query_one("#folders", ItemList))
+
+    async def _show(self, folder: Path) -> None:
+        try:
+            subfolders = sorted(
+                (child for child in folder.iterdir() if child.is_dir() and not child.name.startswith(".")),
+                key=lambda child: child.name.lower(),
+            )
+        except OSError:
+            self.notify(f"Can't open {short_path(folder)}", severity="error")
+            return
+
+        self._folder = folder
+        self.query_one("#current", Static).update(short_path(folder))
+
+        folders = self.query_one("#folders", ItemList)
+        await folders.clear()
+        rows = [ListRow(child.name + "/", name=str(child)) for child in subfolders]
+        if folder.parent != folder:
+            rows.insert(0, ListRow("..", name=str(folder.parent)))
+        await folders.extend(rows)
+        folders.index = 0
+
+    def _existing_folder(self, folder: Path) -> Path:
+        folder = folder.expanduser()
+        while not folder.is_dir() and folder.parent != folder:
+            folder = folder.parent
+        return folder if folder.is_dir() else Path.home()
+
+    async def on_list_view_selected(self, event: ListView.Selected) -> None:
+        event.stop()
+        await self._show(Path(event.item.name))
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        event.stop()
+        self.dismiss(self._folder if event.button.id == "use" else None)
