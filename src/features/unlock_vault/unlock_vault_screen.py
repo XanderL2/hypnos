@@ -1,8 +1,9 @@
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
-from textual.widgets import ListView, Static
+from textual.widgets import Button, ListView, Static
 
+from features.create_vault import CreateVaultScreen
 from shared.components import (
     ActionButton,
     AppFooter,
@@ -149,6 +150,10 @@ class UnlockVaultScreen(Screen):
             folder, file_name = path.rsplit("/", 1)
             rows.append(ListRow(file_name, f"{folder} · {detail}", name=path))
         return rows
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "new-vault":
+            self.app.push_screen(CreateVaultScreen())
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         self.query_one("#vault", Dropdown).value = event.item.name

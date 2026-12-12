@@ -355,4 +355,6 @@ class VimApp(App):
             return widget.placeholder
         if isinstance(widget, Switch):
             widget = widget.parent
+        if isinstance(widget, Static):
+            return str(widget.render())
         return " ".join(str(static.render()) for static in widget.query(Static))
