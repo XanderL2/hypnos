@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
@@ -8,13 +10,15 @@ from shared.components import (
     ActionButton,
     AppFooter,
     AppHeader,
-    Dropdown,
     Field,
+    FilePicker,
     ItemList,
     ListRow,
     Panel,
     PasswordInput,
+    TextInput,
     Toggle,
+    short_path,
 )
 
 LOGO = """\
@@ -79,6 +83,18 @@ class UnlockVaultScreen(Screen):
         padding: 1;
     }
 
+    UnlockVaultScreen .row {
+        height: auto;
+    }
+
+    UnlockVaultScreen .row > TextInput {
+        width: 1fr;
+    }
+
+    UnlockVaultScreen .row > ActionButton {
+        margin-left: 1;
+    }
+
     UnlockVaultScreen #actions {
         height: auto;
     }
@@ -111,15 +127,10 @@ class UnlockVaultScreen(Screen):
 
             with Horizontal(id="panels"):
                 with Panel(title="Open vault", subtitle="KDBX 4", id="unlock-panel"):
-                    yield Field(
-                        "Vault",
-                        Dropdown(
-                            [(path, path) for path, _ in RECENT_VAULTS],
-                            value=RECENT_VAULTS[0][0],
-                            allow_blank=False,
-                            id="vault",
-                        ),
-                    )
+                    with Field("Vault"):
+                        with Horizontal(classes="row"):
+                            yield TextInput(RECENT_VAULTS[0][0], id="vault")
+                            yield ActionButton("Choose…", id="choose")
                     yield Field("Master password", PasswordInput(id="password"))
 
                     with Horizontal(id="actions"):
@@ -154,7 +165,19 @@ class UnlockVaultScreen(Screen):
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "new-vault":
             self.app.push_screen(CreateVaultScreen())
+        elif event.button.id == "choose":
+            self._choose_vault()
+
+    def _choose_vault(self) -> None:
+        vault_input = self.query_one("#vault", TextInput)
+
+        def use_vault(file: Path | None) -> None:
+            if file is not None:
+                vault_input.value = short_path(file)
+                self.app.start_editing(self.query_one("#password", PasswordInput))
+
+        self.app.push_screen(FilePicker(Path(vault_input.value or "~"), ".kdbx"), use_vault)
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
-        self.query_one("#vault", Dropdown).value = event.item.name
+        self.query_one("#vault", TextInput).value = event.item.name
         self.app.start_editing(self.query_one("#password", PasswordInput))

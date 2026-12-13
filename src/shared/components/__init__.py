@@ -9,6 +9,7 @@ from .inputs.radio_group import RadioGroup
 from .inputs.text_input import TextInput
 from .inputs.toggle import Toggle
 from .layout.panel import Panel
+from .overlays.file_picker import FilePicker
 from .overlays.folder_picker import FolderPicker, short_path
 from .selection.dropdown import Dropdown
 from .structure.app_footer import AppFooter
@@ -21,6 +22,7 @@ __all__ = [
     "AppHeader",
     "Dropdown",
     "Field",
+    "FilePicker",
     "FolderPicker",
     "ItemList",
     "ListRow",

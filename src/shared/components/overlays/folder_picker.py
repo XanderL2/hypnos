@@ -23,6 +23,10 @@ def short_path(folder: Path) -> str:
 class FolderPicker(ModalScreen[Path | None]):
     """Window to choose a folder. Returns the chosen folder, or None if you cancel."""
 
+    PICKER_TITLE = "Choose folder"
+    CAN_USE_FOLDER = True
+    """Show the "Use this folder" button. Subclasses that choose files turn it off."""
+
     BINDINGS = [Binding("escape", "dismiss", "Cancel", key_display="q")]
 
     DEFAULT_CSS = """
@@ -72,12 +76,13 @@ class FolderPicker(ModalScreen[Path | None]):
         self._folder = self._existing_folder(start)
 
     def compose(self) -> ComposeResult:
-        with Panel(title="Choose folder", subtitle="q cancel", accent=True, id="picker"):
+        with Panel(title=self.PICKER_TITLE, subtitle="q cancel", accent=True, id="picker"):
             yield Static(id="current")
             yield ItemList(id="folders")
             with Horizontal(id="buttons"):
                 yield ActionButton("Cancel", id="cancel")
-                yield ActionButton("Use this folder", variant="primary", id="use")
+                if self.CAN_USE_FOLDER:
+                    yield ActionButton("Use this folder", variant="primary", id="use")
         yield AppFooter()
 
     async def on_mount(self) -> None:
@@ -90,6 +95,7 @@ class FolderPicker(ModalScreen[Path | None]):
                 (child for child in folder.iterdir() if child.is_dir() and not child.name.startswith(".")),
                 key=lambda child: child.name.lower(),
             )
+            files = self._files(folder)
         except OSError:
             self.notify(f"Can't open {short_path(folder)}", severity="error")
             return
@@ -100,10 +106,15 @@ class FolderPicker(ModalScreen[Path | None]):
         folders = self.query_one("#folders", ItemList)
         await folders.clear()
         rows = [ListRow(child.name + "/", name=str(child)) for child in subfolders]
+        rows += [ListRow(child.name, name=str(child)) for child in files]
         if folder.parent != folder:
             rows.insert(0, ListRow("..", name=str(folder.parent)))
         await folders.extend(rows)
         folders.index = 0
+
+    def _files(self, folder: Path) -> list[Path]:
+        """Files shown after the folders. None here: this window chooses folders."""
+        return []
 
     def _existing_folder(self, folder: Path) -> Path:
         folder = folder.expanduser()
@@ -113,7 +124,11 @@ class FolderPicker(ModalScreen[Path | None]):
 
     async def on_list_view_selected(self, event: ListView.Selected) -> None:
         event.stop()
-        await self._show(Path(event.item.name))
+        path = Path(event.item.name)
+        if path.is_dir():
+            await self._show(path)
+        else:
+            self.dismiss(path)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         event.stop()
