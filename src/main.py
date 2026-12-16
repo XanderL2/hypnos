@@ -1,9 +1,15 @@
 from textual.binding import Binding
 
-from shared.themes import THEMES, ThemeName
+from core.app_data import AppDataOperations, RecentVault
+from shared.themes import THEMES
 from shared.vim_app import VimApp
 from features.help import HelpScreen
 from features.unlock_vault import UnlockVaultScreen
+
+from datetime import datetime
+from pathlib import Path
+
+
 
 class MyApp(VimApp):
 
@@ -37,7 +43,13 @@ class MyApp(VimApp):
         super().__init__()
 
         self._register_themes()
-        self.theme = ThemeName.HUSH
+
+        app_data = AppDataOperations.read_data_from_json();
+        self.theme = app_data.preferences.theme;
+
+        AppDataOperations.save(app_data);
+
+
 
     def on_mount(self) -> None:
         self.push_screen(UnlockVaultScreen())

@@ -4,8 +4,9 @@ from textual.screen import Screen
 from textual.widgets import Button, Input
 
 from core.vault import Vault, VaultOperations
-from shared.components import ActionButton, Alert, AppFooter, AppHeader, Panel, TextInput
+from core.app_data import AppDataOperations, RecentVault
 
+from shared.components import ActionButton, Alert, AppFooter, AppHeader, Panel, TextInput
 from .components.advanced_options import AdvancedOptions
 from .components.master_password_fields import MasterPasswordFields
 from .components.vault_location_fields import VaultLocationFields
@@ -93,7 +94,7 @@ class CreateVaultScreen(Screen):
             self.notify(error, severity="error")
             return
 
-        vault = Vault(
+        new_vault = Vault(
             path=location.vault_path,
             name=location.vault_name,
             password=passwords.password,
@@ -101,7 +102,20 @@ class CreateVaultScreen(Screen):
         )
 
         try:
-            VaultOperations().create_vault(vault)
+
+            VaultOperations.create_vault(new_vault)
+
+            current_app_data = AppDataOperations.read_data_from_json()
+            current_app_data.append_new_recent_vault(
+                new_recent_vault = RecentVault(
+                    entries = 0,
+                    path = new_vault.path
+                ) 
+            )
+
+            AppDataOperations.save(current_app_data); 
+
+
         except FileExistsError:
             self.notify("A vault with that name already exists in this folder.", severity="error")
             return
@@ -109,7 +123,7 @@ class CreateVaultScreen(Screen):
             self.notify(f"The vault could not be saved: {exc}", severity="error")
             return
 
-        self.notify(f"Vault created: {vault.path}")
+        self.notify(f"Vault created: {new_vault.path}")
         self.app.pop_screen()
 
     def _form_error(self, name: str, password: str, repeat: str) -> str | None:

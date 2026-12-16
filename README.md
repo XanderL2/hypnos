@@ -11,5 +11,9 @@ pip install -r requirements.txt
 ## Uso
 
 ```bash
+# Normal mode
 python main.py
+
+# Dev mode
+textual run --dev src/main.py
 ```

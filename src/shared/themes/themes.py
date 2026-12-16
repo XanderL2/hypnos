@@ -1,5 +1,6 @@
 from textual.theme import Theme
-from enum import StrEnum
+
+from core.app_data import ThemeName
 
 _HUSH = {
     "bg": "#0b0d12",
@@ -168,12 +169,6 @@ def _make_theme(name: str, colors: dict[str, str], dark: bool = True) -> Theme:
             "scrollbar-hover": colors["fg-dim"],
         },
     )
-
-class ThemeName(StrEnum):
-    HUSH = "hush"
-    NORD = "nord"
-    DRACULA = "dracula"
-    HUSH_LIGHT = "hush-light"
 
 THEMES = [
     _make_theme(ThemeName.HUSH, _HUSH),
