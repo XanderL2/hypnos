@@ -1,7 +1,8 @@
 from textual.app import ComposeResult
 from textual.containers import Vertical
 
-from shared.components import ItemList, ListRow, Panel
+from core.app_data import RecentVault
+from shared.components import ItemList, ListRow, Panel, short_path
 
 
 class RecentVaults(Vertical):
@@ -24,7 +25,7 @@ class RecentVaults(Vertical):
     }
     """
 
-    def __init__(self, recent_vaults: list[tuple[str, str]], **kwargs) -> None:
+    def __init__(self, recent_vaults: list[RecentVault], **kwargs) -> None:
         super().__init__(**kwargs)
         self._recent_vaults = recent_vaults
 
@@ -34,7 +35,16 @@ class RecentVaults(Vertical):
 
     def _rows(self) -> list[ListRow]:
         rows = []
-        for path, detail in self._recent_vaults:
-            folder, file_name = path.rsplit("/", 1)
-            rows.append(ListRow(file_name, f"{folder} · {detail}", name=path))
+        for recent_vault in self._recent_vaults:
+            path = recent_vault.path
+            rows.append(ListRow(path.name, self._detail(recent_vault), name=short_path(path)))
         return rows
+
+    def _detail(self, recent_vault: RecentVault) -> str:
+        """Gray line below the name: folder, last time opened and entries (only what is known)."""
+        parts = [short_path(recent_vault.path.parent)]
+        if recent_vault.last_opened is not None:
+            parts.append(recent_vault.last_opened.strftime("%d %b %H:%M"))
+        if recent_vault.entries is not None:
+            parts.append(f"{recent_vault.entries} entries")
+        return " · ".join(parts)

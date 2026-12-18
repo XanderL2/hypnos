@@ -8,12 +8,18 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Uso
+## For dev:
 
 ```bash
 # Normal mode
 python main.py
 
-# Dev mode
+# Run in Dev mode
 textual run --dev src/main.py
+
+# Textual console:
+textual console
+
+# Textual console (Only prints and Logs)
+textual console -x EVENT -x DEBUG -x SYSTEM
 ```

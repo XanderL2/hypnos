@@ -10,14 +10,9 @@ from .components.brand import Brand
 from .components.recent_vaults import RecentVaults
 from .components.unlock_form import UnlockForm
 
-RECENT_VAULTS = [
-    ("~/vaults/personal.kdbx", "2 h ago · 142 entries"),
-    ("~/Sync/work.kdbx", "yesterday · 58 entries"),
-    ("~/ops/servers.kdbx", "6 days ago · 23 entries"),
-]
-
 
 class UnlockVaultScreen(Screen):
+
     """Screen to open a vault with the master password."""
 
     TITLE = "MyApp"
@@ -47,14 +42,17 @@ class UnlockVaultScreen(Screen):
     """
 
     def compose(self) -> ComposeResult:
+
+        recent_vaults = self.app.data_state.recent_vaults  # type: ignore
+
         yield AppHeader()
 
         with Vertical(id="content"):
             yield Brand()
 
             with Horizontal(id="panels"):
-                yield UnlockForm(vault_path=RECENT_VAULTS[0][0])
-                yield RecentVaults(RECENT_VAULTS)
+                yield UnlockForm()
+                yield RecentVaults(recent_vaults)
 
             yield Static("Locks after 5 min of inactivity", id="security-info")
 
@@ -62,6 +60,9 @@ class UnlockVaultScreen(Screen):
 
     def on_mount(self) -> None:
         self.query_one(UnlockForm).focus_password()
+
+    async def on_screen_resume(self) -> None:
+        await self.query_one(RecentVaults).recompose()
 
     def action_toggle_visibility(self) -> None:
         self.query_one(UnlockForm).toggle_password_visibility()

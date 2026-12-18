@@ -1,5 +1,7 @@
 from pykeepass import create_database
-from core.vault.domain.vault_entities import Vault
+from pykeepass.pykeepass import PyKeePass
+
+from ..domain.vault_entities import Vault
 
 
 class VaultOperations:
@@ -18,7 +20,12 @@ class VaultOperations:
         )
         kp.database_name = vault.name
 
-        headers = kp.kdbx.header.value.dynamic_header
+        headers = kp.kdbx.header.value.dynamic_header  # pyright: ignore[reportOptionalMemberAccess]
         headers.cipher_id.data = vault.encryption.value
 
         kp.save()
+
+    @staticmethod
+    def unlock_vault(vault: Vault) -> PyKeePass:
+         kp = PyKeePass(filename=vault.path, password=vault.password)
+         return kp

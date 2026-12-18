@@ -2,22 +2,27 @@ import json
 from collections import deque
 from datetime import datetime
 from pathlib import Path
-from platformdirs import user_data_path
 
-from ..domain.app_data_entities import MAX_RECENT_VAULTS, AppData, Preferences, RecentVault, ThemeName
+from platformdirs import user_data_path
+from textual import log
+
+from ..domain.app_data_entities import (
+    MAX_RECENT_VAULTS,
+    AppData,
+    Preferences,
+    RecentVault,
+    ThemeName,
+)
 
 APP_DATA_FILE = user_data_path("password_manager") / "app_data.json"
 
 
 class AppDataOperations:
-
     """Reads and writes the app data file (JSON). It works with the data only, no UI."""
-
 
     @staticmethod
     def read_data_from_json() -> AppData:
         """The saved app data. If the file is missing or broken, saves and returns the default one."""
-
 
         try:
             with open(APP_DATA_FILE, "r", encoding="utf-8") as file:
@@ -26,15 +31,16 @@ class AppDataOperations:
             preferences = Preferences(theme=ThemeName(raw_data["preferences"]["theme"]))
 
             return AppData(
-                preferences = preferences,
-                recent_vaults = AppDataOperations._recent_vaults_from_dicts(raw_data["recent_vaults"]),
+                preferences=preferences,
+                recent_vaults=AppDataOperations._recent_vaults_from_dicts(
+                    raw_data["recent_vaults"]
+                ),
             )
 
         except (OSError, ValueError, KeyError, TypeError):
+            log.error("Failed to read app_data.json")
             default_app_data = AppData()
-            AppDataOperations.save(default_app_data)
             return default_app_data
-
 
 
     @staticmethod
@@ -42,17 +48,18 @@ class AppDataOperations:
 
         raw_data = {
             "preferences": {"theme": app_data.preferences.theme},
-            "recent_vaults": AppDataOperations._recent_vaults_to_dicts(app_data.recent_vaults),
+            "recent_vaults": AppDataOperations._recent_vaults_to_dicts(
+                app_data.recent_vaults
+            ),
         }
 
-        print(f" App data file {APP_DATA_FILE}",);
-
+        print(
+            f" App data file {APP_DATA_FILE}",
+        )
         APP_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
 
         with open(APP_DATA_FILE, "w", encoding="utf-8") as file:
             json.dump(raw_data, file, indent=2)
-
-
 
     @staticmethod
     def _recent_vaults_from_dicts(raw_recent_vaults: list[dict]) -> deque[RecentVault]:
@@ -60,22 +67,22 @@ class AppDataOperations:
         recent_vaults = deque(maxlen=MAX_RECENT_VAULTS)
 
         for raw_recent_vault in raw_recent_vaults[:MAX_RECENT_VAULTS]:
-            recent_vaults.append(AppDataOperations._recent_vault_from_dict(raw_recent_vault))
+            recent_vaults.append(
+                AppDataOperations._recent_vault_from_dict(raw_recent_vault)
+            )
 
         return recent_vaults
-
-
 
     @staticmethod
     def _recent_vaults_to_dicts(recent_vaults: deque[RecentVault]) -> list[dict]:
         raw_recent_vaults = []
 
         for recent_vault in recent_vaults:
-            raw_recent_vaults.append(AppDataOperations._recent_vault_to_dict(recent_vault))
+            raw_recent_vaults.append(
+                AppDataOperations._recent_vault_to_dict(recent_vault)
+            )
 
         return raw_recent_vaults
-
-
 
     @staticmethod
     def _recent_vault_to_dict(recent_vault: RecentVault) -> dict:
@@ -85,13 +92,13 @@ class AppDataOperations:
             "entries": recent_vault.entries,
         }
 
-
-
     @staticmethod
     def _recent_vault_from_dict(raw_recent_vault: dict) -> RecentVault:
         return RecentVault(
             path=Path(raw_recent_vault["path"]),
-            last_opened=AppDataOperations._date_from_text(raw_recent_vault["last_opened"]),
+            last_opened=AppDataOperations._date_from_text(
+                raw_recent_vault["last_opened"]
+            ),
             entries=raw_recent_vault["entries"],
         )
 

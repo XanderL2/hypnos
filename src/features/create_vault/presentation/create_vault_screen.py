@@ -3,10 +3,17 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Button, Input
 
-from core.vault import Vault, VaultOperations
 from core.app_data import AppDataOperations, RecentVault
+from core.vault import Vault, VaultOperations
+from shared.components import (
+    ActionButton,
+    Alert,
+    AppFooter,
+    AppHeader,
+    Panel,
+    TextInput,
+)
 
-from shared.components import ActionButton, Alert, AppFooter, AppHeader, Panel, TextInput
 from .components.advanced_options import AdvancedOptions
 from .components.master_password_fields import MasterPasswordFields
 from .components.vault_location_fields import VaultLocationFields
@@ -52,8 +59,11 @@ class CreateVaultScreen(Screen):
     def compose(self) -> ComposeResult:
         yield AppHeader()
 
-        with VerticalScroll(id="scroll", can_focus=False):
-            with Panel(title="New vault", subtitle="q cancel", accent=True, id="new-vault"):
+        with (
+            VerticalScroll(id="scroll", can_focus=False),
+            Panel(title="New vault", subtitle="q cancel", accent=True, id="new-vault"),
+        ):
+
                 yield VaultLocationFields(id="location")
                 yield MasterPasswordFields(id="passwords")
                 yield AdvancedOptions(id="advanced")
@@ -89,7 +99,9 @@ class CreateVaultScreen(Screen):
         location = self.query_one(VaultLocationFields)
         passwords = self.query_one(MasterPasswordFields)
 
-        error = self._form_error(location.vault_name, passwords.password, passwords.repeat)
+        error = self._form_error(
+            location.vault_name, passwords.password, passwords.repeat
+        )
         if error:
             self.notify(error, severity="error")
             return
@@ -105,19 +117,18 @@ class CreateVaultScreen(Screen):
 
             VaultOperations.create_vault(new_vault)
 
-            current_app_data = AppDataOperations.read_data_from_json()
-            current_app_data.append_new_recent_vault(
-                new_recent_vault = RecentVault(
-                    entries = 0,
-                    path = new_vault.path
-                ) 
+            self.app.data_state.append_new_recent_vault(  # type: ignore
+                new_recent_vault=RecentVault(entries=0, path=new_vault.path)
             )
 
-            AppDataOperations.save(current_app_data); 
 
+            AppDataOperations.save(self.app.data_state) # type: ignore
 
         except FileExistsError:
-            self.notify("A vault with that name already exists in this folder.", severity="error")
+            self.notify(
+                "A vault with that name already exists in this folder.",
+                severity="error",
+            )
             return
         except OSError as exc:
             self.notify(f"The vault could not be saved: {exc}", severity="error")

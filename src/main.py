@@ -1,23 +1,23 @@
 from textual.binding import Binding
 
-from core.app_data import AppDataOperations, RecentVault
-from shared.themes import THEMES
-from shared.vim_app import VimApp
+from core.app_data import AppDataOperations
 from features.help import HelpScreen
 from features.unlock_vault import UnlockVaultScreen
-
-from datetime import datetime
-from pathlib import Path
-
+from shared.themes import THEMES
+from shared.vim_app import VimApp
 
 
 class MyApp(VimApp):
 
-    BINDINGS = [
-        Binding("ctrl+g", "feature('generator', 'Generator')", show=False, priority=True),
+    # Generic bindings
+    BINDINGS = (
+        Binding(
+            "ctrl+g", "feature('generator', 'Generator')", show=False, priority=True
+        ),
         Binding("ctrl+l", "feature('lock', 'Lock')", show=False, priority=True),
-    ]
+    )
 
+    # Vim Bindings
     KEY_SEQUENCES = VimApp.KEY_SEQUENCES | {
         "?": "open_help",
         "o": "feature('new_entry', 'New entry')",
@@ -44,12 +44,8 @@ class MyApp(VimApp):
 
         self._register_themes()
 
-        app_data = AppDataOperations.read_data_from_json();
-        self.theme = app_data.preferences.theme;
-
-        AppDataOperations.save(app_data);
-
-
+        self.data_state = AppDataOperations.read_data_from_json()
+        self.theme = self.data_state.preferences.theme
 
     def on_mount(self) -> None:
         self.push_screen(UnlockVaultScreen())
