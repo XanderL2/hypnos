@@ -80,7 +80,7 @@ class CreateVaultScreen(Screen):
         yield AppFooter()
 
     def on_mount(self) -> None:
-        self.app.start_editing(self.query_one("#name", TextInput))
+        self.app.start_editing(self.query_one("#name", TextInput))  # pyright: ignore[reportAttributeAccessIssue]
 
     # ── Buttons and shortcuts ──────────────────────────────────────────
 

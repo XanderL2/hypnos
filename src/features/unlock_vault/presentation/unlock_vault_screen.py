@@ -60,7 +60,6 @@ class UnlockVaultScreen(Screen):
 
     def on_mount(self) -> None:
         self.query_one(UnlockForm).focus_password()
-        self.log(f"recents vaults {self.app.data_state.recent_vaults}")
 
     async def on_screen_resume(self) -> None:
         await self.query_one(RecentVaults).recompose()
@@ -76,4 +75,4 @@ class UnlockVaultScreen(Screen):
             self.app.push_screen(CreateVaultScreen())
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
-        self.query_one(UnlockForm).use_vault(event.item.name)
+        self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]

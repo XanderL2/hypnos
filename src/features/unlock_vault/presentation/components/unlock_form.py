@@ -59,10 +59,9 @@ class UnlockForm(Vertical):
 
     def compose(self) -> ComposeResult:
         with Panel(title="Open vault", subtitle="KDBX 4", id="unlock-panel"):
-            with Field("Vault"):
-                with Horizontal(classes="row"):
-                    yield TextInput(self._initial_vault_path, id="vault")
-                    yield ActionButton("Choose…", id="choose")
+            with Field("Vault"), Horizontal(classes="row"):
+                yield TextInput(self._initial_vault_path, id="vault")
+                yield ActionButton("Choose…", id="choose")
             yield Field("Master password", PasswordInput(id="password"))
 
             with Horizontal(id="actions"):
@@ -80,7 +79,7 @@ class UnlockForm(Vertical):
         self.focus_password()
 
     def focus_password(self) -> None:
-        self.app.start_editing(self.query_one("#password", PasswordInput))
+        self.app.start_editing(self.query_one("#password", PasswordInput))  # pyright: ignore[reportAttributeAccessIssue]
 
     def toggle_password_visibility(self) -> None:
         toggle = self.query_one("#password Toggle", Toggle)
