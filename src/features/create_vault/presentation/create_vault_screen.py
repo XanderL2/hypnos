@@ -4,7 +4,7 @@ from textual.screen import Screen
 from textual.widgets import Button, Input
 
 from core.app_data import AppDataOperations, RecentVault
-from core.vault import Vault, VaultOperations
+from core.vault import CreateVault, VaultOperations
 from shared.components import (
     ActionButton,
     Alert,
@@ -106,7 +106,7 @@ class CreateVaultScreen(Screen):
             self.notify(error, severity="error")
             return
 
-        new_vault = Vault(
+        new_vault = CreateVault(
             path=location.vault_path,
             name=location.vault_name,
             password=passwords.password,

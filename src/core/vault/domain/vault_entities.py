@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
@@ -8,13 +9,21 @@ class ENCRYPTION(Enum):
 
 
 
+@dataclass
+class CreateVault:
+    """ Represents a Vault entity """
+
+    path: Path
+    name: str
+    password: str
+    encryption: ENCRYPTION
+
+
+@dataclass
 class Vault:
+    """ Data required to create a new vault"""
 
-    def __init__(
-        self, path: Path, name: str, password: str, encryption: ENCRYPTION
-    ) -> None:
-
-        self.path = path
-        self.name = name
-        self.password = password
-        self.encryption = encryption
+    path: Path
+    name: str
+    password: str
+    encryption: ENCRYPTION

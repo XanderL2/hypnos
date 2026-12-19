@@ -1,14 +1,14 @@
 from pykeepass import create_database
 from pykeepass.pykeepass import PyKeePass
 
-from ..domain.vault_entities import Vault
+from ..domain.vault_entities import CreateVault
 
 
 class VaultOperations:
     """Creates, opens, saves and deletes vaults (.kdbx files). It works with the data only, no UI."""
 
     @staticmethod
-    def create_vault(vault: Vault) -> None:
+    def create_vault(vault: CreateVault) -> None:
         if vault.path.exists():
             raise FileExistsError("Vault already exists")
 
@@ -26,6 +26,6 @@ class VaultOperations:
         kp.save()
 
     @staticmethod
-    def unlock_vault(vault: Vault) -> PyKeePass:
+    def unlock_vault(vault: CreateVault) -> PyKeePass:
          kp = PyKeePass(filename=vault.path, password=vault.password)
          return kp
