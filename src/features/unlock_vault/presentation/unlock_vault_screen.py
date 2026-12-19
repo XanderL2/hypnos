@@ -5,6 +5,7 @@ from textual.widgets import Button, ListView, Static
 
 from features.create_vault import CreateVaultScreen
 from shared.components import AppFooter, AppHeader
+from shared.components.overlays.folder_picker import short_path
 
 from .components.brand import Brand
 from .components.recent_vaults import RecentVaults
@@ -60,9 +61,19 @@ class UnlockVaultScreen(Screen):
 
     def on_mount(self) -> None:
         self.query_one(UnlockForm).focus_password()
+        self._select_latest_used_vault()
 
     async def on_screen_resume(self) -> None:
         await self.query_one(RecentVaults).recompose()
+
+    def _select_latest_used_vault(self) -> None:
+        recent_vaults = self.app.data_state.recent_vaults  # type: ignore
+
+        if recent_vaults:
+            last_vault_used = recent_vaults[0]
+            last_vault_used_path = short_path(last_vault_used.path)
+
+            self.query_one(UnlockForm).use_vault(last_vault_used_path)
 
     def action_toggle_visibility(self) -> None:
         self.query_one(UnlockForm).toggle_password_visibility()
@@ -76,3 +87,4 @@ class UnlockVaultScreen(Screen):
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]
+        print(f"Cambiado {event.item}");
