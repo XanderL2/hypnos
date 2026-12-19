@@ -45,6 +45,6 @@ class AppData:
         has_space_for_new_vault =  len(self.recent_vaults) < MAX_RECENT_VAULTS;
 
         if not has_space_for_new_vault:
-            self.recent_vaults.popleft();
+            self.recent_vaults.pop();
 
-        self.recent_vaults.append(new_recent_vault);
+        self.recent_vaults.appendleft(new_recent_vault);
