@@ -1,8 +1,16 @@
+from construct import ConstructError
+from pykeepass.exceptions import (
+    CredentialsError,
+    HeaderChecksumError,
+    PayloadChecksumError,
+)
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.widgets import Button, ListView, Static
 
+from core.app_data import RecentVault
+from core.vault import VaultOperations
 from features.create_vault import CreateVaultScreen
 from shared.components import AppFooter, AppHeader
 from shared.utils import short_path
@@ -13,7 +21,6 @@ from .components.unlock_form import UnlockForm
 
 
 class UnlockVaultScreen(Screen):
-
     """Screen to open a vault with the master password."""
 
     TITLE = "MyApp"
@@ -45,6 +52,9 @@ class UnlockVaultScreen(Screen):
     def compose(self) -> ComposeResult:
 
         recent_vaults = self.app.data_state.recent_vaults  # type: ignore
+        last_vault_used_path = self._get_last_used_vault_path(
+            recent_vaults=recent_vaults
+        )
 
         yield AppHeader()
 
@@ -52,7 +62,7 @@ class UnlockVaultScreen(Screen):
             yield Brand()
 
             with Horizontal(id="panels"):
-                yield UnlockForm()
+                yield UnlockForm(initial_vault_path=last_vault_used_path)
                 yield RecentVaults(recent_vaults)
 
             yield Static("Locks after 5 min of inactivity", id="security-info")
@@ -61,19 +71,43 @@ class UnlockVaultScreen(Screen):
 
     def on_mount(self) -> None:
         self.query_one(UnlockForm).focus_password()
-        self._select_latest_used_vault()
 
     async def on_screen_resume(self) -> None:
         await self.query_one(RecentVaults).recompose()
 
-    def _select_latest_used_vault(self) -> None:
-        recent_vaults = self.app.data_state.recent_vaults  # type: ignore
+    def on_button_pressed(self, event: Button.Pressed) -> None:
 
-        if recent_vaults:
-            last_vault_used = recent_vaults[0]
-            last_vault_used_path = short_path(last_vault_used.path)
+        if event.button.id == "new-vault":
+            self.app.push_screen(CreateVaultScreen())
 
-            self.query_one(UnlockForm).use_vault(last_vault_used_path)
+        if event.button.id == "unlock":
+            self._unlock_vault()
+
+    def _unlock_vault(self) -> None:
+        vault = self.query_one(UnlockForm).get_valid_data()
+
+        if vault is None:
+            return
+
+        try:
+            opened_vault = VaultOperations.unlock_vault(vault)
+
+            print(opened_vault.groups);
+            print(opened_vault.entries);
+
+        except CredentialsError:
+            self.notify("Wrong master password.", severity="error")
+        except (HeaderChecksumError, PayloadChecksumError, ConstructError, OSError):
+            self.notify(
+                "The vault could not be opened: the file may be damaged.",
+                severity="error",
+            )
+        else:
+            self.notify("Vault unlocked.")
+
+    def on_list_view_selected(self, event: ListView.Selected) -> None:
+        self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]
+        print(f"Cambiado {event.item}")
 
     def action_toggle_visibility(self) -> None:
         self.query_one(UnlockForm).toggle_password_visibility()
@@ -81,10 +115,12 @@ class UnlockVaultScreen(Screen):
     def action_lock(self) -> None:
         self.notify("The vault is already locked.")
 
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "new-vault":
-            self.app.push_screen(CreateVaultScreen())
+    def _get_last_used_vault_path(self, recent_vaults: list[RecentVault]) -> str | None:
 
-    def on_list_view_selected(self, event: ListView.Selected) -> None:
-        self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]
-        print(f"Cambiado {event.item}");
+        if not recent_vaults:
+            return None
+
+        last_vault_used = recent_vaults[0]
+        last_vault_used_path = short_path(last_vault_used.path)
+
+        return last_vault_used_path

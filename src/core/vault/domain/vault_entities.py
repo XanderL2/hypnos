@@ -8,6 +8,15 @@ class ENCRYPTION(Enum):
     AES_256 = "aes256"
 
 
+@dataclass
+class Vault:
+    """ Data required to create a new vault"""
+
+    path: Path
+    name: str
+    password: str
+    encryption: ENCRYPTION
+
 
 @dataclass
 class CreateVault:
@@ -20,10 +29,8 @@ class CreateVault:
 
 
 @dataclass
-class Vault:
-    """ Data required to create a new vault"""
+class UnlockVault:
+    """Data required to unlock an existing vault."""
 
-    path: Path
-    name: str
+    path: str
     password: str
-    encryption: ENCRYPTION

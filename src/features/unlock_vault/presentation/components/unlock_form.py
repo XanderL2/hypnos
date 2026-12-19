@@ -2,8 +2,9 @@ from pathlib import Path
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Button, Static
+from textual.widgets import Button, Input, Static
 
+from core.vault import UnlockVault
 from shared.components import (
     ActionButton,
     Field,
@@ -17,6 +18,7 @@ from shared.utils import short_path
 
 
 class UnlockForm(Vertical):
+
     """ "Open vault" box: the vault file, the master password and the Unlock / New vault buttons."""
 
     DEFAULT_CSS = """
@@ -53,9 +55,9 @@ class UnlockForm(Vertical):
     }
     """
 
-    def __init__(self, vault_path: str = "", **kwargs) -> None:
+    def __init__(self, initial_vault_path: str | None = None, **kwargs) -> None:
         super().__init__(**kwargs)
-        self._initial_vault_path = vault_path
+        self._initial_vault_path = initial_vault_path
 
     def compose(self) -> ComposeResult:
         with Panel(title="Open vault", subtitle="KDBX 4", id="unlock-panel"):
@@ -73,6 +75,10 @@ class UnlockForm(Vertical):
     def vault_path(self) -> str:
         return self.query_one("#vault", TextInput).value.strip()
 
+    @property
+    def password(self) -> str:
+        return self.query_one("#password TextInput", TextInput).value
+
     def use_vault(self, path: str) -> None:
         """Writes the vault in the field and moves to the password, ready to type it."""
         self.query_one("#vault", TextInput).value = path
@@ -89,6 +95,33 @@ class UnlockForm(Vertical):
         if event.button.id == "choose":
             event.stop()
             self._choose_vault()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        """Enter in any field does the same as the Unlock button."""
+        event.stop()
+        button = self.query_one("#unlock", ActionButton)
+        button.call_later(button.press)  # a direct press() would not reach the screen
+
+    def get_valid_data(self) -> UnlockVault | None:
+        """The vault to unlock, or None (after showing the error) if something is wrong."""
+        error = self._form_error()
+        if error:
+            self.notify(error, severity="error")
+            return None
+
+        path = str(Path(self.vault_path).expanduser())
+        return UnlockVault(path=path, password=self.password)
+
+    def _form_error(self) -> str | None:
+        """Returns the first problem in the form, or None if everything is right."""
+
+        if not self.vault_path:
+            return "Choose a vault."
+        if not Path(self.vault_path).expanduser().is_file():
+            return "That vault file doesn't exist."
+        if not self.password:
+            return "Write the master password."
+        return None
 
     def _choose_vault(self) -> None:
         def use_chosen_file(file: Path | None) -> None:

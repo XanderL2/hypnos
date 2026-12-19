@@ -1,7 +1,7 @@
 from pykeepass import create_database
 from pykeepass.pykeepass import PyKeePass
 
-from ..domain.vault_entities import CreateVault
+from ..domain.vault_entities import CreateVault, UnlockVault
 
 
 class VaultOperations:
@@ -26,6 +26,6 @@ class VaultOperations:
         kp.save()
 
     @staticmethod
-    def unlock_vault(vault: CreateVault) -> PyKeePass:
+    def unlock_vault(vault: UnlockVault) -> PyKeePass:
          kp = PyKeePass(filename=vault.path, password=vault.password)
          return kp
