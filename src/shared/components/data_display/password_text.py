@@ -26,7 +26,7 @@ class PasswordText(Widget):
         for char in self.value:
             if char.isdigit():
                 parts.append((char, "$password-digit"))
-            elif char.isalpha():
+            elif char.isalpha() or char in "•—":
                 parts.append(char)
             elif char == " ":
                 parts.append(("·", "$password-symbol"))

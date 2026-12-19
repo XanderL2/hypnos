@@ -53,6 +53,10 @@ class Panel(Vertical):
         self._subtitle = subtitle
         self.set_class(accent, "-accent")
 
+    def set_title(self, title: str) -> None:
+        self._title = title
+        self.query_one(".panel--body").border_title = title
+
     def compose_add_child(self, widget: Widget) -> None:
         self._content.append(widget)
 

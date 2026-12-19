@@ -120,6 +120,7 @@ class VimApp(App):
         def update() -> None:
             editing = self.is_editing()
             self.screen.set_class(editing, "-inside")
+            self.screen.set_class(self.is_typing(), "-typing")
             self.screen.set_class(editing and self._prompt == "/", "-search")
             self.screen.set_class(editing and self._prompt == ":", "-command")
             self.screen.refresh_bindings()

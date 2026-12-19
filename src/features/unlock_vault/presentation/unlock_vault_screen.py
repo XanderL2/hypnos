@@ -12,12 +12,14 @@ from textual.widgets import Button, ListView, Static
 from core.app_data import RecentVault
 from core.vault import VaultOperations
 from features.create_vault import CreateVaultScreen
+from features.vault_browser import VaultBrowserScreen
 from shared.components import AppFooter, AppHeader
 from shared.utils import short_path
 
 from .components.brand import Brand
 from .components.recent_vaults import RecentVaults
 from .components.unlock_form import UnlockForm
+from .mock_vault import MOCK_FAVORITES, MOCK_VAULT
 
 
 class UnlockVaultScreen(Screen):
@@ -103,7 +105,8 @@ class UnlockVaultScreen(Screen):
                 severity="error",
             )
         else:
-            self.notify("Vault unlocked.")
+            self.query_one(UnlockForm).clear_password()
+            self.app.push_screen(VaultBrowserScreen(MOCK_VAULT, MOCK_FAVORITES))
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]

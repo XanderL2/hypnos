@@ -30,6 +30,8 @@ class AppFooter(Widget):
 
     The keys come from the active bindings that have `show=True`, so it updates by itself.
     `pinned` are the actions shown on the right side (for example close and quit).
+    `hints` are the keys a screen shows while you are INSIDE a list, as (key, text), for example ("y", "Password").
+    `status` is a short text on the right, before the pinned keys.
     It can also turn into a one-line prompt, like the bottom line of vim (see `open_prompt`).
     """
 
@@ -61,6 +63,11 @@ class AppFooter(Widget):
             width: 1fr;
             padding: 0 2;
         }
+        & > #status {
+            width: auto;
+            padding: 0 1;
+            color: $fg-secondary;
+        }
         & > #pinned-keys {
             width: auto;
             padding: 0 1;
@@ -77,7 +84,7 @@ class AppFooter(Widget):
         &.-prompt > #prompt-symbol, &.-prompt > _PromptInput {
             display: block;
         }
-        &.-prompt > #keys, &.-prompt > #pinned-keys {
+        &.-prompt > #keys, &.-prompt > #status, &.-prompt > #pinned-keys {
             display: none;
         }
     }
@@ -86,14 +93,19 @@ class AppFooter(Widget):
     def __init__(
         self,
         pinned: tuple[str, ...] = ("dismiss", "quit"),
+        hints: tuple[tuple[str, str], ...] = (),
+        status: str = "",
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
         self.pinned = pinned
+        self.hints = hints
+        self.status = status
 
     def compose(self) -> ComposeResult:
         yield Static(id="mode")
         yield Static(id="keys")
+        yield Static(id="status")
         yield Static(id="pinned-keys")
         yield Static(id="prompt-symbol")
         yield _PromptInput(id="prompt")
@@ -139,8 +151,16 @@ class AppFooter(Widget):
             (binding for binding in bindings if binding.action in self.pinned),
             key=lambda binding: self.pinned.index(binding.action),
         )
-        self.query_one("#keys", Static).update(self._format(keys))
+        key_texts = self._format(keys)
+        if self.hints and screen.has_class("-inside") and not screen.has_class("-typing"):
+            key_texts = self._format_hints()
+        self.query_one("#keys", Static).update(key_texts)
         self.query_one("#pinned-keys", Static).update(self._format(pinned_keys))
+        self.query_one("#status", Static).update(self.status)
+
+    def _format_hints(self) -> str:
+        first, *others = [f"[b $accent]{key}[/] {text}" for key, text in self.hints]
+        return f"{first}  [$fg-faint]│[/]  " + "  ".join(others)
 
     def _format(self, bindings: list[Binding]) -> str:
         texts = []

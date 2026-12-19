@@ -84,6 +84,9 @@ class UnlockForm(Vertical):
         self.query_one("#vault", TextInput).value = path
         self.focus_password()
 
+    def clear_password(self) -> None:
+        self.query_one("#password TextInput", TextInput).value = ""
+
     def focus_password(self) -> None:
         self.app.start_editing(self.query_one("#password", PasswordInput))  # pyright: ignore[reportAttributeAccessIssue]
 

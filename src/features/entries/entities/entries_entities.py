@@ -9,3 +9,4 @@ class Entry:
     password: str
     url: str
     notes: str
+    title: str = ""
