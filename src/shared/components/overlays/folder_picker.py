@@ -6,18 +6,12 @@ from textual.containers import Horizontal
 from textual.screen import ModalScreen
 from textual.widgets import Button, ListView, Static
 
+from shared.utils import short_path
+
 from ..actions.action_button import ActionButton
 from ..data_display.item_list import ItemList, ListRow
 from ..layout.panel import Panel
 from ..structure.app_footer import AppFooter
-
-
-def short_path(folder: Path) -> str:
-    """The folder as text, with your home folder written as `~`."""
-    home = Path.home()
-    if folder == home or home in folder.parents:
-        return "~/" + str(folder.relative_to(home)).removeprefix(".")
-    return str(folder)
 
 
 class FolderPicker(ModalScreen[Path | None]):
@@ -76,7 +70,9 @@ class FolderPicker(ModalScreen[Path | None]):
         self._folder = self._existing_folder(start)
 
     def compose(self) -> ComposeResult:
-        with Panel(title=self.PICKER_TITLE, subtitle="q cancel", accent=True, id="picker"):
+        with Panel(
+            title=self.PICKER_TITLE, subtitle="q cancel", accent=True, id="picker"
+        ):
             yield Static(id="current")
             yield ItemList(id="folders")
             with Horizontal(id="buttons"):
@@ -92,7 +88,11 @@ class FolderPicker(ModalScreen[Path | None]):
     async def _show(self, folder: Path) -> None:
         try:
             subfolders = sorted(
-                (child for child in folder.iterdir() if child.is_dir() and not child.name.startswith(".")),
+                (
+                    child
+                    for child in folder.iterdir()
+                    if child.is_dir() and not child.name.startswith(".")
+                ),
                 key=lambda child: child.name.lower(),
             )
             files = self._files(folder)

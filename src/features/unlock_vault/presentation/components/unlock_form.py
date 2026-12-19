@@ -12,12 +12,12 @@ from shared.components import (
     PasswordInput,
     TextInput,
     Toggle,
-    short_path,
 )
+from shared.utils import short_path
 
 
 class UnlockForm(Vertical):
-    """"Open vault" box: the vault file, the master password and the Unlock / New vault buttons."""
+    """ "Open vault" box: the vault file, the master password and the Unlock / New vault buttons."""
 
     DEFAULT_CSS = """
     UnlockForm {
@@ -95,4 +95,6 @@ class UnlockForm(Vertical):
             if file is not None:
                 self.use_vault(short_path(file))
 
-        self.app.push_screen(FilePicker(Path(self.vault_path or "~"), ".kdbx"), use_chosen_file)
+        self.app.push_screen(
+            FilePicker(Path(self.vault_path or "~"), ".kdbx"), use_chosen_file
+        )

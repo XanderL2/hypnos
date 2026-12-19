@@ -5,7 +5,7 @@ from textual.widgets import Button, ListView, Static
 
 from features.create_vault import CreateVaultScreen
 from shared.components import AppFooter, AppHeader
-from shared.components.overlays.folder_picker import short_path
+from shared.utils import short_path
 
 from .components.brand import Brand
 from .components.recent_vaults import RecentVaults

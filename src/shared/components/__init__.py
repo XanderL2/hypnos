@@ -10,7 +10,7 @@ from .inputs.text_input import TextInput
 from .inputs.toggle import Toggle
 from .layout.panel import Panel
 from .overlays.file_picker import FilePicker
-from .overlays.folder_picker import FolderPicker, short_path
+from .overlays.folder_picker import FolderPicker
 from .selection.dropdown import Dropdown
 from .structure.app_footer import AppFooter
 from .structure.header import AppHeader
@@ -33,5 +33,4 @@ __all__ = [
     "StrengthMeter",
     "TextInput",
     "Toggle",
-    "short_path",
 ]

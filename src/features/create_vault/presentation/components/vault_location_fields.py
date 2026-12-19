@@ -5,7 +5,8 @@ from textual.containers import Horizontal, Vertical
 from textual.content import Content
 from textual.widgets import Button, Input, Static
 
-from shared.components import ActionButton, Field, FolderPicker, TextInput, short_path
+from shared.components import ActionButton, Field, FolderPicker, TextInput
+from shared.utils import short_path
 
 
 class VaultLocationFields(Vertical):
@@ -63,7 +64,9 @@ class VaultLocationFields(Vertical):
             self._update_save_path()
 
     def _update_save_path(self) -> None:
-        text = Content.assemble("will be saved as ", (self._path_text(), "$fg-secondary"))
+        text = Content.assemble(
+            "will be saved as ", (self._path_text(), "$fg-secondary")
+        )
         self.query_one("#save-path", Static).update(text)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:

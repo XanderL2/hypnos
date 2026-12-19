@@ -2,7 +2,8 @@ from textual.app import ComposeResult
 from textual.containers import Vertical
 
 from core.app_data import RecentVault
-from shared.components import ItemList, ListRow, Panel, short_path
+from shared.components import ItemList, ListRow, Panel
+from shared.utils import short_path
 
 
 class RecentVaults(Vertical):

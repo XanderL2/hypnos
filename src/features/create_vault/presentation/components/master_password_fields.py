@@ -3,7 +3,7 @@ from textual.containers import Vertical
 from textual.widgets import Input
 
 from shared.components import Field, StrengthMeter, TextInput
-from shared.utils.password_strength import password_strength
+from shared.utils import password_strength
 
 
 class MasterPasswordFields(Vertical):
@@ -20,7 +20,9 @@ class MasterPasswordFields(Vertical):
             yield TextInput(password=True, id="password")
             yield StrengthMeter(id="strength")
 
-        yield Field("Repeat password", TextInput(password=True, id="repeat"), id="repeat-field")
+        yield Field(
+            "Repeat password", TextInput(password=True, id="repeat"), id="repeat-field"
+        )
 
     @property
     def password(self) -> str:
@@ -35,7 +37,9 @@ class MasterPasswordFields(Vertical):
             self._update_checks()
 
     def _update_checks(self) -> None:
-        self.query_one("#strength", StrengthMeter).level = password_strength(self.password)
+        self.query_one("#strength", StrengthMeter).level = password_strength(
+            self.password
+        )
 
         field = self.query_one("#repeat-field", Field)
         if not self.repeat:
