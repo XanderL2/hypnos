@@ -1,7 +1,8 @@
 from pykeepass import create_database
 from pykeepass.pykeepass import PyKeePass
 
-from ..domain.vault_entities import CreateVault, UnlockVault
+from ..domain.vault_entities import CreateVault, UnlockVault, Vault
+from features.groups import GroupOperations
 
 
 class VaultOperations:
@@ -26,6 +27,15 @@ class VaultOperations:
         kp.save()
 
     @staticmethod
-    def unlock_vault(vault: UnlockVault) -> PyKeePass:
+    def unlock_vault(vault: UnlockVault) -> Vault:
          kp = PyKeePass(filename=vault.path, password=vault.password)
-         return kp
+         root_group = GroupOperations.get_root_group(kp);
+
+         opened_vault = Vault(
+             name = kp.database_name,
+             path = kp.filename,
+             encryption = kp.encryption_algorithm,
+             root = root_group
+         )
+
+         return opened_vault;

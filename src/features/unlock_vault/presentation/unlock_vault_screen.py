@@ -92,8 +92,8 @@ class UnlockVaultScreen(Screen):
         try:
             opened_vault = VaultOperations.unlock_vault(vault)
 
-            print(opened_vault.groups);
-            print(opened_vault.entries);
+            print("groups:", [group.name for group in opened_vault.root.sub_groups])
+            print("root entries:", len(opened_vault.root.entries))
 
         except CredentialsError:
             self.notify("Wrong master password.", severity="error")

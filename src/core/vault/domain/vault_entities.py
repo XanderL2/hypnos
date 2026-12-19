@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from features.groups import Group
+
 
 class ENCRYPTION(Enum):
     CHA_CHA_20 = "chacha20"
@@ -10,17 +12,17 @@ class ENCRYPTION(Enum):
 
 @dataclass
 class Vault:
-    """ Data required to create a new vault"""
+    """Represents a Vault entity"""
 
     path: Path
     name: str
-    password: str
     encryption: ENCRYPTION
+    root: Group
 
 
 @dataclass
 class CreateVault:
-    """ Represents a Vault entity """
+    """Data required to create a new vault"""
 
     path: Path
     name: str
