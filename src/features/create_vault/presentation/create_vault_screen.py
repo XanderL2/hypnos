@@ -15,6 +15,7 @@ from shared.components import (
     Panel,
     TextInput,
 )
+from shared.errors import FormError
 
 from .components.advanced_options import AdvancedOptions
 from .components.master_password_fields import MasterPasswordFields
@@ -67,19 +68,18 @@ class CreateVaultScreen(Screen):
             VerticalScroll(id="scroll", can_focus=False),
             Panel(title="New vault", subtitle="q cancel", accent=True, id="new-vault"),
         ):
+            yield VaultLocationFields(id="location")
+            yield MasterPasswordFields(id="passwords")
+            yield AdvancedOptions(id="advanced")
 
-                yield VaultLocationFields(id="location")
-                yield MasterPasswordFields(id="passwords")
-                yield AdvancedOptions(id="advanced")
+            yield Alert(
+                "If you forget the master password, there is no way to recover the vault.",
+                tone="warning",
+            )
 
-                yield Alert(
-                    "If you forget the master password, there is no way to recover the vault.",
-                    tone="warning",
-                )
-
-                with Horizontal(id="buttons"):
-                    yield ActionButton("Cancel", id="cancel")
-                    yield ActionButton("Create vault", variant="primary", id="create")
+            with Horizontal(id="buttons"):
+                yield ActionButton("Cancel", id="cancel")
+                yield ActionButton("Create vault", variant="primary", id="create")
 
         yield AppFooter()
 
@@ -99,55 +99,69 @@ class CreateVaultScreen(Screen):
             event.stop()
             self._create_vault()
 
+
+    # ── Handlers ──────────────────────────────────────────
     def _create_vault(self) -> None:
-        location = self.query_one(VaultLocationFields)
-        passwords = self.query_one(MasterPasswordFields)
-
-        error = self._form_error(
-            location.vault_name, passwords.password, passwords.repeat
-        )
-        if error:
-            self.notify(error, severity="error")
-            return
-
-        new_vault = CreateVault(
-            path=location.vault_path,
-            name=location.vault_name,
-            password=passwords.password,
-            encryption=self.query_one(AdvancedOptions).encryption,
-        )
-
         try:
+
+            print("paso")
+            self._validate_form()
+
+
+            new_vault = self._get_form_data()
+
+            print(new_vault);
 
             VaultOperations.create_vault(new_vault)
 
             self.app.app_data.append_new_recent_vault(
                 new_recent_vault=RecentVault(entries=0, path=new_vault.path)
             )
-
+            self.app.mutate_reactive(BaseApp.app_data)
 
             AppDataOperations.save(self.app.app_data)
 
+            self.notify(f"Vault created: {new_vault.path}")
+            self.app.pop_screen()
+
+        except FormError as error:
+            self.notify(str(error), severity="error")
         except FileExistsError:
             self.notify(
                 "A vault with that name already exists in this folder.",
                 severity="error",
             )
-            return
         except OSError as exc:
             self.notify(f"The vault could not be saved: {exc}", severity="error")
-            return
 
-        self.notify(f"Vault created: {new_vault.path}")
-        self.app.pop_screen()
 
-    def _form_error(self, name: str, password: str, repeat: str) -> str | None:
-        """Returns the first problem in the form, or None if everything is right."""
+
+    # ── Private methods ──────────────────────────────────────────
+    def _get_form_data(self) -> CreateVault:
+
+        location = self.query_one(VaultLocationFields)
+        passwords = self.query_one(MasterPasswordFields)
+        create_default_groups = self.query_one(AdvancedOptions).wants_default_groups
+
+        return CreateVault(
+            path=location.vault_path,
+            name=location.vault_name,
+            password=passwords.password,
+            encryption=self.query_one(AdvancedOptions).encryption,
+            create_default_groups=create_default_groups,
+        )
+
+
+
+    def _validate_form(self) -> None:
+        """Raise a `FormError` with the first problem in the form."""
+
+        name = self.query_one(VaultLocationFields).vault_name
+        passwords = self.query_one(MasterPasswordFields)
 
         if not name:
-            return "Write a name for the vault."
-        if len(password) < 8:
-            return "The master password needs at least 8 characters."
-        if password != repeat:
-            return "The two passwords don't match."
-        return None
+            raise FormError("Write a name for the vault.")
+        if len(passwords.password) < 8:
+            raise FormError("The master password needs at least 8 characters.")
+        if passwords.password != passwords.repeat:
+            raise FormError("The two passwords don't match.")

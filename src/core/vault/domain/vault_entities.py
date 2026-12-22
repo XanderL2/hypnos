@@ -4,6 +4,8 @@ from pathlib import Path
 
 from features.groups import Group
 
+DEFAULT_GROUPS = ("Personal", "Work", "Banks", "Servers")
+
 
 class ENCRYPTION(Enum):
     CHA_CHA_20 = "chacha20"
@@ -28,6 +30,7 @@ class CreateVault:
     name: str
     password: str
     encryption: ENCRYPTION
+    create_default_groups: bool
 
 
 @dataclass

@@ -20,4 +20,4 @@ class CreateGroup:
     """Represents the data required to create a new group or subgroup"""
 
     name: str
-    parent_group: Group | None = None
+    parent_group: Group

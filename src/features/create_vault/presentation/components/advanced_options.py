@@ -1,8 +1,8 @@
 from textual.containers import Horizontal
 from textual.widgets import Collapsible, Static
 
-from core.vault import ENCRYPTION
-from shared.components import RadioGroup
+from core.vault import DEFAULT_GROUPS, ENCRYPTION
+from shared.components import RadioGroup, Toggle
 
 CIPHERS = {"ChaCha20": ENCRYPTION.CHA_CHA_20, "AES-256": ENCRYPTION.AES_256}
 
@@ -43,9 +43,12 @@ class AdvancedOptions(Collapsible):
         height: 1;
     }
 
+    AdvancedOptions #groups-setting {
+        margin-top: 1;
+    }
+
     AdvancedOptions .setting-label {
-        width: auto;
-        margin-right: 3;
+        width: 20;
         height: 100%;
         content-align: left middle;
         color: $fg-muted;
@@ -59,6 +62,12 @@ class AdvancedOptions(Collapsible):
                 RadioGroup(*CIPHERS, id="cipher"),
                 classes="setting",
             ),
+            Horizontal(
+                Static("Default groups", classes="setting-label"),
+                Toggle(", ".join(DEFAULT_GROUPS), value=True, id="default-groups"),
+                classes="setting",
+                id="groups-setting",
+            ),
             title="Advanced",
             collapsed=True,
             collapsed_symbol="▸",
@@ -69,3 +78,7 @@ class AdvancedOptions(Collapsible):
     @property
     def encryption(self) -> ENCRYPTION:
         return CIPHERS[self.query_one("#cipher", RadioGroup).value]
+
+    @property
+    def wants_default_groups(self) -> bool:
+        return self.query_one("#default-groups", Toggle).value

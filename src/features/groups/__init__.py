@@ -1,4 +1,8 @@
 from .data.group_operations import GroupOperations
-from .entities.groups_entities import Group
+from .entities.groups_entities import CreateGroup, Group
 
-__all__ = ["Group", "GroupOperations"]
+__all__ = [
+    "CreateGroup",
+    "Group",
+    "GroupOperations",
+]

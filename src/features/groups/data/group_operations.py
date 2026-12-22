@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pykeepass.group import Group as KpGroup
 from pykeepass.pykeepass import PyKeePass
 
@@ -7,7 +9,6 @@ from ..entities.groups_entities import CreateGroup, Group
 
 
 class GroupOperations:
-
     @classmethod
     def get_root_group(cls, kp: PyKeePass) -> Group:
         root = kp.root_group
@@ -16,13 +17,34 @@ class GroupOperations:
 
         return cls._group_from_kp_group(root)
 
-#     @staticmethod
-#     def create_new_group(create_group_data: CreateGroup, kp: PyKeePass) -> None:
-#
-#
-#
-#         return
-#
+    @classmethod
+    def create_new_group(cls, create_group_data: CreateGroup, kp: PyKeePass) -> Group:
+
+        parent_group = cls._find_kp_group(
+            group_id=create_group_data.parent_group.id,
+            kp=kp
+        )
+
+        name = create_group_data.name
+
+        new_kp_group: KpGroup = kp.add_group(parent_group, name)
+
+        return cls._group_from_kp_group(new_kp_group)
+
+
+
+
+
+    # ---- Private Methods -----
+    @staticmethod
+    def _find_kp_group(group_id: UUID, kp: PyKeePass) -> KpGroup:
+        kp_group = kp.find_groups(uuid=group_id, first=True)
+
+        if  isinstance(kp_group, KpGroup):
+            return kp_group
+
+        raise ValueError("The group doesn't exist in the vault")
+
     @classmethod
     def _group_from_kp_group(cls, kp_group: KpGroup) -> Group:
         return Group(

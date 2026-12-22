@@ -77,9 +77,10 @@ class UnlockVaultScreen(Screen):
 
     def on_mount(self) -> None:
         self.query_one(UnlockForm).focus_password()
+        self.watch(self.app, "app_data", self._on_app_data_changed, init=False)
 
-    async def on_screen_resume(self) -> None:
-        await self.query_one(RecentVaults).recompose()
+    def _on_app_data_changed(self) -> None:
+        self.query_one(RecentVaults).refresh(recompose=True)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
 
@@ -114,9 +115,6 @@ class UnlockVaultScreen(Screen):
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]
-        print(f"Cambiado {event.item}")
-
-    def action_toggle_visibility(self) -> None:
         self.query_one(UnlockForm).toggle_password_visibility()
 
     def action_lock(self) -> None:
