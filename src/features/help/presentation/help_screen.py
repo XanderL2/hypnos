@@ -22,7 +22,6 @@ SHORTCUT_GROUPS = [
         ("y", "Copy password"),
         ("Y", "Copy username"),
         ("v", "Show / hide"),
-        ("f", "Favorite"),
         ("dd", "Delete"),
     ]),
     ("Vault & tools", [

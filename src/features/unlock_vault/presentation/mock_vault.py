@@ -56,5 +56,3 @@ MOCK_VAULT = Vault(
     encryption=ENCRYPTION.CHA_CHA_20,
     root=Group(id=uuid4(), name="Root", sub_groups=[PERSONAL, WORK, BANKS, SERVERS]),
 )
-
-MOCK_FAVORITES = [PERSONAL.entries[0], WORK.entries[0], BANKS.entries[0]]

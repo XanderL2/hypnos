@@ -47,10 +47,9 @@ class VaultBrowserScreen(Screen):
         ("?", "More"),
     )
 
-    def __init__(self, vault: Vault, favorites: list[Entry], **kwargs) -> None:
+    def __init__(self, vault: Vault, **kwargs) -> None:
         super().__init__(**kwargs)
         self._vault = vault
-        self._favorites = favorites
         self._all_entries = self._entries_inside(vault.root)
 
     def compose(self) -> ComposeResult:
@@ -58,7 +57,7 @@ class VaultBrowserScreen(Screen):
             yield TopBar(app_name="MyApp", file_name=Path(self._vault.path).name)
 
             with Horizontal(id="columns"):
-                yield GroupSidebar(self._vault.root.sub_groups, self._all_entries, self._favorites)
+                yield GroupSidebar(self._vault.root.sub_groups, self._all_entries)
                 yield EntryList()
                 yield EntryDetails(classes="-empty")
 

@@ -28,7 +28,7 @@ class GroupRow(TallRow):
 
 
 class GroupSidebar(Vertical):
-    """List on the left: all the entries, the favorites and the groups of the vault."""
+    """List on the left: all the entries and the groups of the vault."""
 
     DEFAULT_CSS = """
     GroupSidebar {
@@ -61,19 +61,17 @@ class GroupSidebar(Vertical):
     }
     """
 
-    def __init__(self, groups: list[Group], all_entries: list[Entry], favorites: list[Entry], **kwargs) -> None:
+    def __init__(self, groups: list[Group], all_entries: list[Entry], **kwargs) -> None:
         super().__init__(**kwargs)
         self._groups = groups
         self._all_entries = all_entries
-        self._favorites = favorites
 
     def compose(self) -> ComposeResult:
         rows = [
             GroupRow("All", self._all_entries),
-            GroupRow("Favorites", self._favorites),
             *self._group_rows(self._groups),
         ]
-        first_group = min(2, len(rows) - 1)
+        first_group = min(1, len(rows) - 1)
         yield TallList(*rows, initial_index=first_group, id="groups")
 
     def _group_rows(self, groups: list[Group], depth: int = 0) -> list[GroupRow]:

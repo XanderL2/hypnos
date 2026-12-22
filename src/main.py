@@ -23,7 +23,6 @@ class MyApp(BaseApp):
         "y": "feature('copy_password', 'Copy password')",
         "Y": "feature('copy_username', 'Copy username')",
         "v": "feature('toggle_visibility', 'Show / hide')",
-        "f": "feature('toggle_favorite', 'Favorite')",
         "dd": "feature('delete_entry', 'Delete')",
         "a": "feature('audit', 'Audit')",
         "O": "feature('new_group', 'New group')",

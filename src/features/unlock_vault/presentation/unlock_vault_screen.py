@@ -21,7 +21,7 @@ from shared.utils import short_path
 from .components.brand import Brand
 from .components.recent_vaults import RecentVaults
 from .components.unlock_form import UnlockForm
-from .mock_vault import MOCK_FAVORITES, MOCK_VAULT
+from .mock_vault import MOCK_VAULT
 
 
 class UnlockVaultScreen(Screen):
@@ -103,7 +103,7 @@ class UnlockVaultScreen(Screen):
             self.app.vault_session = vault_session;
 
             self.query_one(UnlockForm).clear_password()
-            self.app.push_screen(VaultBrowserScreen(MOCK_VAULT, MOCK_FAVORITES))
+            self.app.push_screen(VaultBrowserScreen(MOCK_VAULT))
 
         except CredentialsError:
             self.notify("Wrong master password.", severity="error")
