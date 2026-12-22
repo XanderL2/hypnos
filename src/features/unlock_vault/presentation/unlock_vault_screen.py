@@ -4,12 +4,14 @@ from pykeepass.exceptions import (
     HeaderChecksumError,
     PayloadChecksumError,
 )
+from textual import getters
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.widgets import Button, ListView, Static
 
 from core.app_data import RecentVault
+from core.base_app.base_app import BaseApp
 from core.vault import VaultOperations
 from features.create_vault import CreateVaultScreen
 from features.vault_browser import VaultBrowserScreen
@@ -24,6 +26,8 @@ from .mock_vault import MOCK_FAVORITES, MOCK_VAULT
 
 class UnlockVaultScreen(Screen):
     """Screen to open a vault with the master password."""
+
+    app = getters.app(BaseApp)
 
     TITLE = "MyApp"
     SUB_TITLE = "Unlock Vault"
@@ -53,7 +57,7 @@ class UnlockVaultScreen(Screen):
 
     def compose(self) -> ComposeResult:
 
-        recent_vaults = self.app.data_state.recent_vaults  # type: ignore
+        recent_vaults = self.app.app_data.recent_vaults
         last_vault_used_path = self._get_last_used_vault_path(
             recent_vaults=recent_vaults
         )

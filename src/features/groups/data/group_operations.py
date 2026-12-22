@@ -2,10 +2,12 @@ from pykeepass.group import Group as KpGroup
 from pykeepass.pykeepass import PyKeePass
 
 from features.entries import EntriesOperations
-from ..entities.groups_entities import Group
+
+from ..entities.groups_entities import CreateGroup, Group
 
 
 class GroupOperations:
+
     @classmethod
     def get_root_group(cls, kp: PyKeePass) -> Group:
         root = kp.root_group
@@ -14,6 +16,13 @@ class GroupOperations:
 
         return cls._group_from_kp_group(root)
 
+#     @staticmethod
+#     def create_new_group(create_group_data: CreateGroup, kp: PyKeePass) -> None:
+#
+#
+#
+#         return
+#
     @classmethod
     def _group_from_kp_group(cls, kp_group: KpGroup) -> Group:
         return Group(

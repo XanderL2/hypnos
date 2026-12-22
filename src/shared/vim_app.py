@@ -86,7 +86,9 @@ class VimApp(App):
 
     def is_typing(self) -> bool:
         """True while the keys are being typed as text (or a dropdown is open)."""
-        return self._open_dropdown() or (self.is_editing() and isinstance(self.focused, Input))
+        return self._open_dropdown() or (
+            self.is_editing() and isinstance(self.focused, Input)
+        )
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "leave_item":
@@ -152,7 +154,9 @@ class VimApp(App):
         ]
         self._bindings = BindingsMap.merge([self._bindings, BindingsMap(bindings)])
         self._bindings.key_to_bindings["ctrl+q"] = [
-            binding for binding in self._bindings.key_to_bindings["ctrl+q"] if binding.key_display
+            binding
+            for binding in self._bindings.key_to_bindings["ctrl+q"]
+            if binding.key_display
         ]
 
     async def action_vim_key(self, key: str) -> None:
@@ -165,19 +169,28 @@ class VimApp(App):
             typed = key
         self._typed_keys = typed
 
-        longer_exists = any(len(sequence) > len(typed) for sequence in self._sequences_starting_with(typed))
+        longer_exists = any(
+            len(sequence) > len(typed)
+            for sequence in self._sequences_starting_with(typed)
+        )
         if typed in self.KEY_SEQUENCES and not longer_exists:
             self._typed_keys = ""
             await self.run_action(self.KEY_SEQUENCES[typed])
         elif typed in self.KEY_SEQUENCES:
-            self._sequence_timer = self.set_timer(self.SEQUENCE_TIMEOUT, self._run_typed_keys)
+            self._sequence_timer = self.set_timer(
+                self.SEQUENCE_TIMEOUT, self._run_typed_keys
+            )
         elif longer_exists:
-            self._sequence_timer = self.set_timer(self.SEQUENCE_TIMEOUT, self._forget_typed_keys)
+            self._sequence_timer = self.set_timer(
+                self.SEQUENCE_TIMEOUT, self._forget_typed_keys
+            )
         else:
             self._typed_keys = ""
 
     def _sequences_starting_with(self, typed: str) -> list[str]:
-        return [sequence for sequence in self.KEY_SEQUENCES if sequence.startswith(typed)]
+        return [
+            sequence for sequence in self.KEY_SEQUENCES if sequence.startswith(typed)
+        ]
 
     def _is_start_of_sequence(self, typed: str) -> bool:
         return bool(self._sequences_starting_with(typed))
@@ -263,7 +276,10 @@ class VimApp(App):
         if footer is not None and footer.prompt_is_open:
             footer.close_prompt()
             if focus_back:
-                if self._focus_before_prompt is not None and self._focus_before_prompt.is_attached:
+                if (
+                    self._focus_before_prompt is not None
+                    and self._focus_before_prompt.is_attached
+                ):
                     self._focus_before_prompt.focus()
                 else:
                     self.screen.set_focus(None)
@@ -317,7 +333,10 @@ class VimApp(App):
             self.notify(f"Not found: {self._last_search}", severity="warning")
             return
 
-        current = (self.focused, self.focused.index if isinstance(self.focused, ListView) else None)
+        current = (
+            self.focused,
+            self.focused.index if isinstance(self.focused, ListView) else None,
+        )
         position = matches.index(current) if current in matches else None
         if from_start or position is None:
             target = matches[0] if forward else matches[-1]

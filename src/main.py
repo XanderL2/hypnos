@@ -1,13 +1,11 @@
 from textual.binding import Binding
 
-from core.app_data import AppDataOperations
+from core.base_app.base_app import BaseApp
 from features.help import HelpScreen
 from features.unlock_vault import UnlockVaultScreen
-from shared.themes import THEMES
-from shared.vim_app import VimApp
 
 
-class MyApp(VimApp):
+class MyApp(BaseApp):
 
     # Generic bindings
     BINDINGS = (
@@ -18,7 +16,7 @@ class MyApp(VimApp):
     )
 
     # Vim Bindings
-    KEY_SEQUENCES = VimApp.KEY_SEQUENCES | {
+    KEY_SEQUENCES = BaseApp.KEY_SEQUENCES | {
         "?": "open_help",
         "o": "feature('new_entry', 'New entry')",
         "i": "feature('edit_entry', 'Edit')",
@@ -31,21 +29,13 @@ class MyApp(VimApp):
         "O": "feature('new_group', 'New group')",
     }
 
-    KEY_HINTS = VimApp.KEY_HINTS | {"?": "Help"}
+    KEY_HINTS = BaseApp.KEY_HINTS | {"?": "Help"}
 
-    COMMANDS = VimApp.COMMANDS | {
+    COMMANDS = BaseApp.COMMANDS | {
         "w": "feature('save', 'Save')",
         "set": "feature('settings', 'Settings')",
         "help": "open_help",
     }
-
-    def __init__(self) -> None:
-        super().__init__()
-
-        self._register_themes()
-
-        self.data_state = AppDataOperations.read_data_from_json()
-        self.theme = self.data_state.preferences.theme
 
     def on_mount(self) -> None:
         self.push_screen(UnlockVaultScreen())
@@ -53,13 +43,6 @@ class MyApp(VimApp):
     def action_open_help(self) -> None:
         if not isinstance(self.screen, HelpScreen):
             self.push_screen(HelpScreen())
-
-    def _register_themes(self) -> None:
-        for name in list(self.available_themes):
-            self.unregister_theme(name)
-
-        for theme in THEMES:
-            self.register_theme(theme)
 
 
 if __name__ == "__main__":

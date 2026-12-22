@@ -1,9 +1,11 @@
+from textual import getters
 from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Button, Input
 
 from core.app_data import AppDataOperations, RecentVault
+from core.base_app.base_app import BaseApp
 from core.vault import CreateVault, VaultOperations
 from shared.components import (
     ActionButton,
@@ -21,6 +23,8 @@ from .components.vault_location_fields import VaultLocationFields
 
 class CreateVaultScreen(Screen):
     """Screen to create a new vault: name, folder, master password and advanced options."""
+
+    app = getters.app(BaseApp)
 
     SUB_TITLE = "New vault"
 
@@ -117,12 +121,12 @@ class CreateVaultScreen(Screen):
 
             VaultOperations.create_vault(new_vault)
 
-            self.app.data_state.append_new_recent_vault(  # type: ignore
+            self.app.app_data.append_new_recent_vault(
                 new_recent_vault=RecentVault(entries=0, path=new_vault.path)
             )
 
 
-            AppDataOperations.save(self.app.data_state) # type: ignore
+            AppDataOperations.save(self.app.app_data)
 
         except FileExistsError:
             self.notify(
