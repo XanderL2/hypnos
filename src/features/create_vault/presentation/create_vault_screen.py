@@ -104,13 +104,9 @@ class CreateVaultScreen(Screen):
     def _create_vault(self) -> None:
         try:
 
-            print("paso")
             self._validate_form()
 
-
             new_vault = self._get_form_data()
-
-            print(new_vault);
 
             VaultOperations.create_vault(new_vault)
 

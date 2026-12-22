@@ -59,7 +59,7 @@ class UnlockVaultScreen(Screen):
 
         recent_vaults = self.app.app_data.recent_vaults
         last_vault_used_path = self._get_last_used_vault_path(
-            recent_vaults=recent_vaults
+            recent_vaults=recent_vaults  # pyright: ignore[reportArgumentType]
         )
 
         yield AppHeader()
@@ -69,7 +69,7 @@ class UnlockVaultScreen(Screen):
 
             with Horizontal(id="panels"):
                 yield UnlockForm(initial_vault_path=last_vault_used_path)
-                yield RecentVaults(recent_vaults)
+                yield RecentVaults(recent_vaults)  # pyright: ignore[reportArgumentType]
 
             yield Static("Locks after 5 min of inactivity", id="security-info")
 
@@ -82,6 +82,8 @@ class UnlockVaultScreen(Screen):
     def _on_app_data_changed(self) -> None:
         self.query_one(RecentVaults).refresh(recompose=True)
 
+
+    # ------ Handlers -------
     def on_button_pressed(self, event: Button.Pressed) -> None:
 
         if event.button.id == "new-vault":
@@ -97,10 +99,11 @@ class UnlockVaultScreen(Screen):
             return
 
         try:
-            opened_vault = VaultOperations.unlock_vault(vault)
+            vault_session = VaultOperations.unlock_vault(vault)
+            self.app.vault_session = vault_session;
 
-            print("groups:", [group.name for group in opened_vault.root.sub_groups])
-            print("root entries:", len(opened_vault.root.entries))
+            self.query_one(UnlockForm).clear_password()
+            self.app.push_screen(VaultBrowserScreen(MOCK_VAULT, MOCK_FAVORITES))
 
         except CredentialsError:
             self.notify("Wrong master password.", severity="error")
@@ -109,9 +112,7 @@ class UnlockVaultScreen(Screen):
                 "The vault could not be opened: the file may be damaged.",
                 severity="error",
             )
-        else:
-            self.query_one(UnlockForm).clear_password()
-            self.app.push_screen(VaultBrowserScreen(MOCK_VAULT, MOCK_FAVORITES))
+
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]
@@ -120,6 +121,8 @@ class UnlockVaultScreen(Screen):
     def action_lock(self) -> None:
         self.notify("The vault is already locked.")
 
+
+    # ------ Private methods -------
     def _get_last_used_vault_path(self, recent_vaults: list[RecentVault]) -> str | None:
 
         if not recent_vaults:

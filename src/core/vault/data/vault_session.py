@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from pykeepass.pykeepass import PyKeePass
 
-from core.vault import Vault
+from ..domain.vault_entities import Vault
 
 
 @dataclass

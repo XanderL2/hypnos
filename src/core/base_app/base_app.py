@@ -1,7 +1,7 @@
 from textual.reactive import reactive
 
 from core.app_data import AppData, AppDataOperations
-from core.vault_session import VaultSession
+from core.vault import VaultSession
 from shared.themes import THEMES
 from shared.vim_app import VimApp
 

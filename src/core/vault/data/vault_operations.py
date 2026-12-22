@@ -1,9 +1,10 @@
 from pykeepass import create_database
 from pykeepass.pykeepass import PyKeePass
 
-from features.groups import GroupOperations, CreateGroup
+from features.groups import CreateGroup, GroupOperations
 
 from ..domain.vault_entities import DEFAULT_GROUPS, CreateVault, UnlockVault, Vault
+from .vault_session import VaultSession
 
 
 class VaultOperations:
@@ -24,14 +25,13 @@ class VaultOperations:
         headers = kp.kdbx.header.value.dynamic_header  # pyright: ignore[reportOptionalMemberAccess]
         headers.cipher_id.data = vault.encryption.value
 
-        if(vault.create_default_groups):
+        if vault.create_default_groups:
             cls.create_default_groups(kp)
 
         kp.save()
 
-
     @classmethod
-    def unlock_vault(cls, vault: UnlockVault) -> Vault:
+    def unlock_vault(cls, vault: UnlockVault) -> VaultSession:
         kp = PyKeePass(filename=vault.path, password=vault.password)
         root_group = GroupOperations.get_root_group(kp)
 
@@ -42,18 +42,13 @@ class VaultOperations:
             root=root_group,
         )
 
-        return opened_vault
-
+        return VaultSession(opened_vault, kp)
 
     @classmethod
     def create_default_groups(cls, kp: PyKeePass) -> None:
         root_group = GroupOperations.get_root_group(kp)
 
         for group_name in DEFAULT_GROUPS:
-
-            new_group_data = CreateGroup(
-                name = group_name,
-                parent_group = root_group
-            )
+            new_group_data = CreateGroup(name=group_name, parent_group=root_group)
 
             GroupOperations.create_new_group(new_group_data, kp)
