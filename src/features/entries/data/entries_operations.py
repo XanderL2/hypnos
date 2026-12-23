@@ -6,11 +6,11 @@ from ..entities.entries_entities import Entry
 
 class EntriesOperations:
 
-    @staticmethod
-    def get_entries_from_kp_groups(kp_group: KpGroup) -> list[Entry]:
+    @classmethod
+    def get_entries_from_kp_groups(cls, kp_group: KpGroup) -> list[Entry]:
 
         kp_entries: list[KpEntry] = kp_group.entries
-        entries = [EntriesOperations._entry_from_kp_entry(e) for e in kp_entries]
+        entries = [cls._entry_from_kp_entry(e) for e in kp_entries]
 
         return entries
 
