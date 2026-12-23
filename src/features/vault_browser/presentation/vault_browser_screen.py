@@ -8,6 +8,7 @@ from textual.widgets import Input, ListView
 from core.vault.domain.vault_entities import Vault
 from features.entries import Entry
 from features.groups import Group
+from features.groups.presentation.create_group_screen import CreateGroupScreen
 from shared.components import AppFooter, ItemList, TextInput
 
 from .components.entry_details import EntryDetails
@@ -143,6 +144,10 @@ class VaultBrowserScreen(Screen):
 
     def action_toggle_visibility(self) -> None:
         self.query_one(EntryDetails).toggle_password_visibility()
+
+    def action_new_group(self) -> None:
+        selected_group = self.query_one(GroupSidebar).selected_group
+        self.app.push_screen(CreateGroupScreen(self._vault.root, selected_group))
 
     def action_lock(self) -> None:
         self.app.pop_screen()
