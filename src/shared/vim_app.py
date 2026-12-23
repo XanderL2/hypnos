@@ -86,13 +86,13 @@ class VimApp(App):
 
     def is_typing(self) -> bool:
         """True while the keys are being typed as text (or a dropdown is open)."""
-        return self._open_dropdown() or (
+        return self._open_dropdown() is not None or (
             self.is_editing() and isinstance(self.focused, Input)
         )
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "leave_item":
-            return self.is_editing() and not self._open_dropdown()
+            return self.is_editing()
         if action in self.NORMAL_MODE_ACTIONS and self.is_editing():
             return False
         if action == "enter_item":
@@ -102,16 +102,19 @@ class VimApp(App):
         return True
 
     def action_enter_item(self) -> None:
+        self._editing = self.focused
         if isinstance(self.focused, Select):
             self.focused.action_show_overlay()
-        else:
-            self._editing = self.focused
         self._update_mode()
 
     def action_leave_item(self) -> None:
         if self._prompt is not None:
             self._close_prompt()
             return
+        dropdown = self._open_dropdown()
+        if dropdown is not None:
+            dropdown.expanded = False
+            dropdown.focus()
         self._editing = None
         self._update_mode()
 
@@ -129,13 +132,14 @@ class VimApp(App):
 
         self.call_after_refresh(update)
 
-    def _open_dropdown(self) -> bool:
+    def _open_dropdown(self) -> Select | None:
+        """The dropdown that has its list open now, if there is one."""
         focused = self.focused
         while focused is not None:
             if isinstance(focused, Select):
-                return focused.expanded
+                return focused if focused.expanded else None
             focused = focused.parent
-        return False
+        return None
 
     # ── Key sequences (gg, dd, q!...) ──────────────────────────────────
 
