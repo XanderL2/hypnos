@@ -62,7 +62,12 @@ class VaultBrowserScreen(Screen):
         yield AppFooter(hints=EntryList.KEY_HINTS)
 
     def on_mount(self) -> None:
-        self.query_one(EntryList).enter()
+        """Start inside the entries. If there are none, start on the groups in normal mode."""
+        sidebar = self.query_one(GroupSidebar)
+        if sidebar.selected_row and sidebar.selected_row.entries:
+            self.query_one(EntryList).enter()
+        else:
+            sidebar.query_one("#groups").focus()
 
     @property
     def _vault(self) -> Vault:

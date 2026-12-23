@@ -74,6 +74,7 @@ class TallList(ItemList):
         &.-highlight > .row--line { background: $bg-selected; }
     }
 
+    TallList:focus > TallRow.-highlight { background: transparent; }
     TallList:focus > TallRow > _Edge { color: $accent; }
     TallList:focus > TallRow.-highlight > .row--line { background: $accent; }
     TallList:focus > TallRow.-highlight > .row--line Label { color: $bg; }
