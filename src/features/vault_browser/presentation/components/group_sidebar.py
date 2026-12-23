@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
@@ -30,11 +32,11 @@ class SidebarRow(TallRow):
 class GroupRow(SidebarRow):
     """Row of a `Group`. If it has groups inside, an arrow says if they are visible."""
 
-    def __init__(self, group: Group, depth: int = 0) -> None:
+    def __init__(self, group: Group, depth: int = 0, is_open: bool = False) -> None:
         super().__init__(group.name, group.entries)
         self.group = group
         self.depth = depth
-        self.is_open = False
+        self.is_open = is_open
 
     def cells(self) -> list[Widget]:
         return [Label(self._prefix(), classes="group--prefix"), *super().cells()]
@@ -170,16 +172,65 @@ class GroupSidebar(Vertical):
         return row.group if isinstance(row, GroupRow) else None
 
     def compose(self) -> ComposeResult:
-        rows = [
-            SidebarRow("All", self._all_entries),
-            *(GroupRow(group) for group in self._groups),
-        ]
-        first_group = min(1, len(rows) - 1)
-        yield GroupTree(*rows, initial_index=first_group, id="groups")
+        first_group = {group.id for group in self._groups[:1]}
+        rows = self._rows(open_groups=first_group)
+        yield GroupTree(*rows, initial_index=min(1, len(rows) - 1), id="groups")
         yield NewGroupButton()
         yield Static(
             "[b $accent]r[/] rename · [b $accent]dd[/] delete group", id="group-keys"
         )
 
-    async def on_mount(self) -> None:
-        await self.query_one(GroupTree).action_open_group()
+    async def show(self, groups: list[Group], all_entries: list[Entry]) -> None:
+        """Draw the groups again. Keeps the open ones and the selected one, and shows the new ones."""
+        tree = self.query_one(GroupTree)
+        selected_group = self.selected_group
+        open_groups = {row.group.id for row in tree.query(GroupRow) if row.is_open}
+        open_groups |= self._parents_of_new_groups(groups, self._ids(self._groups))
+
+        self._groups = groups
+        self._all_entries = all_entries
+        rows = self._rows(open_groups)
+        selected_index = next(
+            (
+                index
+                for index, row in enumerate(rows)
+                if selected_group and isinstance(row, GroupRow) and row.group.id == selected_group.id
+            ),
+            0,
+        )
+
+        await tree.clear()
+        await tree.extend(rows)
+        tree.index = selected_index
+
+    def _rows(self, open_groups: set[UUID]) -> list[SidebarRow]:
+        return [
+            SidebarRow("All", self._all_entries),
+            *self._group_rows(self._groups, open_groups),
+        ]
+
+    def _group_rows(self, groups: list[Group], open_groups: set[UUID], depth: int = 0) -> list[GroupRow]:
+        """One row per group. The groups inside another one only have a row if it is open."""
+        rows = []
+        for group in groups:
+            is_open = group.id in open_groups and bool(group.sub_groups)
+            rows.append(GroupRow(group, depth, is_open))
+            if is_open:
+                rows.extend(self._group_rows(group.sub_groups, open_groups, depth + 1))
+        return rows
+
+    def _ids(self, groups: list[Group]) -> set[UUID]:
+        """Ids of the groups and of all the groups inside them."""
+        ids = {group.id for group in groups}
+        for group in groups:
+            ids |= self._ids(group.sub_groups)
+        return ids
+
+    def _parents_of_new_groups(self, groups: list[Group], old_ids: set[UUID]) -> set[UUID]:
+        """Ids of the groups that have a new group inside, at any level."""
+        parents = set()
+        for group in groups:
+            if self._ids(group.sub_groups) - old_ids:
+                parents.add(group.id)
+                parents |= self._parents_of_new_groups(group.sub_groups, old_ids)
+        return parents

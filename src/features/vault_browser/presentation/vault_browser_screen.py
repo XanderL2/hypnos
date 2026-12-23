@@ -1,11 +1,12 @@
 from pathlib import Path
 
+from textual import getters
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.widgets import Input, ListView
 
-from core.vault.domain.vault_entities import Vault
+from core.base_app.base_app import BaseApp
 from features.entries import Entry
 from features.groups import Group
 from features.groups.presentation.create_group_screen import CreateGroupScreen
@@ -58,12 +59,11 @@ class VaultBrowserScreen(Screen):
         ("?", "Help"),
     )
 
-    def __init__(self, vault: Vault, **kwargs) -> None:
-        super().__init__(**kwargs)
-        self._vault = vault
-        self._all_entries = self._entries_inside(vault.root)
+    app = getters.app(BaseApp)
 
     def compose(self) -> ComposeResult:
+        self._load_vault()
+
         with Vertical(id="content"):
             yield TopBar(app_name="MyApp", file_name=Path(self._vault.path).name)
 
@@ -76,6 +76,20 @@ class VaultBrowserScreen(Screen):
 
     def on_mount(self) -> None:
         self._go_to_entries()
+        self.watch(self.app, "vault_session", self._on_session_changed, init=False)
+
+    async def _on_session_changed(self) -> None:
+        self._load_vault()
+        await self.query_one(GroupSidebar).show(self._vault.root.sub_groups, self._all_entries)
+
+    def _load_vault(self) -> None:
+        """Take the vault from the open session."""
+        session = self.app.vault_session
+        if session is None:
+            return
+
+        self._vault = session.opened_vault
+        self._all_entries = self._entries_inside(self._vault.root)
 
     def on_descendant_focus(self) -> None:
         in_groups = self.query_one("#groups").has_focus

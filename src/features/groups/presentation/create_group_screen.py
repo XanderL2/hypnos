@@ -1,11 +1,18 @@
+from dataclasses import replace
+from inspect import CORO_CREATED
+
+from textual import getters
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Select, Static
 
+from core.base_app.base_app import BaseApp
 from shared.components import ActionButton, AppFooter, Dropdown, Field, Panel, TextInput
+from shared.errors import FormError
 
+from ..data.group_operations import GroupOperations
 from ..entities.groups_entities import CreateGroup, Group
 
 
@@ -14,7 +21,7 @@ class CreateGroupScreen(ModalScreen):
 
     AUTO_FOCUS = ""
 
-    BINDINGS = [Binding("escape", "dismiss", "Cancel", key_display="q")]
+    BINDINGS = [Binding("escape", "dismiss", "Cancel", key_display="q")]  # noqa: RUF012
 
     DEFAULT_CSS = """
     CreateGroupScreen {
@@ -53,6 +60,8 @@ class CreateGroupScreen(ModalScreen):
     }
     """
 
+    app = getters.app(BaseApp)
+
     def __init__(self, root_group: Group, selected_group: Group | None = None) -> None:
         """`selected_group` is the one chosen in "Inside of" when the window opens."""
         super().__init__()
@@ -61,7 +70,10 @@ class CreateGroupScreen(ModalScreen):
         self._groups_by_id = {root_group.id: root_group}
 
     def compose(self) -> ComposeResult:
-        options = [("None", self._root_group.id), *self._group_options(self._root_group)]
+        options = [
+            ("None", self._root_group.id),
+            *self._group_options(self._root_group),
+        ]
 
         with Panel(title="New group", subtitle="q cancel", accent=True, id="new-group"):
             with Field("Name"):
@@ -70,7 +82,10 @@ class CreateGroupScreen(ModalScreen):
 
             with Field("Inside of"):
                 yield Dropdown(
-                    options, value=self._selected_group.id, allow_blank=False, id="parent"
+                    options,
+                    value=self._selected_group.id,
+                    allow_blank=False,
+                    id="parent",
                 )
                 yield Static(id="parent-hint", classes="hint")
 
@@ -104,15 +119,54 @@ class CreateGroupScreen(ModalScreen):
         self._update_hints()
 
     def _create_group(self) -> None:
-        # TODO: create the group with self._get_form_data()
-        self.notify("Create group: not available yet.", severity="warning")
+
+        session = self.app.vault_session
+
+        if session is None:
+            return
+
+        try:
+
+            self._validate_form()
+            create_group_data = self._get_form_data()
+
+            kp = session.kp
+            GroupOperations.create_new_group(create_group_data, kp)
+
+            self._update_opened_vault_state()
+            kp.save()
+
+            self.notify("Group created!")
+            self.dismiss()
+
+        except FormError as error:
+
+            self.notify(str(error), severity="error")
+
+
 
     # ── Private methods ──────────────────────────────────────────
+    def _update_opened_vault_state(self) -> None:
+        session = self.app.vault_session
+
+        if session is None:
+            return
+
+        root = GroupOperations.get_root_group(session.kp)
+        opened_vault = replace(session.opened_vault, root=root)
+
+        self.app.vault_session = replace(session, opened_vault=opened_vault)
+
+    def _validate_form(self) -> None:
+        """Raise a `FormError` with the first problem in the form."""
+
+        if not self._get_form_data().name:
+            raise FormError("Write a name for the group.")
 
     def _get_form_data(self) -> CreateGroup:
         return CreateGroup(
             name=self.query_one("#name", TextInput).value.strip(),
-            parent_group=self._groups_by_id[self.query_one("#parent", Select).value],
+            parent_group=self._groups_by_id[self.query_one("#parent", Select).value],  # pyright: ignore[reportArgumentType]
         )
 
     def _group_options(self, parent: Group, path: str = "") -> list[tuple[str, object]]:
