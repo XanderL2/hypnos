@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from construct import ConstructError
 from pykeepass.exceptions import (
     CredentialsError,
@@ -10,7 +12,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.widgets import Button, ListView, Static
 
-from core.app_data import RecentVault
+from core.app_data import AppDataOperations, RecentVault
 from core.base_app.base_app import BaseApp
 from core.vault import VaultOperations
 from features.create_vault import CreateVaultScreen
@@ -99,12 +101,21 @@ class UnlockVaultScreen(Screen):
             return
 
         try:
+
             vault_session = VaultOperations.unlock_vault(vault)
             self.app.vault_session = vault_session;
 
+            self.app.app_data.add_recent_vault(
+                RecentVault(
+                    path=vault_session.opened_vault.path,
+                    entries=len(vault_session.opened_vault.root.all_entries()),
+                    last_opened=datetime.now()
+                )
+            )
+            self.app.mutate_reactive(BaseApp.app_data)
+            AppDataOperations.save(self.app.app_data)
 
             self.query_one(UnlockForm).clear_password()
-            # Mock => self.app.vault_session = VaultSession(MOCK_VAULT, vault_session.kp)
             self.app.push_screen(VaultBrowserScreen());
 
         except CredentialsError:
@@ -114,7 +125,6 @@ class UnlockVaultScreen(Screen):
                 "The vault could not be opened: the file may be damaged.",
                 severity="error",
             )
-
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]

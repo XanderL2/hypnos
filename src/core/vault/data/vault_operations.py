@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pykeepass import create_database
 from pykeepass.pykeepass import PyKeePass
 
@@ -37,7 +39,7 @@ class VaultOperations:
 
         opened_vault = Vault(
             name=kp.database_name,
-            path=kp.filename,
+            path=Path(vault.path),
             encryption=kp.encryption_algorithm,
             root=root_group,
         )

@@ -11,7 +11,7 @@ class RecentVaults(Vertical):
 
     DEFAULT_CSS = """
     RecentVaults {
-        width: 44;
+        width: 50;
         height: 100%;
         margin-left: 3;
     }
@@ -23,6 +23,11 @@ class RecentVaults(Vertical):
     RecentVaults #recent-panel > .panel--body {
         height: 100%;
         padding: 1;
+    }
+
+    RecentVaults ListRow > Static {
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
     }
     """
 

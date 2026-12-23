@@ -110,7 +110,7 @@ class CreateVaultScreen(Screen):
 
             VaultOperations.create_vault(new_vault)
 
-            self.app.app_data.append_new_recent_vault(
+            self.app.app_data.add_recent_vault(
                 new_recent_vault=RecentVault(entries=0, path=new_vault.path)
             )
             self.app.mutate_reactive(BaseApp.app_data)

@@ -14,11 +14,9 @@ class ThemeName(StrEnum):
     HUSH_LIGHT = "hush-light"
 
 
-
 @dataclass
 class Preferences:
     theme: ThemeName = ThemeName.HUSH
-
 
 
 @dataclass
@@ -28,23 +26,23 @@ class RecentVault:
     entries: int = 0
 
 
-
 @dataclass
 class AppData:
-
     """What the app keeps between runs. Never secrets: the file is not encrypted."""
+
     preferences: Preferences = field(default_factory=Preferences)
     recent_vaults: deque[RecentVault] = field(
-        default_factory = lambda: deque(maxlen=MAX_RECENT_VAULTS)
+        default_factory=lambda: deque(maxlen=MAX_RECENT_VAULTS)
     )
 
+    def add_recent_vault(self, new_recent_vault: RecentVault) -> None:
+        """Puts the vault first in the list, without repeating it."""
 
-    def append_new_recent_vault(self, new_recent_vault: RecentVault) -> None:
+        self._remove_recent_vault(new_recent_vault.path)
+        self.recent_vaults.appendleft(new_recent_vault)
 
+    def _remove_recent_vault(self, path: Path) -> None:
 
-        has_space_for_new_vault =  len(self.recent_vaults) < MAX_RECENT_VAULTS;
-
-        if not has_space_for_new_vault:
-            self.recent_vaults.pop();
-
-        self.recent_vaults.appendleft(new_recent_vault);
+        for vault in list(self.recent_vaults):  # a copy, to remove while looping
+            if vault.path == path:
+                self.recent_vaults.remove(vault)

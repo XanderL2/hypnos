@@ -42,7 +42,6 @@ class AppDataOperations:
             default_app_data = AppData()
             return default_app_data
 
-
     @classmethod
     def save(cls, app_data: AppData) -> None:
 
@@ -53,13 +52,14 @@ class AppDataOperations:
             ),
         }
 
-        print(
-            f" App data file {APP_DATA_FILE}",
-        )
         APP_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
 
         with open(APP_DATA_FILE, "w", encoding="utf-8") as file:
             json.dump(raw_data, file, indent=2)
+
+    @classmethod
+    def vault_exists(cls, vault_path: Path) -> bool:
+        return vault_path.is_file()
 
     @classmethod
     def _recent_vaults_from_dicts(cls, raw_recent_vaults: list[dict]) -> deque[RecentVault]:
@@ -67,9 +67,11 @@ class AppDataOperations:
         recent_vaults = deque(maxlen=MAX_RECENT_VAULTS)
 
         for raw_recent_vault in raw_recent_vaults[:MAX_RECENT_VAULTS]:
-            recent_vaults.append(
-                cls._recent_vault_from_dict(raw_recent_vault)
-            )
+
+            recent_vault = cls._recent_vault_from_dict(raw_recent_vault)
+
+            if(cls.vault_exists(recent_vault.path)):
+                recent_vaults.append(recent_vault)
 
         return recent_vaults
 
