@@ -104,8 +104,8 @@ class UnlockVaultScreen(Screen):
 
 
             self.query_one(UnlockForm).clear_password()
-            # Mock => self.app.push_screen(VaultBrowserScreen(MOCK_VAULT))
-            self.app.push_screen(VaultBrowserScreen(vault_session.opened_vault));
+            self.app.push_screen(VaultBrowserScreen(MOCK_VAULT))
+            # self.app.push_screen(VaultBrowserScreen(vault_session.opened_vault));
 
         except CredentialsError:
             self.notify("Wrong master password.", severity="error")

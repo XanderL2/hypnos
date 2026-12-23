@@ -17,8 +17,8 @@ def _entry(title: str, username: str, password: str, url: str) -> Entry:
     return Entry(id=uuid4(), title=title, username=username, password=password, url=url, notes="")
 
 
-def _group(name: str, entries: list[Entry]) -> Group:
-    return Group(id=uuid4(), name=name, entries=entries)
+def _group(name: str, entries: list[Entry], sub_groups: list[Group] | None = None) -> Group:
+    return Group(id=uuid4(), name=name, entries=entries, sub_groups=sub_groups or [])
 
 
 PERSONAL = _group("Personal", [
@@ -30,6 +30,18 @@ PERSONAL = _group("Personal", [
     _entry("Netflix", "amber.vesper", STRONG, "netflix.com"),
     _entry("Steam", "carlos1994", WEAK, "store.steampowered.com"),
     _entry("Reddit", "carlos1994", WEAK, "reddit.com"),
+], sub_groups=[
+    _group("Social networks", [
+        _entry("Mastodon", "hollow-pine-61", STRONG, "mastodon.social"),
+        _entry("LinkedIn", "quiet.fern.27@gmail.com", FAIR, "linkedin.com"),
+    ], sub_groups=[
+        _group("Old accounts", [
+            _entry("Tumblr", "carlos1994", WEAK, "tumblr.com"),
+        ]),
+    ]),
+    _group("Mail", [
+        _entry("Outlook", "quiet.fern@example.com", STRONG, "outlook.com"),
+    ]),
 ])
 
 WORK = _group("Work", [
@@ -37,11 +49,19 @@ WORK = _group("Work", [
     _entry("Slack", "quiet.fern@example.com", STRONG, "slack.com"),
     _entry("Jira", "quiet.fern@example.com", FAIR, "example.atlassian.net"),
     _entry("Figma", "quiet.fern@example.com", STRONG, "figma.com"),
+], sub_groups=[
+    _group("Clients", [
+        _entry("Client portal", "quiet-fern", STRONG, "portal.example.com"),
+    ]),
 ])
 
 BANKS = _group("Banks", [
     _entry("Main bank", "20481337", STRONG, "bank.example.com"),
     _entry("PayPal", "quiet.fern.27@gmail.com", FAIR, "paypal.com"),
+], sub_groups=[
+    _group("Cards", [
+        _entry("Credit card", "20481337", STRONG, "cards.example.com"),
+    ]),
 ])
 
 SERVERS = _group("Servers", [

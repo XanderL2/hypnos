@@ -12,7 +12,7 @@ from shared.components import AppFooter, ItemList, TextInput
 
 from .components.entry_details import EntryDetails
 from .components.entry_list import EntryList, EntryRow
-from .components.group_sidebar import GroupRow, GroupSidebar
+from .components.group_sidebar import GroupSidebar, SidebarRow
 from .components.top_bar import TopBar
 
 
@@ -36,7 +36,7 @@ class VaultBrowserScreen(Screen):
     }
     """
 
-    KEY_HINTS = (
+    ENTRY_HINTS = (
         ("esc", "Leave"),
         ("j k", "Move row"),
         ("y", "Password"),
@@ -44,7 +44,17 @@ class VaultBrowserScreen(Screen):
         ("o", "New"),
         ("i", "Edit"),
         ("dd", "Delete"),
-        ("?", "More"),
+        ("?", "Help"),
+    )
+
+    GROUP_HINTS = (
+        ("esc", "Leave"),
+        ("j k", "Move row"),
+        ("h l", "Close / open"),
+        ("O", "New"),
+        ("r", "Rename"),
+        ("dd", "Delete"),
+        ("?", "Help"),
     )
 
     def __init__(self, vault: Vault, **kwargs) -> None:
@@ -61,24 +71,28 @@ class VaultBrowserScreen(Screen):
                 yield EntryList()
                 yield EntryDetails(classes="-empty")
 
-        yield AppFooter(hints=self.KEY_HINTS, status="Copied · 18 s")
+        yield AppFooter(hints=self.ENTRY_HINTS)
 
     def on_mount(self) -> None:
         self._go_to_entries()
 
+    def on_descendant_focus(self) -> None:
+        in_groups = self.query_one("#groups").has_focus
+        self.query_one(AppFooter).hints = self.GROUP_HINTS if in_groups else self.ENTRY_HINTS
+
     # ── Groups and entries ─────────────────────────────────────────────
 
     async def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
-        if isinstance(event.item, GroupRow):
+        if isinstance(event.item, SidebarRow):
             with self.prevent(Input.Changed):
                 self.search_input().value = ""
-            await self.query_one(EntryList).show(event.item.group_name, event.item.entries)
+            await self.query_one(EntryList).show(event.item.title, event.item.entries)
         elif event.list_view.id == "entries":
             entry = event.item.entry if isinstance(event.item, EntryRow) else None
             self.query_one(EntryDetails).show(entry)
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
-        if isinstance(event.item, GroupRow):
+        if isinstance(event.item, SidebarRow):
             self._go_to_entries()
 
     def _go_to_entries(self) -> None:
@@ -98,9 +112,9 @@ class VaultBrowserScreen(Screen):
         if text:
             await self.query_one(EntryList).show("Results", self._find_entries(text))
         else:
-            group = self.query_one("#groups", ItemList).highlighted_child
-            if isinstance(group, GroupRow):
-                await self.query_one(EntryList).show(group.group_name, group.entries)
+            row = self.query_one("#groups", ItemList).highlighted_child
+            if isinstance(row, SidebarRow):
+                await self.query_one(EntryList).show(row.title, row.entries)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id != "search":
