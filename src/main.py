@@ -19,11 +19,11 @@ class MyApp(BaseApp):
     KEY_SEQUENCES = BaseApp.KEY_SEQUENCES | {
         "?": "open_help",
         "o": "feature('new_entry', 'New entry')",
-        "i": "feature('edit_entry', 'Edit')",
+        "i": "feature('edit', 'Edit')",
         "y": "feature('copy_password', 'Copy password')",
         "Y": "feature('copy_username', 'Copy username')",
         "v": "feature('toggle_visibility', 'Show / hide')",
-        "dd": "feature('delete_entry', 'Delete')",
+        "dd": "feature('delete', 'Delete')",
         "a": "feature('audit', 'Audit')",
         "O": "feature('new_group', 'New group')",
     }

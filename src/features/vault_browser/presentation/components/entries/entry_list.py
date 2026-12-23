@@ -1,35 +1,25 @@
+from textual import getters
 from textual.app import ComposeResult
 from textual.containers import Vertical
-from textual.widget import Widget
 from textual.widgets import Label
 
+from core.base_app.base_app import BaseApp
 from features.entries import Entry
 from shared.components import Panel
-from shared.utils import password_strength
 
-from .tall_list import TallList, TallRow
-
-STRENGTH_CLASSES = ["-empty", "-weak", "-weak", "-fair", "-strong", "-strong"]
-
-
-class EntryRow(TallRow):
-    """One entry: a dot with the color of its password strength, the title and the username."""
-
-    def __init__(self, entry: Entry) -> None:
-        super().__init__()
-        self.entry = entry
-
-    def cells(self) -> list[Widget]:
-        strength_class = STRENGTH_CLASSES[password_strength(self.entry.password)]
-        return [
-            Label("●", classes=f"entry--dot {strength_class}"),
-            Label(self.entry.title or "(no title)", classes="entry--title", markup=False),
-            Label(self.entry.username, classes="entry--username", markup=False),
-        ]
+from ..tall_list import TallList
+from .entry_row import EntryRow
 
 
 class EntryList(Vertical):
-    """Box in the middle with the entries of the chosen group."""
+    """Smart component, box in the middle: everything you can do with the entries.
+
+    It shows the entries it is given (the ones of a group, or the results of a search).
+    The shortcuts call these methods while the focus is on the entries:
+    `action_new_entry` (o), `action_edit` (i), `action_delete` (dd),
+    `action_copy_password` (y) and `action_copy_username` (Y).
+    The ones that don't exist yet show a "not available" notice.
+    """
 
     DEFAULT_CSS = """
     EntryList {
@@ -100,10 +90,33 @@ class EntryList(Vertical):
     }
     """
 
+    KEY_HINTS = (
+        ("esc", "Leave"),
+        ("j k", "Move row"),
+        ("y", "Password"),
+        ("Y", "User"),
+        ("o", "New"),
+        ("i", "Edit"),
+        ("dd", "Delete"),
+        ("?", "Help"),
+    )
+    """Keys that the footer shows while the focus is here."""
+
+    app = getters.app(BaseApp)
+
     def compose(self) -> ComposeResult:
         with Panel():
             yield TallList(id="entries")
             yield Label("No entries here.", id="no-entries")
+
+    @property
+    def selected_entry(self) -> Entry | None:
+        row = self.query_one("#entries", TallList).highlighted_child
+        return row.entry if isinstance(row, EntryRow) else None
+
+    def enter(self) -> None:
+        """Put the focus on the list, ready to move with j/k."""
+        self.app.start_editing(self.query_one("#entries", TallList))
 
     async def show(self, title: str, entries: list[Entry]) -> None:
         self.query_one(Panel).set_title(title)

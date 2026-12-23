@@ -6,7 +6,7 @@ from shared.components import TextInput
 
 
 class TopBar(Horizontal):
-    """Name of the app, search box and file name of the open vault."""
+    """Dumb component: name of the app, search box and file name of the open vault."""
 
     DEFAULT_CSS = """
     TopBar {

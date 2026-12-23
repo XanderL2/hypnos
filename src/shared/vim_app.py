@@ -238,15 +238,21 @@ class VimApp(App):
         elif len(self.screen_stack) > 2:
             self.pop_screen()
 
-    # ── Features that each screen can offer ────────────────────────────
+    # ── Features that each component or screen can offer ───────────────
 
     def action_feature(self, name: str, label: str) -> None:
-        """Run `action_<name>` of the current screen, or say it is not available yet."""
-        method = getattr(self.screen, f"action_{name}", None)
-        if method is not None:
-            method()
-        else:
-            self.notify(f"{label}: not available here yet.", severity="warning")
+        """Run `action_<name>` of the closest one that has it, or say it is not available yet.
+
+        It looks in the focused element, then in the components around it and last in the screen.
+        So the same key can do different things: `dd` deletes a group or an entry.
+        """
+        places = self.focused.ancestors_with_self if self.focused else [self.screen]
+        for place in places:
+            method = getattr(place, f"action_{name}", None)
+            if method is not None:
+                method()
+                return
+        self.notify(f"{label}: not available here yet.", severity="warning")
 
     # ── Prompt at the bottom: search (/) and commands (:) ─────────────
 

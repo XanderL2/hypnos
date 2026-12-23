@@ -13,7 +13,7 @@ HIDDEN_PASSWORD = "•" * 16
 
 
 class EntryDetails(VerticalScroll, can_focus=False):
-    """Data of the chosen entry, on the right. The password is hidden until you ask to see it."""
+    """Dumb component: data of the chosen entry, on the right. The password is hidden until you ask to see it."""
 
     DEFAULT_CSS = """
     EntryDetails {

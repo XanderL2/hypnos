@@ -7,7 +7,7 @@ COLORS = ["$strength-weak", "$strength-weak", "$strength-weak", "$strength-fair"
 
 
 class StrengthBar(Widget):
-    """Thin line that fills up with the strength of the password (0-5)."""
+    """Dumb component: thin line that fills up with the strength of the password (0-5)."""
 
     DEFAULT_CSS = """
     StrengthBar {

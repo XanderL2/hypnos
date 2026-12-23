@@ -7,19 +7,29 @@ from textual.screen import Screen
 from textual.widgets import Input, ListView
 
 from core.base_app.base_app import BaseApp
+from core.vault import Vault
 from features.entries import Entry
-from features.groups import Group
-from features.groups.presentation.create_group_screen import CreateGroupScreen
-from shared.components import AppFooter, ItemList, TextInput
+from shared.components import AppFooter, TextInput
 
-from .components.entry_details import EntryDetails
-from .components.entry_list import EntryList, EntryRow
-from .components.group_sidebar import GroupSidebar, SidebarRow
+from .components.entries.entry_details import EntryDetails
+from .components.entries.entry_list import EntryList
+from .components.entries.entry_row import EntryRow
+from .components.groups.group_rows import SidebarRow
+from .components.groups.group_sidebar import GroupSidebar
 from .components.top_bar import TopBar
 
 
 class VaultBrowserScreen(Screen):
-    """Main screen of an open vault: groups, entries and the details of one entry."""
+    """Main screen of an open vault. Save the session in the app before opening it.
+
+    It only puts the parts together and connects them:
+
+        GroupSidebar  ->  EntryList  ->  EntryDetails
+        (smart)           (smart)        (dumb)
+
+    What you can do with groups goes in `GroupSidebar`, and with entries in `EntryList`.
+    Only the shortcuts that need several parts, or none of them, go here.
+    """
 
     AUTO_FOCUS = ""
 
@@ -38,66 +48,36 @@ class VaultBrowserScreen(Screen):
     }
     """
 
-    ENTRY_HINTS = (
-        ("esc", "Leave"),
-        ("j k", "Move row"),
-        ("y", "Password"),
-        ("Y", "User"),
-        ("o", "New"),
-        ("i", "Edit"),
-        ("dd", "Delete"),
-        ("?", "Help"),
-    )
-
-    GROUP_HINTS = (
-        ("esc", "Leave"),
-        ("j k", "Move row"),
-        ("h l", "Close / open"),
-        ("O", "New"),
-        ("r", "Rename"),
-        ("dd", "Delete"),
-        ("?", "Help"),
-    )
-
     app = getters.app(BaseApp)
 
     def compose(self) -> ComposeResult:
-        self._load_vault()
-
         with Vertical(id="content"):
             yield TopBar(app_name="MyApp", file_name=Path(self._vault.path).name)
 
             with Horizontal(id="columns"):
-                yield GroupSidebar(self._vault.root.sub_groups, self._all_entries)
+                yield GroupSidebar()
                 yield EntryList()
                 yield EntryDetails(classes="-empty")
 
-        yield AppFooter(hints=self.ENTRY_HINTS)
+        yield AppFooter(hints=EntryList.KEY_HINTS)
 
     def on_mount(self) -> None:
-        self._go_to_entries()
-        self.watch(self.app, "vault_session", self._on_session_changed, init=False)
+        self.query_one(EntryList).enter()
 
-    async def _on_session_changed(self) -> None:
-        self._load_vault()
-        await self.query_one(GroupSidebar).show(self._vault.root.sub_groups, self._all_entries)
+    @property
+    def _vault(self) -> Vault:
+        return self.app.vault_session.opened_vault  # pyright: ignore[reportOptionalMemberAccess]
 
-    def _load_vault(self) -> None:
-        """Take the vault from the open session."""
-        session = self.app.vault_session
-        if session is None:
-            return
-
-        self._vault = session.opened_vault
-        self._all_entries = self._entries_inside(self._vault.root)
+    # ── Connections between the parts ──────────────────────────────────
 
     def on_descendant_focus(self) -> None:
-        in_groups = self.query_one("#groups").has_focus
-        self.query_one(AppFooter).hints = self.GROUP_HINTS if in_groups else self.ENTRY_HINTS
-
-    # ── Groups and entries ─────────────────────────────────────────────
+        """The footer shows the keys of the part that has the focus."""
+        in_groups = self.query_one(GroupSidebar).has_focus_within
+        part = GroupSidebar if in_groups else EntryList
+        self.query_one(AppFooter).hints = part.KEY_HINTS
 
     async def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
+        """Another group: show its entries. Another entry: show its details."""
         if isinstance(event.item, SidebarRow):
             with self.prevent(Input.Changed):
                 self.search_input().value = ""
@@ -107,11 +87,9 @@ class VaultBrowserScreen(Screen):
             self.query_one(EntryDetails).show(entry)
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
+        """Enter on a group: go to its entries."""
         if isinstance(event.item, SidebarRow):
-            self._go_to_entries()
-
-    def _go_to_entries(self) -> None:
-        self.app.start_editing(self.query_one("#entries", ItemList))  # pyright: ignore[reportAttributeAccessIssue]
+            self.query_one(EntryList).enter()
 
     # ── Search ─────────────────────────────────────────────────────────
 
@@ -123,45 +101,38 @@ class VaultBrowserScreen(Screen):
         if event.input.id != "search":
             return
 
+        entry_list = self.query_one(EntryList)
+        row = self.query_one(GroupSidebar).selected_row
         text = event.value.strip().lower()
         if text:
-            await self.query_one(EntryList).show("Results", self._find_entries(text))
-        else:
-            row = self.query_one("#groups", ItemList).highlighted_child
-            if isinstance(row, SidebarRow):
-                await self.query_one(EntryList).show(row.title, row.entries)
+            await entry_list.show("Results", self._find_entries(text))
+        elif row is not None:
+            await entry_list.show(row.title, row.entries)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id != "search":
             return
 
         event.stop()
-        self.app.action_leave_item()  # pyright: ignore[reportAttributeAccessIssue]
-        self._go_to_entries()
+        self.app.action_leave_item()
+        self.query_one(EntryList).enter()
 
     def _find_entries(self, text: str) -> list[Entry]:
         """Entries of the whole vault with the text in the title, the username or the URL."""
         return [
             entry
-            for entry in self._all_entries
+            for entry in self._vault.root.all_entries()
             if text in f"{entry.title}\n{entry.username}\n{entry.url}".lower()
         ]
 
-    def _entries_inside(self, group: Group) -> list[Entry]:
-        """Entries of a group and of all the groups inside it."""
-        entries = list(group.entries)
-        for sub_group in group.sub_groups:
-            entries.extend(self._entries_inside(sub_group))
-        return entries
-
     # ── Shortcuts ──────────────────────────────────────────────────────
+
+    def action_new_group(self) -> None:
+        """`O` works on the whole screen, not only on the groups."""
+        self.query_one(GroupSidebar).action_new_group()
 
     def action_toggle_visibility(self) -> None:
         self.query_one(EntryDetails).toggle_password_visibility()
-
-    def action_new_group(self) -> None:
-        selected_group = self.query_one(GroupSidebar).selected_group
-        self.app.push_screen(CreateGroupScreen(self._vault.root, selected_group))
 
     def action_lock(self) -> None:
         self.app.pop_screen()
