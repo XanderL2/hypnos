@@ -101,9 +101,9 @@ class TallList(ItemList):
             is_selected = position == self.index
             is_previous = self.index is not None and position == self.index - 1
 
-            top = row.query_one("_Edge.-top", _Edge)
-            bottom = row.query_one("_Edge.-bottom", _Edge)
-            top.half = ABOVE if is_selected else ""
-            bottom.half = BELOW if is_selected else ABOVE if is_previous else ""
-            top.set_class(self.has_focus, "-focus")
-            bottom.set_class(self.has_focus, "-focus")
+            for edge in row.query(_Edge):  # none while the row is loading
+                if edge.has_class("-top"):
+                    edge.half = ABOVE if is_selected else ""
+                else:
+                    edge.half = BELOW if is_selected else ABOVE if is_previous else ""
+                edge.set_class(self.has_focus, "-focus")
