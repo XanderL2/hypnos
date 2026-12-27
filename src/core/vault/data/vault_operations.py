@@ -1,7 +1,13 @@
 from dataclasses import replace
 from pathlib import Path
 
+from construct import ConstructError
 from pykeepass import create_database
+from pykeepass.exceptions import (
+    CredentialsError,
+    HeaderChecksumError,
+    PayloadChecksumError,
+)
 from pykeepass.pykeepass import PyKeePass
 
 from features.groups import CreateGroup, GroupOperations
@@ -13,6 +19,7 @@ from ..domain.vault_entities import (
     UnlockVault,
     Vault,
 )
+from ..domain.vault_errors import DamagedVaultError, WrongPasswordError
 from .vault_session import VaultSession
 
 
@@ -44,7 +51,18 @@ class VaultOperations:
 
     @classmethod
     def unlock_vault(cls, vault: UnlockVault) -> VaultSession:
-        kp = PyKeePass(filename=vault.path, password=vault.password)
+        try:
+            kp = PyKeePass(filename=vault.path, password=vault.password)
+        except CredentialsError as error:
+            raise WrongPasswordError from error
+        except (
+            HeaderChecksumError,
+            PayloadChecksumError,
+            ConstructError,
+            OSError,
+        ) as error:
+            raise DamagedVaultError from error
+
         root_group = GroupOperations.get_root_group(kp)
 
         opened_vault = Vault(

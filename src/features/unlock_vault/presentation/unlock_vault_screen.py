@@ -1,11 +1,5 @@
 from datetime import datetime
 
-from construct import ConstructError
-from pykeepass.exceptions import (
-    CredentialsError,
-    HeaderChecksumError,
-    PayloadChecksumError,
-)
 from textual import getters
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
@@ -14,7 +8,7 @@ from textual.widgets import Button, ListView, Static
 
 from core.app_data import RecentVault
 from core.base_app.base_app import BaseApp
-from core.vault import VaultOperations
+from core.vault import DamagedVaultError, VaultOperations, WrongPasswordError
 from features.create_vault import CreateVaultScreen
 from features.vault_browser import VaultBrowserScreen
 from shared.components import AppFooter, AppHeader
@@ -102,10 +96,10 @@ class UnlockVaultScreen(Screen):
 
         try:
             vault_session = VaultOperations.unlock_vault(vault)
-        except CredentialsError:
+        except WrongPasswordError:
             self.notify("Wrong master password.", severity="error")
             return
-        except (HeaderChecksumError, PayloadChecksumError, ConstructError, OSError):
+        except DamagedVaultError:
             self.notify(
                 "The vault could not be opened: the file may be damaged.",
                 severity="error",

@@ -7,13 +7,16 @@ from .domain.vault_entities import (
     UnlockVault,
     Vault,
 )
+from .domain.vault_errors import DamagedVaultError, WrongPasswordError
 
 __all__ = [
     "DEFAULT_GROUPS",
     "ENCRYPTION",
     "CreateVault",
+    "DamagedVaultError",
     "UnlockVault",
     "Vault",
     "VaultOperations",
     "VaultSession",
+    "WrongPasswordError",
 ]
