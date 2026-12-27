@@ -21,6 +21,10 @@ class Group:
             entries.extend(sub_group.all_entries())
         return entries
 
+    def has_sub_group(self, name: str) -> bool:
+        """If there is a group with that name directly inside this one. Ignores upper case."""
+        return name.lower() in [group.name.lower() for group in self.sub_groups]
+
 
 @dataclass
 class CreateGroup:

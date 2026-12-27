@@ -157,8 +157,12 @@ class CreateGroupScreen(ModalScreen):
     def _validate_form(self) -> None:
         """Raise a `FormError` with the first problem in the form."""
 
-        if not self._get_form_data().name:
+        data = self._get_form_data()
+
+        if not data.name:
             raise FormError("Write a name for the group.")
+        if data.parent_group.has_sub_group(data.name):
+            raise FormError("There is already a group with that name.")
 
     def _get_form_data(self) -> CreateGroup:
         return CreateGroup(
@@ -177,9 +181,7 @@ class CreateGroupScreen(ModalScreen):
 
     def _update_hints(self) -> None:
         data = self._get_form_data()
-        is_used = data.name.lower() in [
-            group.name.lower() for group in data.parent_group.sub_groups
-        ]
+        is_used = data.parent_group.has_sub_group(data.name)
 
         name_hint = self.query_one("#name-hint", Static)
         name_hint.set_class(is_used, "-error")
