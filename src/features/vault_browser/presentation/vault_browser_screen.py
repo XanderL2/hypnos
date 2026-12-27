@@ -87,17 +87,22 @@ class VaultBrowserScreen(Screen):
     async def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         """Another group: show its entries. Another entry: show its details."""
         if isinstance(event.item, SidebarRow):
-            with self.prevent(Input.Changed):
-                self.search_input().value = ""
-            await self.query_one(EntryList).show(event.item.title, event.item.entries)
+            await self._show_group(event.item)
         elif event.list_view.id == "entries":
             entry = event.item.entry if isinstance(event.item, EntryRow) else None
             self.query_one(EntryDetails).show(entry)
 
-    def on_list_view_selected(self, event: ListView.Selected) -> None:
+    async def on_list_view_selected(self, event: ListView.Selected) -> None:
         """Enter on a group: go to its entries."""
         if isinstance(event.item, SidebarRow):
+            if self.search_input().value:  # the list has the results of a search
+                await self._show_group(event.item)
             self.query_one(EntryList).enter()
+
+    async def _show_group(self, row: SidebarRow) -> None:
+        with self.prevent(Input.Changed):
+            self.search_input().value = ""
+        await self.query_one(EntryList).show(row.title, row.entries)
 
     # ── Search ─────────────────────────────────────────────────────────
 
