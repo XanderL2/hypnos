@@ -59,7 +59,10 @@ class AppDataOperations:
 
     @classmethod
     def vault_exists(cls, vault_path: Path) -> bool:
-        return vault_path.is_file()
+        try:
+            return vault_path.is_file()
+        except PermissionError:  # it can not be checked, so keep it in the list
+            return True
 
     @classmethod
     def _recent_vaults_from_dicts(cls, raw_recent_vaults: list[dict]) -> deque[RecentVault]:
