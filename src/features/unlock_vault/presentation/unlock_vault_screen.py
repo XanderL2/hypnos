@@ -114,19 +114,13 @@ class UnlockVaultScreen(Screen):
 
         self.app.vault_session = vault_session
 
-        try:
-            self.app.add_recent_vault(
-                RecentVault(
-                    path=vault_session.opened_vault.path,
-                    entries=len(vault_session.opened_vault.root.all_entries()),
-                    last_opened=datetime.now(),
-                )
+        self.app.add_recent_vault(
+            RecentVault(
+                path=vault_session.opened_vault.path,
+                entries=len(vault_session.opened_vault.root.all_entries()),
+                last_opened=datetime.now(),
             )
-        except OSError:
-            self.notify(
-                "The vault is open, but the recent vaults list could not be saved.",
-                severity="warning",
-            )
+        )
 
         self.query_one(UnlockForm).clear_password()
         self.app.push_screen(VaultBrowserScreen())

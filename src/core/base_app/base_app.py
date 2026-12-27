@@ -26,7 +26,13 @@ class BaseApp(VimApp):
     def add_recent_vault(self, recent_vault: RecentVault) -> None:
         self.app_data.add_recent_vault(recent_vault)
         self.mutate_reactive(BaseApp.app_data)
-        AppDataOperations.save(self.app_data)
+
+        try:
+            AppDataOperations.save(self.app_data)
+        except OSError:
+            self.notify(
+                "The recent vaults list could not be saved.", severity="warning"
+            )
 
     # Themes
     def _register_themes(self) -> None:
