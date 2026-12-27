@@ -12,6 +12,7 @@ from core.vault import DamagedVaultError, VaultOperations, WrongPasswordError
 from features.create_vault import CreateVaultScreen
 from features.vault_browser import VaultBrowserScreen
 from shared.components import AppFooter, AppHeader
+from shared.errors import FormError
 from shared.utils import short_path
 
 from .components.brand import Brand
@@ -89,13 +90,12 @@ class UnlockVaultScreen(Screen):
             self._unlock_vault()
 
     def _unlock_vault(self) -> None:
-        vault = self.query_one(UnlockForm).get_valid_data()
-
-        if vault is None:
-            return
-
         try:
+            vault = self.query_one(UnlockForm).get_valid_data()
             vault_session = VaultOperations.unlock_vault(vault)
+        except FormError as error:
+            self.notify(str(error), severity="error")
+            return
         except WrongPasswordError:
             self.notify("Wrong master password.", severity="error")
             return

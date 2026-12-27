@@ -14,6 +14,7 @@ from shared.components import (
     TextInput,
     Toggle,
 )
+from shared.errors import FormError
 from shared.utils import short_path
 
 
@@ -105,26 +106,22 @@ class UnlockForm(Vertical):
         button = self.query_one("#unlock", ActionButton)
         button.call_later(button.press)  # a direct press() would not reach the screen
 
-    def get_valid_data(self) -> UnlockVault | None:
-        """The vault to unlock, or None (after showing the error) if something is wrong."""
-        error = self._form_error()
-        if error:
-            self.notify(error, severity="error")
-            return None
+    def get_valid_data(self) -> UnlockVault:
+        """The vault to unlock. Raise a `FormError` if something is wrong."""
+        self._validate_form()
 
         path = str(Path(self.vault_path).expanduser())
         return UnlockVault(path=path, password=self.password)
 
-    def _form_error(self) -> str | None:
-        """Returns the first problem in the form, or None if everything is right."""
+    def _validate_form(self) -> None:
+        """Raise a `FormError` with the first problem in the form."""
 
         if not self.vault_path:
-            return "Choose a vault."
+            raise FormError("Choose a vault.")
         if not Path(self.vault_path).expanduser().is_file():
-            return "That vault file doesn't exist."
+            raise FormError("That vault file doesn't exist.")
         if not self.password:
-            return "Write the master password."
-        return None
+            raise FormError("Write the master password.")
 
     def _choose_vault(self) -> None:
         def use_chosen_file(file: Path | None) -> None:
