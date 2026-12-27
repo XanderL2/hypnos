@@ -15,9 +15,9 @@ from .domain.vault_errors import (
 
 __all__ = [
     "DEFAULT_GROUPS",
-    "Encryption",
     "CreateVault",
     "DamagedVaultError",
+    "Encryption",
     "UnlockVault",
     "Vault",
     "VaultOperations",
