@@ -1,6 +1,7 @@
+from typing import ClassVar
 from uuid import UUID
 
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 
 from features.groups import Group
 
@@ -14,13 +15,13 @@ class GroupTree(TallList):
     The groups inside another one only have a row while that group is open (`l` / `h`).
     """
 
-    BINDINGS = (
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("l", "open_group", "Open", show=False),
         Binding("h", "close_group", "Close", show=False),
         Binding(
             "r", "app.feature('rename_group', 'Rename group')", "Rename", show=False
         ),
-    )
+    ]
 
     DEFAULT_CSS = """
     GroupTree SidebarRow {

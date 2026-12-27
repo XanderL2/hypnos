@@ -1,13 +1,15 @@
-from typing import Literal
+from typing import ClassVar, Literal
 
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.widgets import Button
 
 
 class ActionButton(Button):
     """Raised button: `primary` (accent color) or `secondary` (gray)."""
 
-    BINDINGS = [Binding("enter", "press", "Press", key_display="enter")]
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("enter", "press", "Press", key_display="enter")
+    ]
 
     DEFAULT_CSS = """
     ActionButton.-style-default {

@@ -1,7 +1,8 @@
 from pathlib import Path
+from typing import TYPE_CHECKING, ClassVar, cast
 
 from textual.app import ComposeResult
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.containers import Horizontal
 from textual.screen import ModalScreen
 from textual.widgets import Button, ListView, Static
@@ -13,6 +14,9 @@ from ..data_display.item_list import ItemList, ListRow
 from ..layout.panel import Panel
 from ..structure.app_footer import AppFooter
 
+if TYPE_CHECKING:
+    from shared.vim_app import VimApp
+
 
 class FolderPicker(ModalScreen[Path | None]):
     """Window to choose a folder. Returns the chosen folder, or None if you cancel."""
@@ -21,7 +25,9 @@ class FolderPicker(ModalScreen[Path | None]):
     CAN_USE_FOLDER = True
     """Show the "Use this folder" button. Subclasses that choose files turn it off."""
 
-    BINDINGS = [Binding("escape", "dismiss", "Cancel", key_display="q")]
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("escape", "dismiss", "Cancel", key_display="q")
+    ]
 
     DEFAULT_CSS = """
     FolderPicker {
@@ -83,7 +89,7 @@ class FolderPicker(ModalScreen[Path | None]):
 
     async def on_mount(self) -> None:
         await self._show(self._folder)
-        self.app.start_editing(self.query_one("#folders", ItemList))
+        cast("VimApp", self.app).start_editing(self.query_one("#folders", ItemList))
 
     async def _show(self, folder: Path) -> None:
         try:
@@ -124,6 +130,9 @@ class FolderPicker(ModalScreen[Path | None]):
 
     async def on_list_view_selected(self, event: ListView.Selected) -> None:
         event.stop()
+        if event.item.name is None:
+            return
+
         path = Path(event.item.name)
         if path.is_dir():
             await self._show(path)

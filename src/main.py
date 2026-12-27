@@ -1,4 +1,6 @@
-from textual.binding import Binding
+from typing import ClassVar
+
+from textual.binding import Binding, BindingType
 
 from core.base_app.base_app import BaseApp
 from features.help import HelpScreen
@@ -7,12 +9,12 @@ from features.unlock_vault import UnlockVaultScreen
 
 class MyApp(BaseApp):
     # Generic bindings
-    BINDINGS = (
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding(
             "ctrl+g", "feature('generator', 'Generator')", show=False, priority=True
         ),
         Binding("ctrl+l", "feature('lock', 'Lock')", show=False, priority=True),
-    )
+    ]
 
     # Vim Bindings
     KEY_SEQUENCES = BaseApp.KEY_SEQUENCES | {
@@ -29,7 +31,7 @@ class MyApp(BaseApp):
 
     KEY_HINTS = BaseApp.KEY_HINTS | {"?": "Help"}
 
-    COMMANDS = BaseApp.COMMANDS | {
+    PROMPT_COMMANDS = BaseApp.PROMPT_COMMANDS | {
         "w": "feature('save', 'Save')",
         "set": "feature('settings', 'Settings')",
         "help": "open_help",

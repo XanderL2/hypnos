@@ -1,5 +1,7 @@
+from typing import ClassVar
+
 from textual.app import ComposeResult, RenderResult
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.containers import Horizontal
 from textual.content import Content
 from textual.events import Click
@@ -11,7 +13,7 @@ from textual.widget import Widget
 class _RadioOption(Widget, can_focus=True):
     """One option of a `RadioGroup`: ◉ when chosen, ○ when not."""
 
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("enter", "choose", "Choose", key_display="enter"),
         Binding("space", "choose", "Choose", show=False),
     ]

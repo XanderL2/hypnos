@@ -1,5 +1,7 @@
+from typing import ClassVar
+
 from textual.app import ComposeResult
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
@@ -50,7 +52,9 @@ class HelpScreen(ModalScreen):
 
     AUTO_FOCUS = ""
 
-    BINDINGS = [Binding("escape", "dismiss", "Close", key_display="q")]
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("escape", "dismiss", "Close", key_display="q")
+    ]
 
     DEFAULT_CSS = """
     HelpScreen {
@@ -156,4 +160,4 @@ class HelpScreen(ModalScreen):
     def on_input_changed(self, event: Input.Changed) -> None:
         text = event.value.lower()
         for row in self.query(".shortcut"):
-            row.display = text in row.name
+            row.display = text in (row.name or "")

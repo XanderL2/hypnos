@@ -1,4 +1,6 @@
-from textual.binding import Binding
+from typing import ClassVar
+
+from textual.binding import Binding, BindingType
 from textual.widgets import Select
 from textual.widgets._select import SelectOverlay
 
@@ -6,7 +8,7 @@ from textual.widgets._select import SelectOverlay
 class Dropdown(Select):
     """Dropdown list that looks like `TextInput`. When open, j/k move through the options."""
 
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("j", "option_down", show=False),
         Binding("k", "option_up", show=False),
     ]

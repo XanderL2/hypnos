@@ -1,5 +1,7 @@
+from typing import ClassVar
+
 from textual.app import App
-from textual.binding import Binding, BindingsMap
+from textual.binding import Binding, BindingsMap, BindingType
 from textual.timer import Timer
 from textual.widget import Widget
 from textual.widgets import Button, Input, ListView, Select, Static, Switch
@@ -24,7 +26,7 @@ class VimApp(App):
 
     ENABLE_COMMAND_PALETTE = False
 
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("enter", "enter_item", "Enter", key_display="enter", priority=True),
         Binding("j", "focus_next_item", "Move focus", key_display="j k", priority=True),
         Binding("k", "focus_previous_item", "Move focus", show=False, priority=True),
@@ -32,7 +34,7 @@ class VimApp(App):
         Binding("ctrl+q", "quit", "Quit", key_display="q!", priority=True),
     ]
 
-    KEY_SEQUENCES: dict[str, str] = {
+    KEY_SEQUENCES: ClassVar[dict[str, str]] = {
         "gg": "go_top",
         "G": "go_bottom",
         "/": "search",
@@ -44,13 +46,21 @@ class VimApp(App):
     }
     """Keys typed in normal mode and the action they run. Subclasses can add more."""
 
-    KEY_HINTS: dict[str, str] = {"/": "Search"}
+    KEY_HINTS: ClassVar[dict[str, str]] = {"/": "Search"}
     """Keys from `KEY_SEQUENCES` shown in the footer, with their text."""
 
-    COMMANDS: dict[str, str] = {"q": "close", "q!": "quit", "quit": "quit"}
+    PROMPT_COMMANDS: ClassVar[dict[str, str]] = {
+        "q": "close",
+        "q!": "quit",
+        "quit": "quit",
+    }
     """Commands you can type after `:` and the action they run. Subclasses can add more."""
 
-    NORMAL_MODE_ACTIONS = {"focus_next_item", "focus_previous_item", "enter_item"}
+    NORMAL_MODE_ACTIONS: ClassVar[set[str]] = {
+        "focus_next_item",
+        "focus_previous_item",
+        "enter_item",
+    }
     """Actions that only work in normal mode. Add yours here (for example single-letter shortcuts)."""
 
     SEQUENCE_TIMEOUT = 0.5
@@ -97,9 +107,7 @@ class VimApp(App):
             return False
         if action == "enter_item":
             return isinstance(self.focused, (Input, ListView, Select))
-        if action in ("vim_key", "quit") and self.is_typing():
-            return False
-        return True
+        return not (action in ("vim_key", "quit") and self.is_typing())
 
     def action_enter_item(self) -> None:
         self._editing = self.focused
@@ -264,8 +272,9 @@ class VimApp(App):
         own_input = getattr(self.screen, "search_input", None)
         if own_input is not None:
             self._prompt = "/"
-            self._prompt_input = own_input()
-            self.start_editing(self._prompt_input)
+            prompt_input: Input = own_input()
+            self._prompt_input = prompt_input
+            self.start_editing(prompt_input)
             return
         self._open_prompt("/")
 
@@ -321,7 +330,7 @@ class VimApp(App):
     async def _run_command(self, text: str) -> None:
         if not text:
             return
-        action = self.COMMANDS.get(text)
+        action = self.PROMPT_COMMANDS.get(text)
         if action is None:
             self.notify(f"Unknown command: {text}", severity="error")
         else:
@@ -343,11 +352,11 @@ class VimApp(App):
             self.notify(f"Not found: {self._last_search}", severity="warning")
             return
 
-        current = (
-            self.focused,
-            self.focused.index if isinstance(self.focused, ListView) else None,
-        )
-        position = matches.index(current) if current in matches else None
+        focused = self.focused
+        focused_row = focused.index if isinstance(focused, ListView) else None
+        position = None
+        if focused is not None and (focused, focused_row) in matches:
+            position = matches.index((focused, focused_row))
         if from_start or position is None:
             target = matches[0] if forward else matches[-1]
         else:
@@ -355,7 +364,7 @@ class VimApp(App):
 
         widget, row = target
         widget.focus()
-        if row is not None:
+        if isinstance(widget, ListView):
             widget.index = row
 
     def _find_matches(self, text: str) -> list[tuple[Widget, int | None]]:
@@ -383,7 +392,7 @@ class VimApp(App):
             return str(widget.value)
         if isinstance(widget, Input):
             return widget.placeholder
-        if isinstance(widget, Switch):
+        if isinstance(widget, Switch) and isinstance(widget.parent, Widget):
             widget = widget.parent
         if isinstance(widget, Static):
             return str(widget.render())

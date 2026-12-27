@@ -1,5 +1,7 @@
+from typing import ClassVar
+
 from textual import events
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.widgets import Input
 
 
@@ -9,7 +11,9 @@ class TextInput(Input):
     In an app with vim-style keys, you can only type after pressing enter on it.
     """
 
-    BINDINGS = [Binding("enter", "submit", "Confirm", key_display="enter")]
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("enter", "submit", "Confirm", key_display="enter")
+    ]
 
     SCOPED_CSS = False
 

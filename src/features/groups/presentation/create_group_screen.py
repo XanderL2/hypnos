@@ -1,6 +1,8 @@
+from typing import ClassVar
+
 from textual import getters
 from textual.app import ComposeResult
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.containers import Horizontal
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Select, Static
@@ -18,7 +20,9 @@ class CreateGroupScreen(ModalScreen):
 
     AUTO_FOCUS = ""
 
-    BINDINGS = [Binding("escape", "dismiss", "Cancel", key_display="q")]  # noqa: RUF012
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("escape", "dismiss", "Cancel", key_display="q")
+    ]
 
     DEFAULT_CSS = """
     CreateGroupScreen {

@@ -1,4 +1,6 @@
-from textual.binding import Binding
+from typing import ClassVar
+
+from textual.binding import Binding, BindingType
 from textual.widgets import ListItem, ListView, Static
 
 
@@ -20,7 +22,7 @@ class ListRow(ListItem):
 class ItemList(ListView):
     """List you can move through with j/k (or the arrows) and pick with enter."""
 
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("enter", "select_cursor", "Select", key_display="enter"),
         Binding("j", "cursor_down", "Move row", key_display="j k"),
         Binding("k", "cursor_up", "Move row", show=False),
