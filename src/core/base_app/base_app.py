@@ -1,7 +1,7 @@
 from textual.reactive import reactive
 
 from core.app_data import AppData, AppDataOperations, RecentVault
-from core.vault import VaultSession
+from core.vault import VaultOperations, VaultSession
 from shared.themes import THEMES
 from shared.vim_app import VimApp
 
@@ -21,6 +21,12 @@ class BaseApp(VimApp):
     def close_vault_session(self) -> None:
         self.vault_session = None
 
+    def refresh_vault_session(self) -> None:
+        """Call it after changing the vault, to show the changes on the screens."""
+        if self.vault_session is None:
+            return
+
+        self.vault_session = VaultOperations.refresh_session(self.vault_session)
 
     # App Data Handling
     def add_recent_vault(self, recent_vault: RecentVault) -> None:

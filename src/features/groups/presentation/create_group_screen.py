@@ -1,5 +1,3 @@
-from dataclasses import replace
-
 from textual import getters
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -134,7 +132,7 @@ class CreateGroupScreen(ModalScreen):
 
             new_group = GroupOperations.create_new_group(create_group_data, kp)
             kp.save()
-            self._update_opened_vault_state()
+            self.app.refresh_vault_session()
 
             self.notify("Group created!")
             self.dismiss()
@@ -156,17 +154,6 @@ class CreateGroupScreen(ModalScreen):
 
 
     # ── Private methods ──────────────────────────────────────────
-    def _update_opened_vault_state(self) -> None:
-        session = self.app.vault_session
-
-        if session is None:
-            return
-
-        root = GroupOperations.get_root_group(session.kp)
-        opened_vault = replace(session.opened_vault, root=root)
-
-        self.app.vault_session = replace(session, opened_vault=opened_vault)
-
     def _validate_form(self) -> None:
         """Raise a `FormError` with the first problem in the form."""
 

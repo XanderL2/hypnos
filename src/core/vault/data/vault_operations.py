@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 from pykeepass import create_database
@@ -54,6 +55,14 @@ class VaultOperations:
         )
 
         return VaultSession(opened_vault, kp)
+
+    @classmethod
+    def refresh_session(cls, session: VaultSession) -> VaultSession:
+        """The same session, with the groups and entries read again from `kp`."""
+        root_group = GroupOperations.get_root_group(session.kp)
+        opened_vault = replace(session.opened_vault, root=root_group)
+
+        return replace(session, opened_vault=opened_vault)
 
     @classmethod
     def create_default_groups(cls, kp: PyKeePass) -> None:
