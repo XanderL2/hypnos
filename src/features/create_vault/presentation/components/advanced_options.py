@@ -1,10 +1,10 @@
 from textual.containers import Horizontal
 from textual.widgets import Collapsible, Static
 
-from core.vault import DEFAULT_GROUPS, ENCRYPTION
+from core.vault import DEFAULT_GROUPS, Encryption
 from shared.components import RadioGroup, Toggle
 
-CIPHERS = {"ChaCha20": ENCRYPTION.CHA_CHA_20, "AES-256": ENCRYPTION.AES_256}
+CIPHERS = {"ChaCha20": Encryption.CHA_CHA_20, "AES-256": Encryption.AES_256}
 
 
 class AdvancedOptions(Collapsible):
@@ -76,7 +76,7 @@ class AdvancedOptions(Collapsible):
         )
 
     @property
-    def encryption(self) -> ENCRYPTION:
+    def encryption(self) -> Encryption:
         return CIPHERS[self.query_one("#cipher", RadioGroup).value]
 
     @property

@@ -7,7 +7,7 @@ from features.groups import Group
 DEFAULT_GROUPS = ("Personal", "Work", "Banks", "Servers")
 
 
-class ENCRYPTION(Enum):
+class Encryption(Enum):
     CHA_CHA_20 = "chacha20"
     AES_256 = "aes256"
     TWOFISH = "twofish"
@@ -19,7 +19,7 @@ class Vault:
 
     path: Path
     name: str
-    encryption: ENCRYPTION
+    encryption: Encryption
     root: Group
 
 
@@ -30,7 +30,7 @@ class CreateVault:
     path: Path
     name: str
     password: str
-    encryption: ENCRYPTION
+    encryption: Encryption
     create_default_groups: bool
 
 

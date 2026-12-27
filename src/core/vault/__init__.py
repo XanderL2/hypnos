@@ -2,8 +2,8 @@ from .data.vault_operations import VaultOperations
 from .data.vault_session import VaultSession
 from .domain.vault_entities import (
     DEFAULT_GROUPS,
-    ENCRYPTION,
     CreateVault,
+    Encryption,
     UnlockVault,
     Vault,
 )
@@ -15,7 +15,7 @@ from .domain.vault_errors import (
 
 __all__ = [
     "DEFAULT_GROUPS",
-    "ENCRYPTION",
+    "Encryption",
     "CreateVault",
     "DamagedVaultError",
     "UnlockVault",

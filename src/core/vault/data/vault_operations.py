@@ -14,8 +14,8 @@ from features.groups import CreateGroup, GroupOperations
 
 from ..domain.vault_entities import (
     DEFAULT_GROUPS,
-    ENCRYPTION,
     CreateVault,
+    Encryption,
     UnlockVault,
     Vault,
 )
@@ -32,7 +32,7 @@ class VaultOperations:
 
     @classmethod
     def create_vault(cls, vault: CreateVault) -> None:
-        if vault.encryption is ENCRYPTION.TWOFISH:
+        if vault.encryption is Encryption.TWOFISH:
             raise ValueError("Twofish vaults can be opened, but not created")
 
         if vault.path.exists():
@@ -74,7 +74,7 @@ class VaultOperations:
         opened_vault = Vault(
             name=kp.database_name,
             path=Path(vault.path),
-            encryption=ENCRYPTION(kp.encryption_algorithm),
+            encryption=Encryption(kp.encryption_algorithm),
             root=root_group,
         )
 
