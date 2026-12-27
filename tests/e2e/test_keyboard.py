@@ -1,0 +1,115 @@
+"""Modes, shortcuts and the prompt."""
+
+import pytest
+from helpers import (
+    PASSWORD_BOX,
+    footer_mode,
+    is_on_unlock_screen,
+    prompt_is_open,
+    unlock,
+    wait,
+    write,
+)
+
+from features.help import HelpScreen
+from features.vault_browser import VaultBrowserScreen
+
+
+async def test_shortcuts_are_text_while_typing(app):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await pilot.press(*"jkqGgnNdd", "question_mark", "colon", "slash")
+        assert app.screen.query_one(PASSWORD_BOX).value == "jkqGgnNdd?:/"
+        assert is_on_unlock_screen(app)
+
+
+async def test_letters_do_not_write_in_normal_mode(app):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await pilot.press("escape", *"xzx")
+        assert app.screen.query_one(PASSWORD_BOX).value == ""
+
+
+async def test_help_opens_once_and_its_filter_hides_the_other_shortcuts(app):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await pilot.press("escape", "question_mark", "question_mark")
+        await wait(pilot)
+        assert len([s for s in app.screen_stack if isinstance(s, HelpScreen)]) == 1
+
+        await pilot.press("slash", *"LOCK")
+        rows = [row.name for row in app.screen.query(".shortcut") if row.display]
+        assert rows == ["^l lock"]
+
+        await pilot.press("escape", "q")
+        await wait(pilot, 0.7)
+        assert is_on_unlock_screen(app)
+
+
+async def test_search_jumps_and_n_goes_to_the_next_match(app):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await pilot.press("escape", "slash", *"vault", "enter")
+        assert app.focused.id == "vault"
+        await pilot.press("n", "n")
+        assert app.focused.id == "new-vault"
+        await pilot.press("N")
+        assert app.focused.id == "choose"
+
+
+async def test_the_first_screen_can_not_be_closed_with_q(app):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await pilot.press("escape", "q")
+        await wait(pilot, 0.7)
+        assert is_on_unlock_screen(app)
+
+
+@pytest.mark.parametrize("key", ["backspace", "ctrl+u"])
+async def test_keys_do_not_delete_text_in_normal_mode(app, key):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await write(pilot, "#vault", "~/test.kdbx")
+        await pilot.press("escape", key)
+        assert app.screen.query_one("#vault").value == "~/test.kdbx"
+
+
+async def test_leaving_the_prompt_with_tab_closes_it(app):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await pilot.press("escape", "colon", "tab", "escape")
+        await wait(pilot)
+        assert not prompt_is_open(app)
+
+
+async def test_footer_says_normal_when_you_can_not_type(app, empty_vault):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await unlock(pilot, empty_vault)
+        await pilot.press("enter", "ctrl+l")
+        await wait(pilot)
+        await pilot.press("x")
+        assert app.screen.query_one(PASSWORD_BOX).value == ""
+        assert footer_mode(app) == "NORMAL"
+
+
+async def test_locking_from_the_prompt_forgets_the_prompt(app, empty_vault):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await unlock(pilot, empty_vault)
+        await pilot.press("escape", "colon", "ctrl+l")
+        await wait(pilot)
+        await pilot.press("enter")
+        await wait(pilot)
+        assert app.is_typing()
+        assert footer_mode(app) == "INSIDE"
+
+
+async def test_q_then_escape_closes_only_the_help(app, empty_vault):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await unlock(pilot, empty_vault)
+        await pilot.press("escape", "question_mark")
+        await wait(pilot)
+        await pilot.press("q", "escape")
+        await wait(pilot, 0.8)
+        assert isinstance(app.screen, VaultBrowserScreen)
+
+
+async def test_q_is_not_lost_when_another_shortcut_follows(app):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await pilot.press("escape", "question_mark")
+        await wait(pilot)
+        await pilot.press("q", "n")
+        await wait(pilot, 0.8)
+        assert is_on_unlock_screen(app)

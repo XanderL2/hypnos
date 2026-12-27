@@ -37,7 +37,7 @@ textual console -x EVENT -x DEBUG -x SYSTEM
 
 ## Tests
 
-> **Status:** planned. There are no tests yet.
+> **Status:** some tests fail now. Each one shows an error that we have to fix.
 
 Tests verify that the app works and that your passwords are safe. If a change breaks something, a test fails.
 
