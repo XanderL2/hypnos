@@ -5,7 +5,13 @@ from pykeepass.pykeepass import PyKeePass
 
 from features.groups import CreateGroup, GroupOperations
 
-from ..domain.vault_entities import DEFAULT_GROUPS, CreateVault, UnlockVault, Vault
+from ..domain.vault_entities import (
+    DEFAULT_GROUPS,
+    ENCRYPTION,
+    CreateVault,
+    UnlockVault,
+    Vault,
+)
 from .vault_session import VaultSession
 
 
@@ -14,6 +20,9 @@ class VaultOperations:
 
     @classmethod
     def create_vault(cls, vault: CreateVault) -> None:
+        if vault.encryption is ENCRYPTION.TWOFISH:
+            raise ValueError("Twofish vaults can be opened, but not created")
+
         if vault.path.exists():
             raise FileExistsError("Vault already exists")
 
@@ -40,7 +49,7 @@ class VaultOperations:
         opened_vault = Vault(
             name=kp.database_name,
             path=Path(vault.path),
-            encryption=kp.encryption_algorithm,
+            encryption=ENCRYPTION(kp.encryption_algorithm),
             root=root_group,
         )
 

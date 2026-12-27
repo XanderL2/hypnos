@@ -10,6 +10,7 @@ DEFAULT_GROUPS = ("Personal", "Work", "Banks", "Servers")
 class ENCRYPTION(Enum):
     CHA_CHA_20 = "chacha20"
     AES_256 = "aes256"
+    TWOFISH = "twofish"
 
 
 @dataclass
