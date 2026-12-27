@@ -11,6 +11,7 @@ from textual.widgets import Button, Input, Select, Static
 from core.base_app.base_app import BaseApp
 from shared.components import ActionButton, AppFooter, Dropdown, Field, Panel, TextInput
 from shared.errors import FormError
+from shared.utils import has_control_characters
 
 from ..data.group_operations import GroupOperations
 from ..domain.groups_entities import CreateGroup, Group
@@ -161,6 +162,8 @@ class CreateGroupScreen(ModalScreen):
 
         if not data.name:
             raise FormError("Write a name for the group.")
+        if has_control_characters(data.name):
+            raise FormError("The name has characters that can't be used.")
         if data.parent_group.has_sub_group(data.name):
             raise FormError("There is already a group with that name.")
 

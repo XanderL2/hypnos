@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, cast
 
@@ -92,6 +93,7 @@ class FolderPicker(ModalScreen[Path | None]):
         cast("VimApp", self.app).start_editing(self.query_one("#folders", ItemList))
 
     async def _show(self, folder: Path) -> None:
+        folders = self.query_one("#folders", ItemList)
         try:
             subfolders = sorted(
                 (
@@ -106,12 +108,13 @@ class FolderPicker(ModalScreen[Path | None]):
             self.notify(
                 f"Can't open {short_path(folder)}", severity="error", markup=False
             )
-            return
+            if len(folders):  # stay in the folder you were in
+                return
+            subfolders, files = [], []
 
         self._folder = folder
         self.query_one("#current", Static).update(short_path(folder))
 
-        folders = self.query_one("#folders", ItemList)
         await folders.clear()
         rows = [ListRow(child.name + "/", name=str(child)) for child in subfolders]
         rows += [ListRow(child.name, name=str(child)) for child in files]
@@ -125,10 +128,11 @@ class FolderPicker(ModalScreen[Path | None]):
         return []
 
     def _existing_folder(self, folder: Path) -> Path:
-        folder = folder.expanduser()
-        while not folder.is_dir() and folder.parent != folder:
+        # The functions of `os.path` don't fail with strange paths, the ones of `Path` do
+        folder = Path(os.path.expanduser(folder))
+        while not os.path.isdir(folder) and folder.parent != folder:
             folder = folder.parent
-        return folder if folder.is_dir() else Path.home()
+        return folder if os.path.isdir(folder) else Path.home()
 
     async def on_list_view_selected(self, event: ListView.Selected) -> None:
         event.stop()

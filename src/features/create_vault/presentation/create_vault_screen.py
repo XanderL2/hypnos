@@ -16,6 +16,7 @@ from shared.components import (
     TextInput,
 )
 from shared.errors import FormError
+from shared.utils import has_control_characters
 
 from .components.advanced_options import AdvancedOptions
 from .components.master_password_fields import MasterPasswordFields
@@ -145,11 +146,20 @@ class CreateVaultScreen(Screen):
     def _validate_form(self) -> None:
         """Raise a `FormError` with the first problem in the form."""
 
-        name = self.query_one(VaultLocationFields).vault_name
+        location = self.query_one(VaultLocationFields)
+        name = location.vault_name
         passwords = self.query_one(MasterPasswordFields)
 
         if not name:
             raise FormError("Write a name for the vault.")
+        if has_control_characters(name):
+            raise FormError("The name has characters that can't be used.")
+        try:
+            folder = location.vault_path.parent
+        except RuntimeError as error:  # like "~ana/", if there is no user "ana"
+            raise FormError("That folder doesn't exist.") from error
+        if folder.is_file():
+            raise FormError("That is a file. Choose a folder.")
         if len(passwords.password) < 8:
             raise FormError("The master password needs at least 8 characters.")
         if passwords.password != passwords.repeat:

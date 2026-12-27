@@ -120,10 +120,18 @@ class UnlockForm(Vertical):
 
         if not self.vault_path:
             raise FormError("Choose a vault.")
-        if not Path(self.vault_path).expanduser().is_file():
+        if not self._vault_exists():
             raise FormError("That vault file doesn't exist.")
         if not self.password:
             raise FormError("Write the master password.")
+
+    def _vault_exists(self) -> bool:
+        try:
+            return Path(self.vault_path).expanduser().is_file()
+        except PermissionError:
+            raise
+        except (OSError, RuntimeError):  # too long, or the home of an unknown user
+            return False
 
     def _choose_vault(self) -> None:
         def use_chosen_file(file: Path | None) -> None:

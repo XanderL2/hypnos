@@ -56,7 +56,8 @@ class VaultLocationFields(Vertical):
 
     def _path_text(self) -> str:
         name = self.vault_name or "vault"
-        folder = self.query_one("#folder", TextInput).value.strip().rstrip("/") or "."
+        folder = self.query_one("#folder", TextInput).value.strip() or "."
+        folder = folder.rstrip("/")  # "/" becomes "", and then "/vault.kdbx"
         return f"{folder}/{name}.kdbx"
 
     def on_input_changed(self, event: Input.Changed) -> None:
