@@ -18,7 +18,6 @@ from shared.utils import short_path
 from .components.brand import Brand
 from .components.recent_vaults import RecentVaults
 from .components.unlock_form import UnlockForm
-from .mock_vault import MOCK_VAULT
 
 
 class UnlockVaultScreen(Screen):
