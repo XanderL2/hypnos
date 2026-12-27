@@ -1,5 +1,4 @@
 from dataclasses import replace
-from inspect import CORO_CREATED
 
 from textual import getters
 from textual.app import ComposeResult
@@ -125,16 +124,17 @@ class CreateGroupScreen(ModalScreen):
         if session is None:
             return
 
+        kp = session.kp
+        new_group = None
+
         try:
 
             self._validate_form()
             create_group_data = self._get_form_data()
 
-            kp = session.kp
-            GroupOperations.create_new_group(create_group_data, kp)
-
-            self._update_opened_vault_state()
+            new_group = GroupOperations.create_new_group(create_group_data, kp)
             kp.save()
+            self._update_opened_vault_state()
 
             self.notify("Group created!")
             self.dismiss()
@@ -142,6 +142,16 @@ class CreateGroupScreen(ModalScreen):
         except FormError as error:
 
             self.notify(str(error), severity="error")
+
+        except OSError:
+
+            if new_group:
+                GroupOperations.delete_group(new_group, kp)
+
+            self.notify(
+                "The group could not be saved. Check the vault's folder and try again.",
+                severity="error",
+            )
 
 
 

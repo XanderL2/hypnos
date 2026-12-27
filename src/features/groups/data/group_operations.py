@@ -31,6 +31,11 @@ class GroupOperations:
 
         return cls._group_from_kp_group(new_kp_group)
 
+    @classmethod
+    def delete_group(cls, group: Group, kp: PyKeePass) -> None:
+        """Deletes the group forever, without using the recycle bin."""
+        kp.delete_group(cls._find_kp_group(group.id, kp))
+
 
 
 
