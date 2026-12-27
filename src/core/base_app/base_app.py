@@ -9,8 +9,8 @@ from shared.vim_app import VimApp
 class BaseApp(VimApp):
     """App with the shared state and the user's preferences applied."""
 
-    _app_data: reactive[AppData] = reactive(AppDataOperations.read_data_from_json)
-    _vault_session: reactive[VaultSession | None] = reactive(None)
+    app_data: reactive[AppData] = reactive(AppDataOperations.read_data_from_json)
+    vault_session: reactive[VaultSession | None] = reactive(None)
 
     def __init__(self) -> None:
         super().__init__()
@@ -19,24 +19,13 @@ class BaseApp(VimApp):
 
     # Vault Session Handling
     def close_vault_session(self) -> None:
-        self._vault_session = None
+        self.vault_session = None
 
-    @property
-    def vault_session(self) -> VaultSession | None:
-        return self._vault_session
-
-    @vault_session.setter
-    def vault_session(self, session: VaultSession) -> None:
-        self._vault_session = session
 
     # App Data Handling
-    @property
-    def app_data(self) -> AppData:
-        return self._app_data
-
     def add_recent_vault(self, recent_vault: RecentVault) -> None:
         self.app_data.add_recent_vault(recent_vault)
-        self.mutate_reactive(BaseApp._app_data)
+        self.mutate_reactive(BaseApp.app_data)
         AppDataOperations.save(self.app_data)
 
     # Themes
