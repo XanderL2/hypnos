@@ -19,6 +19,7 @@ class EntriesOperations:
     def _entry_from_kp_entry(kp_entry: KpEntry) -> Entry:
         return Entry(
             id=kp_entry.uuid,
+            title=kp_entry.title or "",
             username=kp_entry.username or "",
             password=kp_entry.password or "",
             notes=kp_entry.notes or "",
