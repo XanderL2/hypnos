@@ -1,6 +1,7 @@
 from typing import ClassVar
 
 from textual.binding import Binding, BindingType
+from textual.content import Content
 from textual.widgets import ListItem, ListView, Static
 
 
@@ -13,9 +14,9 @@ class ListRow(ListItem):
         self.detail = detail
 
     def compose(self):
-        text = f"[b]{self.title}[/b]"
+        text = Content.styled(self.title, "bold")
         if self.detail:
-            text += f"\n[$fg-muted]{self.detail}[/]"
+            text = Content.assemble(text, "\n", (self.detail, "$fg-muted"))
         yield Static(text)
 
 

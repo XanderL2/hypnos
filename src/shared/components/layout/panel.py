@@ -1,5 +1,6 @@
 from textual.app import ComposeResult
 from textual.containers import Vertical
+from textual.content import Content
 from textual.widget import Widget
 from textual.widgets import Label
 
@@ -55,14 +56,14 @@ class Panel(Vertical):
 
     def set_title(self, title: str) -> None:
         self._title = title
-        self.query_one(".panel--body").border_title = title
+        self.query_one(".panel--body").border_title = Content(title)
 
     def compose_add_child(self, widget: Widget) -> None:
         self._content.append(widget)
 
     def compose(self) -> ComposeResult:
         body = Vertical(*self._content, classes="panel--body")
-        body.border_title = self._title
+        body.border_title = Content(self._title)
         yield body
 
         if self._subtitle:

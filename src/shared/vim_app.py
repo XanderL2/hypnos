@@ -344,7 +344,7 @@ class VimApp(App):
             return
         action = self.PROMPT_COMMANDS.get(text)
         if action is None:
-            self.notify(f"Unknown command: {text}", severity="error")
+            self.notify(f"Unknown command: {text}", severity="error", markup=False)
         else:
             await self.run_action(action)
 
@@ -361,7 +361,9 @@ class VimApp(App):
             return
         matches = self._find_matches(self._last_search)
         if not matches:
-            self.notify(f"Not found: {self._last_search}", severity="warning")
+            self.notify(
+                f"Not found: {self._last_search}", severity="warning", markup=False
+            )
             return
 
         focused = self.focused

@@ -109,7 +109,7 @@ class CreateVaultScreen(Screen):
 
             self.app.add_recent_vault(RecentVault(entries=0, path=new_vault.path))
 
-            self.notify(f"Vault created: {new_vault.path}")
+            self.notify(f"Vault created: {new_vault.path}", markup=False)
             self.app.pop_screen()
 
         except FormError as error:
@@ -120,7 +120,9 @@ class CreateVaultScreen(Screen):
                 severity="error",
             )
         except OSError as exc:
-            self.notify(f"The vault could not be saved: {exc}", severity="error")
+            self.notify(
+                f"The vault could not be saved: {exc}", severity="error", markup=False
+            )
 
     # ── Private methods ──────────────────────────────────────────
     def _get_form_data(self) -> CreateVault:

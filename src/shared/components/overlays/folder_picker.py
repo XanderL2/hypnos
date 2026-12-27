@@ -79,7 +79,7 @@ class FolderPicker(ModalScreen[Path | None]):
         with Panel(
             title=self.PICKER_TITLE, subtitle="q cancel", accent=True, id="picker"
         ):
-            yield Static(id="current")
+            yield Static(id="current", markup=False)
             yield ItemList(id="folders")
             with Horizontal(id="buttons"):
                 yield ActionButton("Cancel", id="cancel")
@@ -103,7 +103,9 @@ class FolderPicker(ModalScreen[Path | None]):
             )
             files = self._files(folder)
         except OSError:
-            self.notify(f"Can't open {short_path(folder)}", severity="error")
+            self.notify(
+                f"Can't open {short_path(folder)}", severity="error", markup=False
+            )
             return
 
         self._folder = folder

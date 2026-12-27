@@ -4,6 +4,7 @@ from textual import getters
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal
+from textual.content import Content
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Select, Static
 
@@ -169,12 +170,14 @@ class CreateGroupScreen(ModalScreen):
             parent_group=self._groups_by_id[self.query_one("#parent", Select).value],  # pyright: ignore[reportArgumentType]
         )
 
-    def _group_options(self, parent: Group, path: str = "") -> list[tuple[str, object]]:
+    def _group_options(
+        self, parent: Group, path: str = ""
+    ) -> list[tuple[Content, object]]:
         """All the groups inside `parent`, with their path: "Personal / Mail"."""
         options = []
         for group in parent.sub_groups:
             self._groups_by_id[group.id] = group
-            options.append((path + group.name, group.id))
+            options.append((Content(path + group.name), group.id))
             options.extend(self._group_options(group, f"{path}{group.name} / "))
         return options
 
