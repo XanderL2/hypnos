@@ -8,7 +8,12 @@ from textual.widgets import Button, ListView, Static
 
 from core.app_data import RecentVault
 from core.base_app.base_app import BaseApp
-from core.vault import DamagedVaultError, VaultOperations, WrongPasswordError
+from core.vault import (
+    DamagedVaultError,
+    VaultOperations,
+    VaultPermissionError,
+    WrongPasswordError,
+)
 from features.create_vault import CreateVaultScreen
 from features.vault_browser import VaultBrowserScreen
 from shared.components import AppFooter, AppHeader
@@ -97,6 +102,11 @@ class UnlockVaultScreen(Screen):
             return
         except WrongPasswordError:
             self.notify("Wrong master password.", severity="error")
+            return
+        except VaultPermissionError:
+            self.notify(
+                "You don't have permission to read this vault.", severity="error"
+            )
             return
         except DamagedVaultError:
             self.notify(

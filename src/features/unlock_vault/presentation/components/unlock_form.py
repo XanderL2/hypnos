@@ -4,7 +4,7 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Input, Static
 
-from core.vault import UnlockVault
+from core.vault import UnlockVault, VaultPermissionError
 from shared.components import (
     ActionButton,
     Field,
@@ -108,7 +108,10 @@ class UnlockForm(Vertical):
 
     def get_valid_data(self) -> UnlockVault:
         """The vault to unlock. Raise a `FormError` if something is wrong."""
-        self._validate_form()
+        try:
+            self._validate_form()
+        except PermissionError as error:  # the folder of the vault can not be read
+            raise VaultPermissionError from error
 
         path = str(Path(self.vault_path).expanduser())
         return UnlockVault(path=path, password=self.password)

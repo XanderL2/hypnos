@@ -4,3 +4,7 @@ class WrongPasswordError(Exception):
 
 class DamagedVaultError(Exception):
     """The vault file can not be read."""
+
+
+class VaultPermissionError(Exception):
+    """The user has no permission to read the vault file."""

@@ -19,7 +19,11 @@ from ..domain.vault_entities import (
     UnlockVault,
     Vault,
 )
-from ..domain.vault_errors import DamagedVaultError, WrongPasswordError
+from ..domain.vault_errors import (
+    DamagedVaultError,
+    VaultPermissionError,
+    WrongPasswordError,
+)
 from .vault_session import VaultSession
 
 
@@ -55,6 +59,8 @@ class VaultOperations:
             kp = PyKeePass(filename=vault.path, password=vault.password)
         except CredentialsError as error:
             raise WrongPasswordError from error
+        except PermissionError as error:
+            raise VaultPermissionError from error
         except (
             HeaderChecksumError,
             PayloadChecksumError,
