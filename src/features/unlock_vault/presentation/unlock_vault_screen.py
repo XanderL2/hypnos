@@ -93,6 +93,9 @@ class UnlockVaultScreen(Screen):
             self._unlock_vault()
 
     def _unlock_vault(self) -> None:
+        if not self.is_active:  # enter was pressed twice
+            return
+
         try:
             vault = self.query_one(UnlockForm).get_valid_data()
             vault_session = VaultOperations.unlock_vault(vault)

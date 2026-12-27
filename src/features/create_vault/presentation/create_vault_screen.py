@@ -101,6 +101,9 @@ class CreateVaultScreen(Screen):
 
     # ── Handlers ──────────────────────────────────────────
     def _create_vault(self) -> None:
+        if not self.is_active:  # enter was pressed twice
+            return
+
         try:
             self._validate_form()
 

@@ -124,7 +124,7 @@ class CreateGroupScreen(ModalScreen):
 
         session = self.app.vault_session
 
-        if session is None:
+        if session is None or not self.is_active:
             return
 
         kp = session.kp

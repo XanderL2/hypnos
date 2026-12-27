@@ -132,7 +132,7 @@ class FolderPicker(ModalScreen[Path | None]):
 
     async def on_list_view_selected(self, event: ListView.Selected) -> None:
         event.stop()
-        if event.item.name is None:
+        if not self.is_active or event.item.name is None:
             return
 
         path = Path(event.item.name)
@@ -143,4 +143,5 @@ class FolderPicker(ModalScreen[Path | None]):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         event.stop()
-        self.dismiss(self._folder if event.button.id == "use" else None)
+        if self.is_active:
+            self.dismiss(self._folder if event.button.id == "use" else None)
