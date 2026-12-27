@@ -1,6 +1,7 @@
 from typing import ClassVar
 
 from textual.app import App
+from textual.await_complete import AwaitComplete
 from textual.binding import Binding, BindingsMap, BindingType
 from textual.timer import Timer
 from textual.widget import Widget
@@ -249,6 +250,17 @@ class VimApp(App):
             self.screen.dismiss()
         elif len(self.screen_stack) > 2:
             self.pop_screen()
+
+    def pop_screen(self) -> AwaitComplete:
+        """Close the screen and forget its elements: they can have passwords inside."""
+        self._editing = None
+        self._prompt = None
+        self._prompt_input = None
+        self._focus_before_prompt = None
+
+        closing = super().pop_screen()
+        self._update_mode()
+        return closing
 
     # ── Features that each component or screen can offer ───────────────
 
