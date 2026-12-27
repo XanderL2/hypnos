@@ -1,7 +1,7 @@
 from pykeepass.entry import Entry as KpEntry
 from pykeepass.group import Group as KpGroup
 
-from ..entities.entries_entities import Entry
+from ..domain.entries_entities import Entry
 
 
 class EntriesOperations:

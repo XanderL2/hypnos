@@ -10,7 +10,7 @@ from shared.components import ActionButton, AppFooter, Dropdown, Field, Panel, T
 from shared.errors import FormError
 
 from ..data.group_operations import GroupOperations
-from ..entities.groups_entities import CreateGroup, Group
+from ..domain.groups_entities import CreateGroup, Group
 
 
 class CreateGroupScreen(ModalScreen):

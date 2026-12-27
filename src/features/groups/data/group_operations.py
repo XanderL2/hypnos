@@ -5,7 +5,7 @@ from pykeepass.pykeepass import PyKeePass
 
 from features.entries import EntriesOperations
 
-from ..entities.groups_entities import CreateGroup, Group
+from ..domain.groups_entities import CreateGroup, Group
 
 
 class GroupOperations:
