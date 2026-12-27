@@ -101,28 +101,35 @@ class UnlockVaultScreen(Screen):
             return
 
         try:
-
             vault_session = VaultOperations.unlock_vault(vault)
-
-            self.app.vault_session = vault_session;
-            self.app.add_recent_vault(
-                RecentVault(
-                    path=vault_session.opened_vault.path,
-                    entries=len(vault_session.opened_vault.root.all_entries()),
-                    last_opened=datetime.now()
-                )
-            )
-
-            self.query_one(UnlockForm).clear_password()
-            self.app.push_screen(VaultBrowserScreen());
-
         except CredentialsError:
             self.notify("Wrong master password.", severity="error")
+            return
         except (HeaderChecksumError, PayloadChecksumError, ConstructError, OSError):
             self.notify(
                 "The vault could not be opened: the file may be damaged.",
                 severity="error",
             )
+            return
+
+        self.app.vault_session = vault_session
+
+        try:
+            self.app.add_recent_vault(
+                RecentVault(
+                    path=vault_session.opened_vault.path,
+                    entries=len(vault_session.opened_vault.root.all_entries()),
+                    last_opened=datetime.now(),
+                )
+            )
+        except OSError:
+            self.notify(
+                "The vault is open, but the recent vaults list could not be saved.",
+                severity="warning",
+            )
+
+        self.query_one(UnlockForm).clear_password()
+        self.app.push_screen(VaultBrowserScreen())
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]
