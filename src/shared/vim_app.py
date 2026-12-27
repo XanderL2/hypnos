@@ -1,5 +1,6 @@
 from typing import ClassVar
 
+from textual import events
 from textual.app import App
 from textual.await_complete import AwaitComplete
 from textual.binding import Binding, BindingsMap, BindingType
@@ -130,6 +131,15 @@ class VimApp(App):
     def on_descendant_focus(self) -> None:
         self._update_mode()
 
+    def on_descendant_blur(self, event: events.DescendantBlur) -> None:
+        """Close the prompt if the focus goes to another element (with tab or the mouse)."""
+        if (
+            event.widget is self._prompt_input
+            and self.focused is not None
+            and self.focused is not self._prompt_input
+        ):
+            self._close_prompt(focus_back=False)
+
     def _update_mode(self) -> None:
         def update() -> None:
             editing = self.is_editing()
@@ -173,12 +183,11 @@ class VimApp(App):
         ]
 
     async def action_vim_key(self, key: str) -> None:
-        if self._sequence_timer is not None:
-            self._sequence_timer.stop()
-            self._sequence_timer = None
+        self._stop_sequence_timer()
 
         typed = self._typed_keys + key
         if not self._is_start_of_sequence(typed):
+            await self._run_typed_keys()
             typed = key
         self._typed_keys = typed
 
@@ -209,21 +218,29 @@ class VimApp(App):
         return bool(self._sequences_starting_with(typed))
 
     async def _run_typed_keys(self) -> None:
+        """Run the keys that were waiting for the next one, like `q` (it could be `q!`)."""
+        self._stop_sequence_timer()
         typed, self._typed_keys = self._typed_keys, ""
         if typed in self.KEY_SEQUENCES:
             await self.run_action(self.KEY_SEQUENCES[typed])
 
     def _forget_typed_keys(self) -> None:
+        self._stop_sequence_timer()
         self._typed_keys = ""
+
+    def _stop_sequence_timer(self) -> None:
+        if self._sequence_timer is not None:
+            self._sequence_timer.stop()
+            self._sequence_timer = None
 
     # ── Navigation ─────────────────────────────────────────────────────
 
-    def action_focus_next_item(self) -> None:
-        self._typed_keys = ""
+    async def action_focus_next_item(self) -> None:
+        await self._run_typed_keys()
         self.screen.focus_next()
 
-    def action_focus_previous_item(self) -> None:
-        self._typed_keys = ""
+    async def action_focus_previous_item(self) -> None:
+        await self._run_typed_keys()
         self.screen.focus_previous()
 
     def action_go_top(self) -> None:
@@ -257,6 +274,7 @@ class VimApp(App):
         self._prompt = None
         self._prompt_input = None
         self._focus_before_prompt = None
+        self._forget_typed_keys()
 
         closing = super().pop_screen()
         self._update_mode()

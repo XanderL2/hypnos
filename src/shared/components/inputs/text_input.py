@@ -53,6 +53,11 @@ class TextInput(Input):
             character = "/"
         return self._can_type() and super().check_consume_key(key, character)
 
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        if action.startswith(("delete_", "cut", "paste")) and not self._can_type():
+            return False
+        return super().check_action(action, parameters)
+
     async def _on_key(self, event: events.Key) -> None:
         if event.is_printable and not self._can_type():
             event.prevent_default()
