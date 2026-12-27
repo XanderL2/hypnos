@@ -54,6 +54,17 @@ class UnlockVaultScreen(Screen):
         color: $fg-muted;
         margin-top: 2;
     }
+
+    /* Small terminals, like 80x24: the recent vaults go below the form */
+    UnlockVaultScreen.-narrow #panels {
+        layout: vertical;
+    }
+
+    UnlockVaultScreen.-narrow RecentVaults {
+        width: 60;
+        height: 14;
+        margin: 1 0 0 0;
+    }
     """
 
     def compose(self) -> ComposeResult:

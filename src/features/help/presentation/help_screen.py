@@ -13,7 +13,7 @@ SHORTCUT_GROUPS = [
         "Navigation",
         [
             ("j k", "Move focus"),
-            ("enter", "Enter: type, list…"),
+            ("enter", "Go inside"),
             ("esc", "Leave element"),
             ("gg G", "Top / bottom"),
             ("/", "Search"),
@@ -130,6 +130,16 @@ class HelpScreen(ModalScreen):
         margin-left: 2;
         color: $fg-secondary;
     }
+
+    /* Small terminals, like 80x24 */
+    HelpScreen.-narrow #shortcuts { width: 100%; }
+    HelpScreen.-narrow .group { margin-right: 1; }
+    HelpScreen.-narrow .shortcut-text { margin-left: 1; }
+    HelpScreen.-narrow #shortcuts > .panel--body { padding: 0 1; }
+    HelpScreen.-short #shortcuts > .panel--body { padding: 0 1; }
+    HelpScreen.-short #filter-row { margin-bottom: 0; }
+    HelpScreen.-short .group-title { margin-bottom: 0; }
+    HelpScreen.-short .shortcut { margin-bottom: 0; }
     """
 
     def compose(self) -> ComposeResult:

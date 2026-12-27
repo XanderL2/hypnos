@@ -17,6 +17,10 @@ class BaseApp(VimApp):
         self._register_themes()
         self.theme = self.app_data.preferences.theme
 
+        # Classes that the screens get for their size, to adapt their design
+        self.HORIZONTAL_BREAKPOINTS = [(0, "-narrow"), (114, "-wide")]
+        self.VERTICAL_BREAKPOINTS = [(0, "-short"), (32, "-tall")]
+
     # Vault Session Handling
     def close_vault_session(self) -> None:
         self.vault_session = None
