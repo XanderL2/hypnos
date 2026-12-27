@@ -4,7 +4,7 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Button, Input
 
-from core.app_data import AppDataOperations, RecentVault
+from core.app_data import RecentVault
 from core.base_app.base_app import BaseApp
 from core.vault import CreateVault, VaultOperations
 from shared.components import (
@@ -99,23 +99,15 @@ class CreateVaultScreen(Screen):
             event.stop()
             self._create_vault()
 
-
     # ── Handlers ──────────────────────────────────────────
     def _create_vault(self) -> None:
         try:
-
             self._validate_form()
 
             new_vault = self._get_form_data()
-
             VaultOperations.create_vault(new_vault)
 
-            self.app.app_data.add_recent_vault(
-                new_recent_vault=RecentVault(entries=0, path=new_vault.path)
-            )
-            self.app.mutate_reactive(BaseApp.app_data)
-
-            AppDataOperations.save(self.app.app_data)
+            self.app.add_recent_vault(RecentVault(entries=0, path=new_vault.path))
 
             self.notify(f"Vault created: {new_vault.path}")
             self.app.pop_screen()
@@ -129,8 +121,6 @@ class CreateVaultScreen(Screen):
             )
         except OSError as exc:
             self.notify(f"The vault could not be saved: {exc}", severity="error")
-
-
 
     # ── Private methods ──────────────────────────────────────────
     def _get_form_data(self) -> CreateVault:
@@ -146,8 +136,6 @@ class CreateVaultScreen(Screen):
             encryption=self.query_one(AdvancedOptions).encryption,
             create_default_groups=create_default_groups,
         )
-
-
 
     def _validate_form(self) -> None:
         """Raise a `FormError` with the first problem in the form."""

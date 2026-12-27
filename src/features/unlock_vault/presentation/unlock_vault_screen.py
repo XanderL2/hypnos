@@ -12,7 +12,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.widgets import Button, ListView, Static
 
-from core.app_data import AppDataOperations, RecentVault
+from core.app_data import RecentVault
 from core.base_app.base_app import BaseApp
 from core.vault import VaultOperations
 from features.create_vault import CreateVaultScreen
@@ -103,17 +103,15 @@ class UnlockVaultScreen(Screen):
         try:
 
             vault_session = VaultOperations.unlock_vault(vault)
-            self.app.vault_session = vault_session;
 
-            self.app.app_data.add_recent_vault(
+            self.app.vault_session = vault_session;
+            self.app.add_recent_vault(
                 RecentVault(
                     path=vault_session.opened_vault.path,
                     entries=len(vault_session.opened_vault.root.all_entries()),
                     last_opened=datetime.now()
                 )
             )
-            self.app.mutate_reactive(BaseApp.app_data)
-            AppDataOperations.save(self.app.app_data)
 
             self.query_one(UnlockForm).clear_password()
             self.app.push_screen(VaultBrowserScreen());
