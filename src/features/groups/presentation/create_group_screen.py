@@ -126,7 +126,6 @@ class CreateGroupScreen(ModalScreen):
         new_group = None
 
         try:
-
             self._validate_form()
             create_group_data = self._get_form_data()
 
@@ -138,11 +137,9 @@ class CreateGroupScreen(ModalScreen):
             self.dismiss()
 
         except FormError as error:
-
             self.notify(str(error), severity="error")
 
         except OSError:
-
             if new_group:
                 GroupOperations.delete_group(new_group, kp)
 
@@ -150,8 +147,6 @@ class CreateGroupScreen(ModalScreen):
                 "The group could not be saved. Check the vault's folder and try again.",
                 severity="error",
             )
-
-
 
     # ── Private methods ──────────────────────────────────────────
     def _validate_form(self) -> None:

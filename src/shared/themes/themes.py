@@ -138,6 +138,7 @@ _HUSH_LIGHT = {
     "password-symbol": "#c2660a",
 }
 
+
 def _make_theme(name: str, colors: dict[str, str], dark: bool = True) -> Theme:
     return Theme(
         name=name,
@@ -169,6 +170,7 @@ def _make_theme(name: str, colors: dict[str, str], dark: bool = True) -> Theme:
             "scrollbar-hover": colors["fg-dim"],
         },
     )
+
 
 THEMES = [
     _make_theme(ThemeName.HUSH, _HUSH),

@@ -22,7 +22,7 @@ class AppDataOperations:
 
     @classmethod
     def read_data_from_json(cls) -> AppData:
-        """The saved app data. If the file is missing or broken, saves and returns the default one."""
+        """The saved app data. If the file is missing or broken, returns the default one."""
 
         try:
             with open(APP_DATA_FILE, "r", encoding="utf-8") as file:
@@ -32,9 +32,7 @@ class AppDataOperations:
 
             return AppData(
                 preferences=preferences,
-                recent_vaults=cls._recent_vaults_from_dicts(
-                    raw_data["recent_vaults"]
-                ),
+                recent_vaults=cls._recent_vaults_from_dicts(raw_data["recent_vaults"]),
             )
 
         except (OSError, ValueError, KeyError, TypeError):
@@ -47,9 +45,7 @@ class AppDataOperations:
 
         raw_data = {
             "preferences": {"theme": app_data.preferences.theme},
-            "recent_vaults": cls._recent_vaults_to_dicts(
-                app_data.recent_vaults
-            ),
+            "recent_vaults": cls._recent_vaults_to_dicts(app_data.recent_vaults),
         }
 
         APP_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -65,15 +61,16 @@ class AppDataOperations:
             return True
 
     @classmethod
-    def _recent_vaults_from_dicts(cls, raw_recent_vaults: list[dict]) -> deque[RecentVault]:
+    def _recent_vaults_from_dicts(
+        cls, raw_recent_vaults: list[dict]
+    ) -> deque[RecentVault]:
 
         recent_vaults = deque(maxlen=MAX_RECENT_VAULTS)
 
         for raw_recent_vault in raw_recent_vaults[:MAX_RECENT_VAULTS]:
-
             recent_vault = cls._recent_vault_from_dict(raw_recent_vault)
 
-            if(cls.vault_exists(recent_vault.path)):
+            if cls.vault_exists(recent_vault.path):
                 recent_vaults.append(recent_vault)
 
         return recent_vaults
@@ -83,9 +80,7 @@ class AppDataOperations:
         raw_recent_vaults = []
 
         for recent_vault in recent_vaults:
-            raw_recent_vaults.append(
-                cls._recent_vault_to_dict(recent_vault)
-            )
+            raw_recent_vaults.append(cls._recent_vault_to_dict(recent_vault))
 
         return raw_recent_vaults
 
@@ -101,9 +96,7 @@ class AppDataOperations:
     def _recent_vault_from_dict(cls, raw_recent_vault: dict) -> RecentVault:
         return RecentVault(
             path=Path(raw_recent_vault["path"]),
-            last_opened=cls._date_from_text(
-                raw_recent_vault["last_opened"]
-            ),
+            last_opened=cls._date_from_text(raw_recent_vault["last_opened"]),
             entries=raw_recent_vault["entries"],
         )
 

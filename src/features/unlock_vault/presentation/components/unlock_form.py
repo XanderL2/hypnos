@@ -19,7 +19,6 @@ from shared.utils import short_path
 
 
 class UnlockForm(Vertical):
-
     """ "Open vault" box: the vault file, the master password and the Unlock / New vault buttons."""
 
     DEFAULT_CSS = """

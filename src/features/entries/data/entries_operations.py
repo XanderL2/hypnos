@@ -5,7 +5,6 @@ from ..domain.entries_entities import Entry
 
 
 class EntriesOperations:
-
     @classmethod
     def get_entries_from_kp_groups(cls, kp_group: KpGroup) -> list[Entry]:
 
@@ -13,7 +12,6 @@ class EntriesOperations:
         entries = [cls._entry_from_kp_entry(e) for e in kp_entries]
 
         return entries
-
 
     @staticmethod
     def _entry_from_kp_entry(kp_entry: KpEntry) -> Entry:

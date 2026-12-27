@@ -145,14 +145,20 @@ class AppFooter(Widget):
             mode_name = "NORMAL"
         self.query_one("#mode", Static).update(mode_name)
 
-        bindings = [binding for binding in self._usable_bindings(screen) if binding.show]
+        bindings = [
+            binding for binding in self._usable_bindings(screen) if binding.show
+        ]
         keys = [binding for binding in bindings if binding.action not in self.pinned]
         pinned_keys = sorted(
             (binding for binding in bindings if binding.action in self.pinned),
             key=lambda binding: self.pinned.index(binding.action),
         )
         key_texts = self._format(keys)
-        if self.hints and screen.has_class("-inside") and not screen.has_class("-typing"):
+        if (
+            self.hints
+            and screen.has_class("-inside")
+            and not screen.has_class("-typing")
+        ):
             key_texts = self._format_hints()
         self.query_one("#keys", Static).update(key_texts)
         self.query_one("#pinned-keys", Static).update(self._format(pinned_keys))

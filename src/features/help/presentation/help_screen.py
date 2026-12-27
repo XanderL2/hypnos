@@ -7,32 +7,41 @@ from textual.widgets import Input, Static
 from shared.components import AppFooter, Panel, TextInput
 
 SHORTCUT_GROUPS = [
-    ("Navigation", [
-        ("j k", "Move focus"),
-        ("enter", "Enter: type, list…"),
-        ("esc", "Leave element"),
-        ("gg G", "Top / bottom"),
-        ("/", "Search"),
-        ("q", "Close / back"),
-        ("?", "This help"),
-    ]),
-    ("Entries", [
-        ("o", "New entry"),
-        ("i", "Edit"),
-        ("y", "Copy password"),
-        ("Y", "Copy username"),
-        ("v", "Show / hide"),
-        ("dd", "Delete"),
-    ]),
-    ("Vault & tools", [
-        ("^g", "Generator"),
-        ("a", "Audit"),
-        ("O", "New group"),
-        (":w", "Save"),
-        ("^l", "Lock"),
-        (":set", "Settings"),
-        ("q!", "Quit"),
-    ]),
+    (
+        "Navigation",
+        [
+            ("j k", "Move focus"),
+            ("enter", "Enter: type, list…"),
+            ("esc", "Leave element"),
+            ("gg G", "Top / bottom"),
+            ("/", "Search"),
+            ("q", "Close / back"),
+            ("?", "This help"),
+        ],
+    ),
+    (
+        "Entries",
+        [
+            ("o", "New entry"),
+            ("i", "Edit"),
+            ("y", "Copy password"),
+            ("Y", "Copy username"),
+            ("v", "Show / hide"),
+            ("dd", "Delete"),
+        ],
+    ),
+    (
+        "Vault & tools",
+        [
+            ("^g", "Generator"),
+            ("a", "Audit"),
+            ("O", "New group"),
+            (":w", "Save"),
+            ("^l", "Lock"),
+            (":set", "Settings"),
+            ("q!", "Quit"),
+        ],
+    ),
 ]
 
 
@@ -120,7 +129,9 @@ class HelpScreen(ModalScreen):
     """
 
     def compose(self) -> ComposeResult:
-        with Panel(title="Keyboard shortcuts", subtitle="q close", accent=True, id="shortcuts"):
+        with Panel(
+            title="Keyboard shortcuts", subtitle="q close", accent=True, id="shortcuts"
+        ):
             with Horizontal(id="filter-row"):
                 yield Static("/", id="filter-label")
                 yield TextInput(placeholder="filter shortcuts…", id="filter")
@@ -130,7 +141,9 @@ class HelpScreen(ModalScreen):
                     with Vertical(classes="group"):
                         yield Static(title, classes="group-title")
                         for key, text in shortcuts:
-                            with Horizontal(classes="shortcut", name=f"{key} {text}".lower()):
+                            with Horizontal(
+                                classes="shortcut", name=f"{key} {text}".lower()
+                            ):
                                 yield Static(key, classes="shortcut-key")
                                 yield Static(text, classes="shortcut-text")
 

@@ -6,7 +6,6 @@ from features.entries import Entry
 
 @dataclass
 class Group:
-
     """Represents a Group Entity"""
 
     id: UUID

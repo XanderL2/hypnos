@@ -34,4 +34,4 @@ class AppHeader(Header):
         return Content.assemble(title, (f" · {subtitle}", "$fg-muted"))
 
     def _on_click(self, event: Click) -> None:
-        event.prevent_default()  
+        event.prevent_default()

@@ -7,7 +7,6 @@ from ..domain.vault_entities import Vault
 
 @dataclass
 class VaultSession:
-
     """Represents an active vault session"""
 
     # Copy of the data, to show it on the screens. Never edit it: create it again from `kp`.

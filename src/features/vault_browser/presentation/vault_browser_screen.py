@@ -69,7 +69,6 @@ class VaultBrowserScreen(Screen):
         else:
             sidebar.query_one("#groups").focus()
 
-
     def _on_unmount(self) -> None:
         self.app.close_vault_session()
 

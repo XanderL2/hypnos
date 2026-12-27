@@ -20,6 +20,8 @@ class EntryRow(TallRow):
         strength_class = STRENGTH_CLASSES[password_strength(self.entry.password)]
         return [
             Label("●", classes=f"entry--dot {strength_class}"),
-            Label(self.entry.title or "(no title)", classes="entry--title", markup=False),
+            Label(
+                self.entry.title or "(no title)", classes="entry--title", markup=False
+            ),
             Label(self.entry.username, classes="entry--username", markup=False),
         ]

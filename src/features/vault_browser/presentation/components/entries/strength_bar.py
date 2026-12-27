@@ -3,7 +3,14 @@ from textual.content import Content
 from textual.reactive import reactive
 from textual.widget import Widget
 
-COLORS = ["$strength-weak", "$strength-weak", "$strength-weak", "$strength-fair", "$strength-strong", "$strength-strong"]
+COLORS = [
+    "$strength-weak",
+    "$strength-weak",
+    "$strength-weak",
+    "$strength-fair",
+    "$strength-strong",
+    "$strength-strong",
+]
 
 
 class StrengthBar(Widget):

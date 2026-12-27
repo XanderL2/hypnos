@@ -17,7 +17,7 @@ class _TrackSwitch(Switch):
 
     def render(self) -> RenderResult:
         width = max(self.size.width, 2)
-        knob_cells = range(width - 2, width) if self.value else range(0, 2)
+        knob_cells = range(width - 2, width) if self.value else range(2)
         active = self.has_focus or self.mouse_hover
         if self.value:
             track = "$accent" if active else "$accent-dark"
@@ -26,7 +26,10 @@ class _TrackSwitch(Switch):
             track = "$line-border"
             knob = "$fg-muted" if active else "$fg-dim"
         return Content.assemble(
-            *[(" ", f"on {knob if index in knob_cells else track}") for index in range(width)]
+            *[
+                (" ", f"on {knob if index in knob_cells else track}")
+                for index in range(width)
+            ]
         )
 
 
@@ -79,7 +82,9 @@ class Toggle(Horizontal):
         def control(self) -> "Toggle":
             return self.toggle
 
-    def __init__(self, label: str = "", hint: str = "", value: bool = False, **kwargs) -> None:
+    def __init__(
+        self, label: str = "", hint: str = "", value: bool = False, **kwargs
+    ) -> None:
         super().__init__(**kwargs)
         self._label = label
         self._hint = hint

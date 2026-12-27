@@ -83,7 +83,6 @@ class UnlockVaultScreen(Screen):
     def _on_app_data_changed(self) -> None:
         self.query_one(RecentVaults).refresh(recompose=True)
 
-
     # ------ Handlers -------
     def on_button_pressed(self, event: Button.Pressed) -> None:
 
@@ -136,7 +135,6 @@ class UnlockVaultScreen(Screen):
 
     def action_lock(self) -> None:
         self.notify("The vault is already locked.")
-
 
     # ------ Private methods -------
     def _get_last_used_vault_path(self, recent_vaults: list[RecentVault]) -> str | None:

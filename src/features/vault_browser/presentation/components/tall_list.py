@@ -25,7 +25,9 @@ class _Edge(Widget):
         if not self.half:
             return ""
         if self._has_bar and not self.has_class("-focus"):
-            return Content.assemble((CORNERS[self.half], "$accent"), self.half * (self.size.width - 1))
+            return Content.assemble(
+                (CORNERS[self.half], "$accent"), self.half * (self.size.width - 1)
+            )
         return self.half * self.size.width
 
 

@@ -6,7 +6,6 @@ from features.unlock_vault import UnlockVaultScreen
 
 
 class MyApp(BaseApp):
-
     # Generic bindings
     BINDINGS = (
         Binding(

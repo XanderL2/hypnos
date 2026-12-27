@@ -15,6 +15,10 @@ class FilePicker(FolderPicker):
 
     def _files(self, folder: Path) -> list[Path]:
         return sorted(
-            (child for child in folder.iterdir() if child.is_file() and child.suffix == self._suffix),
+            (
+                child
+                for child in folder.iterdir()
+                if child.is_file() and child.suffix == self._suffix
+            ),
             key=lambda child: child.name.lower(),
         )

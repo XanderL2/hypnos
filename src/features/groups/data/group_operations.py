@@ -21,8 +21,7 @@ class GroupOperations:
     def create_new_group(cls, create_group_data: CreateGroup, kp: PyKeePass) -> Group:
 
         parent_group = cls._find_kp_group(
-            group_id=create_group_data.parent_group.id,
-            kp=kp
+            group_id=create_group_data.parent_group.id, kp=kp
         )
 
         name = create_group_data.name
@@ -36,16 +35,12 @@ class GroupOperations:
         """Deletes the group forever, without using the recycle bin."""
         kp.delete_group(cls._find_kp_group(group.id, kp))
 
-
-
-
-
     # ---- Private Methods -----
     @staticmethod
     def _find_kp_group(group_id: UUID, kp: PyKeePass) -> KpGroup:
         kp_group = kp.find_groups(uuid=group_id, first=True)
 
-        if  isinstance(kp_group, KpGroup):
+        if isinstance(kp_group, KpGroup):
             return kp_group
 
         raise ValueError("The group doesn't exist in the vault")

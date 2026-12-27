@@ -17,7 +17,9 @@ class GroupTree(TallList):
     BINDINGS = (
         Binding("l", "open_group", "Open", show=False),
         Binding("h", "close_group", "Close", show=False),
-        Binding("r", "app.feature('rename_group', 'Rename group')", "Rename", show=False),
+        Binding(
+            "r", "app.feature('rename_group', 'Rename group')", "Rename", show=False
+        ),
     )
 
     DEFAULT_CSS = """
@@ -104,7 +106,7 @@ class GroupTree(TallList):
     def _rows_inside(self, row: GroupRow) -> list[GroupRow]:
         """The rows below a group that belong to it: the ones with more depth."""
         rows = []
-        for other in list(self.query(SidebarRow))[self.children.index(row) + 1:]:
+        for other in list(self.query(SidebarRow))[self.children.index(row) + 1 :]:
             if not isinstance(other, GroupRow) or other.depth <= row.depth:
                 break
             rows.append(other)
@@ -118,7 +120,9 @@ class GroupTree(TallList):
             *self._group_rows(self._root_group.sub_groups, open_ids),
         ]
 
-    def _group_rows(self, groups: list[Group], open_ids: set[UUID], depth: int = 0) -> list[GroupRow]:
+    def _group_rows(
+        self, groups: list[Group], open_ids: set[UUID], depth: int = 0
+    ) -> list[GroupRow]:
         """One row per group, and below it the groups inside if it is open."""
         rows = []
         for group in groups:
@@ -142,7 +146,9 @@ class GroupTree(TallList):
             ids |= self._ids(group.sub_groups)
         return ids
 
-    def _parents_of_new_groups(self, groups: list[Group], old_ids: set[UUID]) -> set[UUID]:
+    def _parents_of_new_groups(
+        self, groups: list[Group], old_ids: set[UUID]
+    ) -> set[UUID]:
         """Ids of the groups that have a new group inside, at any level."""
         parents = set()
         for group in groups:

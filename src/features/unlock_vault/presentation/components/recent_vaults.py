@@ -7,7 +7,7 @@ from shared.utils import short_path
 
 
 class RecentVaults(Vertical):
-    """"Recent" box with the vaults opened before. Picking one sends a `ListView.Selected` with its path as the row name."""
+    """ "Recent" box with the vaults opened before. Picking one sends a `ListView.Selected` with its path as the row name."""
 
     DEFAULT_CSS = """
     RecentVaults {
@@ -43,7 +43,9 @@ class RecentVaults(Vertical):
         rows = []
         for recent_vault in self._recent_vaults:
             path = recent_vault.path
-            rows.append(ListRow(path.name, self._detail(recent_vault), name=short_path(path)))
+            rows.append(
+                ListRow(path.name, self._detail(recent_vault), name=short_path(path))
+            )
         return rows
 
     def _detail(self, recent_vault: RecentVault) -> str:
