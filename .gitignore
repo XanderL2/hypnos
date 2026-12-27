@@ -6,6 +6,7 @@ venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.hypothesis/
 .mypy_cache/
 .ruff_cache/
 
@@ -18,3 +19,10 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# Vaults: never upload passwords
+*.kdbx
+
+# Executables
+build/
+dist/
