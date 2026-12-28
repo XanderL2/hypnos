@@ -1,3 +1,4 @@
+import errno
 import json
 from collections import deque
 from datetime import datetime
@@ -5,6 +6,8 @@ from pathlib import Path
 
 from platformdirs import user_data_path
 from textual import log
+
+from shared.utils import save_file
 
 from ..domain.app_data_entities import (
     MAX_RECENT_VAULTS,
@@ -22,23 +25,22 @@ class AppDataOperations:
 
     @classmethod
     def read_data_from_json(cls) -> AppData:
-        """The saved app data. If the file is missing or broken, returns the default one."""
+        """The saved app data. What is missing or broken gets its default value."""
 
         try:
             with open(APP_DATA_FILE, "r", encoding="utf-8") as file:
                 raw_data = json.load(file)
-
-            preferences = Preferences(theme=ThemeName(raw_data["preferences"]["theme"]))
-
-            return AppData(
-                preferences=preferences,
-                recent_vaults=cls._recent_vaults_from_dicts(raw_data["recent_vaults"]),
-            )
-
-        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        except (OSError, ValueError, RecursionError):
             log.error("Failed to read app_data.json")
-            default_app_data = AppData()
-            return default_app_data
+            return AppData()
+
+        if not isinstance(raw_data, dict):
+            return AppData()
+
+        return AppData(
+            preferences=cls._preferences_from_dict(raw_data.get("preferences")),
+            recent_vaults=cls._recent_vaults_from_dicts(raw_data.get("recent_vaults")),
+        )
 
     @classmethod
     def save(cls, app_data: AppData) -> None:
@@ -49,26 +51,35 @@ class AppDataOperations:
         }
 
         APP_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
-
-        with open(APP_DATA_FILE, "w", encoding="utf-8") as file:
-            json.dump(raw_data, file, indent=2)
+        save_file(APP_DATA_FILE, json.dumps(raw_data, indent=2).encode())
 
     @classmethod
     def vault_exists(cls, vault_path: Path) -> bool:
         try:
             return vault_path.is_file()
-        except PermissionError:  # it can not be checked, so keep it in the list
-            return True
+        except OSError as error:
+            # No permission or no network: it can not be checked, so keep it in the list
+            return error.errno != errno.ENAMETOOLONG
 
     @classmethod
-    def _recent_vaults_from_dicts(
-        cls, raw_recent_vaults: list[dict]
-    ) -> deque[RecentVault]:
+    def _preferences_from_dict(cls, raw_preferences: object) -> Preferences:
+        try:
+            return Preferences(theme=ThemeName(raw_preferences["theme"]))  # pyright: ignore[reportIndexIssue]
+        except (KeyError, TypeError, ValueError):
+            return Preferences()
 
+    @classmethod
+    def _recent_vaults_from_dicts(cls, raw_recent_vaults: object) -> deque[RecentVault]:
         recent_vaults = deque(maxlen=MAX_RECENT_VAULTS)
 
+        if not isinstance(raw_recent_vaults, list):
+            return recent_vaults
+
         for raw_recent_vault in raw_recent_vaults[:MAX_RECENT_VAULTS]:
-            recent_vault = cls._recent_vault_from_dict(raw_recent_vault)
+            try:
+                recent_vault = cls._recent_vault_from_dict(raw_recent_vault)
+            except (KeyError, TypeError, ValueError):  # skip only the broken one
+                continue
 
             if cls.vault_exists(recent_vault.path):
                 recent_vaults.append(recent_vault)
@@ -94,10 +105,12 @@ class AppDataOperations:
 
     @classmethod
     def _recent_vault_from_dict(cls, raw_recent_vault: dict) -> RecentVault:
+        entries = raw_recent_vault["entries"]
+
         return RecentVault(
             path=Path(raw_recent_vault["path"]),
             last_opened=cls._date_from_text(raw_recent_vault["last_opened"]),
-            entries=raw_recent_vault["entries"],
+            entries=entries if isinstance(entries, int) else 0,
         )
 
     @staticmethod

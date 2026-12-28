@@ -88,7 +88,7 @@ def test_old_data_is_kept_when_the_disk_is_full(app_data_file):
     old_text = app_data_file.read_text()
 
     disk_full = OSError(errno.ENOSPC, "No space left on device")
-    with patch("json.dump", side_effect=disk_full), pytest.raises(OSError):
+    with patch("os.fsync", side_effect=disk_full), pytest.raises(OSError):
         AppDataOperations.save(AppData())
 
     assert app_data_file.read_text() == old_text
