@@ -62,7 +62,11 @@ class UnlockForm(Vertical):
     def compose(self) -> ComposeResult:
         with Panel(title="Open vault", subtitle="KDBX 4", id="unlock-panel"):
             with Field("Vault"), Horizontal(classes="row"):
-                yield TextInput(self._initial_vault_path, id="vault")
+                yield TextInput(
+                    self._initial_vault_path,
+                    placeholder="Example: ~/Documents/my-vault.kdbx",
+                    id="vault",
+                )
                 yield ActionButton("Choose…", id="choose")
             yield Field("Master password", PasswordInput(id="password"))
 
