@@ -35,7 +35,7 @@ class AppDataOperations:
                 recent_vaults=cls._recent_vaults_from_dicts(raw_data["recent_vaults"]),
             )
 
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
             log.error("Failed to read app_data.json")
             default_app_data = AppData()
             return default_app_data
