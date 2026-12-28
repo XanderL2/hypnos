@@ -1,13 +1,8 @@
 from dataclasses import replace
 from pathlib import Path
 
-from construct import ConstructError
 from pykeepass import create_database
-from pykeepass.exceptions import (
-    CredentialsError,
-    HeaderChecksumError,
-    PayloadChecksumError,
-)
+from pykeepass.exceptions import CredentialsError
 from pykeepass.pykeepass import PyKeePass
 
 from features.groups import CreateGroup, GroupOperations
@@ -61,12 +56,7 @@ class VaultOperations:
             raise WrongPasswordError from error
         except PermissionError as error:
             raise VaultPermissionError from error
-        except (
-            HeaderChecksumError,
-            PayloadChecksumError,
-            ConstructError,
-            OSError,
-        ) as error:
+        except Exception as error:
             raise DamagedVaultError from error
 
         root_group = GroupOperations.get_root_group(kp)
