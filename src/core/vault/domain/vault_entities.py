@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
@@ -29,7 +29,7 @@ class CreateVault:
 
     path: Path
     name: str
-    password: str
+    password: str = field(repr=False)
     encryption: Encryption
     create_default_groups: bool
 
@@ -39,4 +39,4 @@ class UnlockVault:
     """Data required to unlock an existing vault."""
 
     path: str
-    password: str
+    password: str = field(repr=False)

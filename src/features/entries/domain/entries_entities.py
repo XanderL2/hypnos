@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID
 
 
@@ -6,7 +6,7 @@ from uuid import UUID
 class Entry:
     id: UUID
     username: str
-    password: str
+    password: str = field(repr=False)  # never show it in the error reports
     url: str
     notes: str
     title: str = ""
