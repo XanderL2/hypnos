@@ -49,7 +49,7 @@ def add_group(session, name="New"):
     """The same steps as the "New group" window."""
     parent = session.opened_vault.root
     GroupOperations.create_new_group(CreateGroup(name, parent), session.kp)
-    session.kp.save()
+    VaultOperations.save(session)
 
 
 # ── Create ──────────────────────────────────────────
@@ -178,7 +178,7 @@ def test_failed_save_keeps_the_old_vault_and_can_be_repeated(vault_path):
     finally:
         vault_path.parent.chmod(0o700)
 
-    session.kp.save()
+    VaultOperations.save(session)
     assert open_vault(vault_path).opened_vault.root.has_sub_group("New")
 
 
@@ -203,6 +203,31 @@ def test_save_keeps_the_changes_of_other_programs(vault_path):
     saved = PyKeePass(str(vault_path), PASSWORD)
     titles = [entry.title for entry in entries_of(saved)]
     assert "Added by KeePass" in titles
+
+
+def test_a_vault_can_be_saved_many_times(vault_path):
+    session = open_vault(vault_path)
+    for name in ("One", "Two", "Three"):
+        add_group(session, name)
+
+    root = open_vault(vault_path).opened_vault.root
+    assert [group.name for group in root.sub_groups] == ["Mail", "One", "Two", "Three"]
+    assert list(vault_path.parent.iterdir()) == [vault_path]  # no temporary files
+
+
+def test_a_failed_save_leaves_no_temporary_files(vault_path, monkeypatch):
+    before = vault_path.read_bytes()
+    session = open_vault(vault_path)
+
+    def disk_is_full(_):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr("os.fsync", disk_is_full)
+    with pytest.raises(OSError):
+        add_group(session)
+
+    assert vault_path.read_bytes() == before
+    assert list(vault_path.parent.iterdir()) == [vault_path]
 
 
 def test_save_keeps_a_private_file_private(vault_path):
@@ -284,7 +309,7 @@ def test_every_encryption_is_kept_after_saving(tmp_path, cipher):
     path = tmp_path / "vault.kdbx"
     make_vault(path, cipher)
     session = open_vault(path)
-    session.kp.save()
+    VaultOperations.save(session)
 
     vault = open_vault(path, PASSWORD).opened_vault
     assert vault.encryption.value == cipher

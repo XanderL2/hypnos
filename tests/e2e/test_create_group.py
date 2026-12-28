@@ -10,6 +10,7 @@ from helpers import (
     open_browser,
     open_new_group_window,
     press_together,
+    read_file,
     root_of,
     row_titles,
     session_of,
@@ -68,6 +69,18 @@ async def test_nothing_changes_if_the_group_can_not_be_saved(empty_vault):
         await pilot.pause()
         assert row_titles(app) == ["All", "New"]
         assert names(root_of(empty_vault).sub_groups) == ["New"]
+
+
+async def test_changes_of_another_program_are_not_lost(empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        other = read_file(empty_vault)
+        other.add_group(other.root_group, "From KeePass")
+        other.save()
+
+        await create_group(app, pilot, "New")
+
+        assert "Another program changed this vault" in messages(app)[0]
+        assert names(root_of(empty_vault).sub_groups) == ["From KeePass"]
 
 
 async def test_pasting_a_control_character_in_the_name_does_not_close_the_app(

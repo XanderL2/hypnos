@@ -123,6 +123,11 @@ class CreateVaultScreen(Screen):
                 "A vault with that name already exists in this folder.",
                 severity="error",
             )
+        except PermissionError:
+            self.notify(
+                "The vault could not be saved: you don't have permission in this folder.",
+                severity="error",
+            )
         except OSError as exc:
             self.notify(
                 f"The vault could not be saved: {exc}", severity="error", markup=False

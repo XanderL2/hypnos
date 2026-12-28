@@ -1,4 +1,6 @@
+import hashlib
 from dataclasses import replace
+from io import BytesIO
 from pathlib import Path
 
 from pykeepass import create_database
@@ -6,6 +8,7 @@ from pykeepass.exceptions import CredentialsError
 from pykeepass.pykeepass import PyKeePass
 
 from features.groups import CreateGroup, GroupOperations
+from shared.utils import save_file
 
 from ..domain.vault_entities import (
     DEFAULT_GROUPS,
@@ -16,9 +19,11 @@ from ..domain.vault_entities import (
 )
 from ..domain.vault_errors import (
     DamagedVaultError,
+    VaultChangedError,
     VaultPermissionError,
     WrongPasswordError,
 )
+from .vault_file import VaultFile
 from .vault_session import VaultSession
 
 
@@ -33,12 +38,8 @@ class VaultOperations:
         if vault.path.exists():
             raise FileExistsError("Vault already exists")
 
-        vault.path.parent.mkdir(parents=True, exist_ok=True)
-
-        kp = create_database(
-            filename=str(vault.path.absolute()),
-            password=vault.password,
-        )
+        # In memory: nothing is written until the vault is complete
+        kp = create_database(filename=BytesIO(), password=vault.password)
         kp.database_name = vault.name
         headers = kp.kdbx.header.value.dynamic_header  # pyright: ignore[reportOptionalMemberAccess]
         headers.cipher_id.data = vault.encryption.value
@@ -46,12 +47,15 @@ class VaultOperations:
         if vault.create_default_groups:
             cls.create_default_groups(kp)
 
-        kp.save()
+        data = VaultFile.build(kp)
+        vault.path.parent.mkdir(parents=True, exist_ok=True)
+        save_file(vault.path, data)
 
     @classmethod
     def unlock_vault(cls, vault: UnlockVault) -> VaultSession:
         try:
-            kp = PyKeePass(filename=vault.path, password=vault.password)
+            data = Path(vault.path).read_bytes()
+            kp = VaultFile.read(data, vault.password)
         except CredentialsError as error:
             raise WrongPasswordError from error
         except PermissionError as error:
@@ -63,12 +67,28 @@ class VaultOperations:
 
         opened_vault = Vault(
             name=kp.database_name,
-            path=Path(vault.path),
+            path=Path(vault.path).absolute(),
             encryption=Encryption(kp.encryption_algorithm),
             root=root_group,
         )
 
-        return VaultSession(opened_vault, kp)
+        return VaultSession(opened_vault, kp, file_hash=cls._hash(data))
+
+    @classmethod
+    def save(cls, session: VaultSession) -> None:
+        """Write the changes of `kp` in the file. Always use this, never `kp.save()`."""
+        path = session.opened_vault.path
+
+        if path.exists() and cls._hash(path.read_bytes()) != session.file_hash:
+            raise VaultChangedError
+
+        data = VaultFile.build(session.kp)
+        save_file(path, data)
+        session.file_hash = cls._hash(data)
+
+    @staticmethod
+    def _hash(data: bytes) -> str:
+        return hashlib.sha256(data).hexdigest()
 
     @classmethod
     def refresh_session(cls, session: VaultSession) -> VaultSession:

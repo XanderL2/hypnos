@@ -14,3 +14,6 @@ class VaultSession:
 
     # The open file, to change and save the data. Only the operations use it.
     kp: PyKeePass
+
+    # Hash of the file when it was read or saved, to know if another program changed it.
+    file_hash: str

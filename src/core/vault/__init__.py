@@ -9,6 +9,7 @@ from .domain.vault_entities import (
 )
 from .domain.vault_errors import (
     DamagedVaultError,
+    VaultChangedError,
     VaultPermissionError,
     WrongPasswordError,
 )
@@ -20,6 +21,7 @@ __all__ = [
     "Encryption",
     "UnlockVault",
     "Vault",
+    "VaultChangedError",
     "VaultOperations",
     "VaultPermissionError",
     "VaultSession",

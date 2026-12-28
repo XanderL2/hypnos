@@ -9,6 +9,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Select, Static
 
 from core.base_app.base_app import BaseApp
+from core.vault import VaultChangedError, VaultOperations
 from shared.components import ActionButton, AppFooter, Dropdown, Field, Panel, TextInput
 from shared.errors import FormError
 from shared.utils import has_control_characters
@@ -136,7 +137,7 @@ class CreateGroupScreen(ModalScreen):
             create_group_data = self._get_form_data()
 
             new_group = GroupOperations.create_new_group(create_group_data, kp)
-            kp.save()
+            VaultOperations.save(session)
             self.app.refresh_vault_session()
 
             self.notify("Group created!")
@@ -144,6 +145,15 @@ class CreateGroupScreen(ModalScreen):
 
         except FormError as error:
             self.notify(str(error), severity="error")
+
+        except VaultChangedError:
+            if new_group:
+                GroupOperations.delete_group(new_group, kp)
+
+            self.notify(
+                "Another program changed this vault. Lock it and open it again.",
+                severity="error",
+            )
 
         except OSError:
             if new_group:

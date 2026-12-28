@@ -1,0 +1,81 @@
+import base64
+import hashlib
+from io import BytesIO
+
+from pykeepass.kdbx_parsing import KDBX
+from pykeepass.pykeepass import PyKeePass
+
+from ..domain.vault_errors import DamagedVaultError
+
+MAX_ARGON2_ROUNDS = 1000
+MAX_ARGON2_MEMORY = 4 * 1024**3  # 4 GB
+MAX_AES_ROUNDS = 1_000_000_000
+
+
+class VaultFile:
+    """The bytes of a .kdbx file: the checks that pykeepass doesn't do."""
+
+    @classmethod
+    def read(cls, data: bytes, password: str) -> PyKeePass:
+        cls._check_key_settings(data)
+        kp = PyKeePass(BytesIO(data), password=password)
+        cls._check_header_hash(data, kp)
+        return kp
+
+    @classmethod
+    def build(cls, kp: PyKeePass) -> bytes:
+        file = BytesIO()
+        kp.save(file)
+
+        header_hash = cls._header_hash_element(kp)
+        if header_hash is None:
+            return file.getvalue()
+
+        # `save` changed the header, so write its new hash and build the file again
+        header_hash.text = cls._hash_of_header(file.getvalue())
+        return KDBX.build(
+            kp.kdbx,
+            password=kp.password,
+            keyfile=kp.keyfile,
+            transformed_key=None,
+            decrypt=True,
+        )
+
+    @staticmethod
+    def _check_key_settings(data: bytes) -> None:
+        """A damaged file can ask for so many rounds that the app would never finish."""
+        header = KDBX.header.parse(data).value
+        settings = header.dynamic_header
+
+        if header.major_version < 4:
+            argon2_rounds, memory = 0, 0
+            aes_rounds = settings.transform_rounds.data
+        else:
+            values = settings.kdf_parameters.data.dict
+            argon2_rounds = values["I"].value if "I" in values else 0
+            memory = values["M"].value if "M" in values else 0
+            aes_rounds = values["R"].value if "R" in values else 0
+
+        if (
+            argon2_rounds > MAX_ARGON2_ROUNDS
+            or memory > MAX_ARGON2_MEMORY
+            or aes_rounds > MAX_AES_ROUNDS
+        ):
+            raise DamagedVaultError
+
+    @classmethod
+    def _check_header_hash(cls, data: bytes, kp: PyKeePass) -> None:
+        """KDBX 3.1 only: if the header is damaged, the passwords would be wrong."""
+        header_hash = cls._header_hash_element(kp)
+        if header_hash is not None and header_hash.text != cls._hash_of_header(data):
+            raise DamagedVaultError
+
+    @staticmethod
+    def _header_hash_element(kp: PyKeePass):
+        """Where KDBX 3.1 keeps the hash of the header. KDBX 4 doesn't use it."""
+        return kp.tree.find("Meta/HeaderHash") if kp.version < (4, 0) else None
+
+    @staticmethod
+    def _hash_of_header(data: bytes) -> str:
+        header = KDBX.header.parse(data).data
+        return base64.b64encode(hashlib.sha256(header).digest()).decode()
