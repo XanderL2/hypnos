@@ -38,8 +38,14 @@ class AppData:
     def add_recent_vault(self, new_recent_vault: RecentVault) -> None:
         """Puts the vault first in the list, without repeating it."""
 
-        self._remove_recent_vault(new_recent_vault.path)
-        self.recent_vaults.appendleft(new_recent_vault)
+        resolved_vault = RecentVault(
+            path=new_recent_vault.path.resolve(),
+            last_opened=new_recent_vault.last_opened,
+            entries=new_recent_vault.entries,
+        )
+
+        self._remove_recent_vault(resolved_vault.path)
+        self.recent_vaults.appendleft(resolved_vault)
 
     def _remove_recent_vault(self, path: Path) -> None:
 

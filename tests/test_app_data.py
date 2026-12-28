@@ -47,7 +47,7 @@ def test_recent_list_has_the_last_4_vaults_without_repeating(opened):
     for path in opened:
         data.add_recent_vault(RecentVault(path))
 
-    newest_first = list(dict.fromkeys(reversed(opened)))
+    newest_first = list(dict.fromkeys(path.resolve() for path in reversed(opened)))
     assert [vault.path for vault in data.recent_vaults] == newest_first[:4]
 
 

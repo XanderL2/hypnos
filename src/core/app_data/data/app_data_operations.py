@@ -87,7 +87,7 @@ class AppDataOperations:
     @classmethod
     def _recent_vault_to_dict(cls, recent_vault: RecentVault) -> dict:
         return {
-            "path": str(recent_vault.path),
+            "path": str(recent_vault.path.resolve()),
             "last_opened": cls._date_to_text(recent_vault.last_opened),
             "entries": recent_vault.entries,
         }
