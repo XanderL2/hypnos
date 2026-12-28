@@ -1,5 +1,6 @@
 from textual.app import ComposeResult
 from textual.containers import Vertical
+from textual.widgets import Static
 
 from core.app_data import RecentVault
 from shared.components import ItemList, ListRow, Panel
@@ -29,6 +30,14 @@ class RecentVaults(Vertical):
         text-wrap: nowrap;
         text-overflow: ellipsis;
     }
+
+    RecentVaults #no-recent {
+        width: 100%;
+        height: 100%;
+        content-align: center middle;
+        text-align: center;
+        color: $fg-muted;
+    }
     """
 
     def __init__(self, recent_vaults: list[RecentVault], **kwargs) -> None:
@@ -37,7 +46,13 @@ class RecentVaults(Vertical):
 
     def compose(self) -> ComposeResult:
         with Panel(title="Recent", id="recent-panel"):
-            yield ItemList(*self._rows(), id="recent")
+            if self._recent_vaults:
+                yield ItemList(*self._rows(), id="recent")
+            else:
+                yield Static(
+                    "No recent vaults.\nThe vaults you open will be here.",
+                    id="no-recent",
+                )
 
     def _rows(self) -> list[ListRow]:
         rows = []

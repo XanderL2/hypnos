@@ -16,6 +16,20 @@ def saved_paths():
     return [vault.path for vault in data.recent_vaults]
 
 
+async def test_a_message_is_shown_only_while_there_are_no_recent_vaults(
+    app, vault_path
+):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await wait(pilot)
+        assert "No recent vaults" in str(app.screen.query_one("#no-recent").render())
+
+        await unlock(pilot, vault_path)
+        await pilot.press("ctrl+l")
+        await wait(pilot)
+        assert not app.screen.query("#no-recent")
+        assert len(app.screen.query("#recent ListRow")) == 1
+
+
 async def test_opened_vault_is_offered_the_next_time(vault_path):
     async with MyApp().run_test() as pilot:
         await unlock(pilot, vault_path)
