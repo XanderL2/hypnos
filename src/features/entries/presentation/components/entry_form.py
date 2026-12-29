@@ -122,6 +122,7 @@ class EntryForm(VerticalScroll, can_focus=False):
         self._group = group or root_group
         self._entry = entry
         self._first_texts: dict[str, str] = {}
+        self._first_notes = ""
         self._group_names: dict[UUID, str] = {root_group.id: MAIN_LEVEL}
         self._add_group_names(root_group)
 
@@ -199,6 +200,7 @@ class EntryForm(VerticalScroll, can_focus=False):
 
     def on_mount(self) -> None:
         if self._entry is not None:
+            self._first_notes = self.query_one("#notes", TextBox).text
             self._first_texts = self._texts()
         self._update_hints()
 
@@ -234,7 +236,11 @@ class EntryForm(VerticalScroll, can_focus=False):
 
     @property
     def notes(self) -> str:
-        return self.query_one("#notes", TextBox).text
+        """The box can write the end of the lines in another way: that is not a change."""
+        text = self.query_one("#notes", TextBox).text
+        if self._entry is not None and text == self._first_notes:
+            return self._entry.notes
+        return text
 
     @property
     def expires_on(self) -> date | None:

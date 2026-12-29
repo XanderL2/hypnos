@@ -104,8 +104,7 @@ class EntriesOperations:
     def _changed_texts(entry_data: EditEntry) -> list[str]:
         """Only their names: an error report would show the texts, like the password.
 
-        The form takes out the spaces around some of them, and can write the end of
-        the lines of the notes in another way. That alone is not a change.
+        The form takes out the spaces around some of them. That alone is not a change.
         """
         old = entry_data.entry
         changes = {
@@ -113,7 +112,7 @@ class EntriesOperations:
             "username": entry_data.username != old.username.strip(),
             "password": entry_data.password != old.password,
             "url": entry_data.url != old.url.strip(),
-            "notes": entry_data.notes.splitlines() != old.notes.splitlines(),
+            "notes": entry_data.notes != old.notes,
         }
         return [name for name, has_changed in changes.items() if has_changed]
 

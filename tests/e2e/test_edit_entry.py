@@ -334,3 +334,32 @@ async def test_a_new_search_starts_in_the_first_result(kp, entry, empty_vault):
         await pilot.pause()
 
         assert app.screen.query_one("#entries").index == 0
+
+
+@pytest.mark.parametrize(
+    ("before", "after"), [("a", "a\n"), ("a\n", "a"), ("a\n\n", "a\n"), ("", "\n")]
+)
+async def test_an_empty_line_in_the_notes_is_a_change(
+    kp, entry, empty_vault, before, after
+):
+    entry.notes = before
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, notes=after)
+        assert messages(app) == ["Entry saved!"]
+
+    assert entries_of(read_file(empty_vault))[0].notes == after
+
+
+@pytest.mark.parametrize("notes", ["a\r\nb\nc\rd", "a\u2028b\x85c", "\r\n", "a\n\n"])
+async def test_the_notes_of_another_program_are_not_changed(
+    kp, entry, empty_vault, notes
+):
+    entry.notes = notes
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot)
+        assert messages(app) == []
+        await edit(app, pilot, title="New")
+
+    assert entries_of(read_file(empty_vault))[0].notes == notes
