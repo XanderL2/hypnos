@@ -121,6 +121,7 @@ class EntryForm(VerticalScroll, can_focus=False):
         self._root_group = root_group
         self._group = group or root_group
         self._entry = entry
+        self._first_texts: dict[str, str] = {}
         self._group_names: dict[UUID, str] = {root_group.id: MAIN_LEVEL}
         self._add_group_names(root_group)
 
@@ -156,9 +157,10 @@ class EntryForm(VerticalScroll, can_focus=False):
                     yield PasswordBox(
                         entry.password if entry else "",
                         id="password",
+                        password=True,
                         select_on_focus=False,
                     )
-                    yield ActionButton("hide", id="show-password", small=True)
+                    yield ActionButton("show", id="show-password", small=True)
                     yield ActionButton("↻ generate", id="generate", small=True)
                 yield StrengthMeter(id="strength")
 
@@ -196,6 +198,8 @@ class EntryForm(VerticalScroll, can_focus=False):
                 )
 
     def on_mount(self) -> None:
+        if self._entry is not None:
+            self._first_texts = self._texts()
         self._update_hints()
 
     # ── What is written ──────────────────────────────────────────
@@ -249,33 +253,48 @@ class EntryForm(VerticalScroll, can_focus=False):
         return self.query_one("#expires", TextInput).value.strip()
 
     def check_data(self) -> None:
-        """Raise a `FormError` with the first problem in what is written."""
-        if not visible_text(self.entry_title):
+        """Raise a `FormError` with the first problem in what is written.
+
+        What the entry already had is fine: another program could write it.
+        """
+        had_title = self._entry is None or visible_text(self._entry.title) != ""
+        if had_title and not visible_text(self.entry_title):
             raise FormError("Write a title for the entry.")
 
-        texts = {
+        for name, text in self._texts().items():
+            if text == self._first_texts.get(name):
+                continue
+            if has_control_characters(text):
+                raise FormError(f"There are characters that can't be used: {name}.")
+            if len(text) > MAX_TEXT_LENGTH:
+                raise FormError(f"This text is too long: {name}.")
+
+        try:
+            self._check_date()
+        except FormError:
+            self.query_one("#advanced", Section).collapsed = False  # to see the date
+            raise
+
+    def _texts(self) -> dict[str, str]:
+        return {
             "title": self.entry_title,
             "username": self.username,
             "password": self.password,
             "URL": self.url,
             "notes": self.notes,
         }
-        for name, text in texts.items():
-            if has_control_characters(text):
-                raise FormError(f"There are characters that can't be used: {name}.")
-            if len(text) > MAX_TEXT_LENGTH:
-                raise FormError(f"This text is too long: {name}.")
 
+    def _check_date(self) -> None:
         if self.has_wrong_date:
-            self.open_advanced()
             raise FormError("Write the expiry date like 2027-01-31.")
-        if self.expires_on is not None and self.expires_on.year == date.max.year:
-            self.open_advanced()
-            raise FormError("Leave the expiry date empty if it never expires.")
 
-    def open_advanced(self) -> None:
-        """So you can see the date when there is a problem with it."""
-        self.query_one("#advanced", Section).collapsed = False
+        old_date = self._entry.expires_on if self._entry else None
+        if self.expires_on is None or self.expires_on == old_date:
+            return
+        if self.expires_on.year == date.max.year:
+            raise FormError("Leave the expiry date empty if it never expires.")
+        if self.expires_on <= date.today():
+            raise FormError("The expiry date has to be after today.")
 
     # ── Buttons and shortcuts ──────────────────────────────────────────
 

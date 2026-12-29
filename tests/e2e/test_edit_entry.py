@@ -1,0 +1,336 @@
+"""The "Edit entry" window in the real app."""
+
+import time
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from helpers import (
+    entries_of,
+    entry_titles,
+    messages,
+    open_browser,
+    read_file,
+    root_of,
+    session_of,
+    text_of,
+)
+from textual import events
+from textual.widgets import Button, Input, Select, TextArea
+
+from features.entries import EditEntry, EntriesOperations
+from features.entries.presentation.edit_entry_screen import EditEntryScreen
+from features.vault_browser import VaultBrowserScreen
+
+
+@pytest.fixture
+def entry(kp):
+    """In `empty_vault`, with things that the form doesn't show. Save `kp` after changing it."""
+    group = kp.add_group(kp.root_group, "Mail")
+    entry = kp.add_entry(
+        group, " Webmail", "ana", " old ", url="https://a.test", notes="one\r\ntwo\n"
+    )
+    entry.set_custom_property("PIN", "1234", protect=True)
+    entry.tags = ["home"]
+    kp.save()
+    return entry
+
+
+async def edit(app, pilot, notes=None, group_id=None, **texts) -> None:
+    """Open the window of the selected entry, write in the boxes with these ids and save."""
+    app.screen.action_edit()
+    await pilot.pause()
+    window = app.screen
+    assert isinstance(window, EditEntryScreen)
+    for name, text in texts.items():
+        window.query_one(f"#{name}", Input).value = text
+    if notes is not None:
+        window.query_one("#notes", TextArea).text = notes
+    if group_id is not None:
+        window.query_one("#group", Select).value = group_id
+    await pilot.pause()
+    await pilot.press("ctrl+s")
+    await pilot.pause()
+
+
+async def test_the_changes_are_saved_and_the_rest_is_kept(entry, empty_vault):
+    expires = date.today() + timedelta(days=30)
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(
+            app,
+            pilot,
+            title='The "best" bank',
+            username="",
+            password="new",
+            url="https://b.test",
+            notes="three",
+            expires=expires.isoformat(),
+        )
+        assert messages(app) == ["Entry saved!"]
+        assert isinstance(app.screen, VaultBrowserScreen)
+        assert entry_titles(app) == ['The "best" bank']
+
+    [saved] = entries_of(read_file(empty_vault))
+    assert (saved.title, saved.username or "", saved.password) == (
+        'The "best" bank',
+        "",
+        "new",
+    )
+    assert (saved.url, saved.notes) == ("https://b.test", "three")
+    assert saved.get_custom_property("PIN") == "1234"
+    assert saved.tags == ["home"]
+    assert root_of(empty_vault).sub_groups[0].entries[0].expires_on == expires
+
+    [old] = saved.history
+    assert (old.password, old.notes) == (" old ", "one\r\ntwo\n")
+
+
+async def test_nothing_is_saved_if_nothing_changes(entry, empty_vault):
+    before = empty_vault.read_bytes()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot)
+        assert isinstance(app.screen, VaultBrowserScreen)
+        assert messages(app) == []
+
+    assert empty_vault.read_bytes() == before
+
+
+async def test_only_the_changed_text_is_written(entry, empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, password="new")
+
+    [saved] = entries_of(read_file(empty_vault))
+    assert (saved.title, saved.notes) == (" Webmail", "one\r\ntwo\n")
+
+
+async def test_moving_an_entry_does_not_add_history(kp, entry, empty_vault):
+    work = kp.add_group(kp.root_group, "Work").uuid
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, group_id=work)
+
+    [saved] = entries_of(read_file(empty_vault))
+    assert saved.group.name == "Work"
+    assert saved.history == []
+
+
+async def test_only_as_many_old_versions_as_the_vault_says(kp, entry, empty_vault):
+    kp.tree.find("Meta/HistoryMaxItems").text = "2"
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        for password in ("1", "2", "3"):
+            await edit(app, pilot, password=password)
+
+    [saved] = entries_of(read_file(empty_vault))
+    assert [old.password for old in saved.history] == ["1", "2"]
+
+
+async def test_an_expired_entry_can_be_edited(kp, entry, empty_vault):
+    entry.expires, entry.expiry_time = True, datetime(2020, 5, 5, 15, 30, tzinfo=UTC)
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, password="new")
+        assert messages(app) == ["Entry saved!"]
+        [saved] = entries_of(read_file(empty_vault))
+        assert saved.expiry_time == datetime(2020, 5, 5, 15, 30, tzinfo=UTC)
+
+        await edit(app, pilot, expires="")
+        assert root_of(empty_vault).sub_groups[0].entries[0].expires_on is None
+
+
+async def test_an_entry_without_dates_or_title_can_be_edited(kp, entry, empty_vault):
+    entry._element.remove(entry._element.find("Times"))
+    entry.title = ""
+    kp.save()
+    expires = date.today() + timedelta(days=30)
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, expires=expires.isoformat())
+        assert messages(app) == ["Entry saved!"]
+
+    [saved] = root_of(empty_vault).sub_groups[0].entries
+    assert saved.expires_on == expires
+    assert saved.modified_at is not None
+
+
+@pytest.mark.parametrize(
+    ("texts", "message"),
+    [
+        ({"title": ""}, "Write a title for the entry."),
+        ({"expires": "2020-01-01"}, "The expiry date has to be after today."),
+    ],
+)
+async def test_wrong_data_is_refused(entry, empty_vault, texts, message):
+    before = empty_vault.read_bytes()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, **texts)
+        assert messages(app) == [message]
+        assert isinstance(app.screen, EditEntryScreen)
+    assert empty_vault.read_bytes() == before
+
+
+async def test_an_entry_with_a_repeated_id_is_not_changed(kp, entry, empty_vault):
+    other = kp.add_entry(kp.root_group, "Other", "", "")
+    other._element.find("UUID").text = entry._element.findtext("UUID")
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, password="new")
+        assert messages(app) == ["Two entries of this vault have the same id."]
+
+
+async def test_nothing_changes_if_it_can_not_be_saved(entry, empty_vault):
+    folder = empty_vault.parent
+    async with open_browser(empty_vault) as (app, pilot):
+        before = session_of(app).kp.xml()
+        folder.chmod(0o500)
+        try:
+            await edit(app, pilot, password="new")
+        finally:
+            folder.chmod(0o700)
+        assert "could not be saved" in messages(app)[0]
+        assert session_of(app).kp.xml() == before
+
+        await pilot.press("ctrl+s")  # try again, now it can be saved
+        await pilot.pause()
+
+    [saved] = entries_of(read_file(empty_vault))
+    assert saved.password == "new"
+    assert len(saved.history) == 1
+
+
+async def test_changes_of_another_program_are_not_lost(entry, empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        other = read_file(empty_vault)
+        entries_of(other)[0].password = "from KeePass"
+        other.save()
+
+        await edit(app, pilot, password="new")
+        assert "Another program changed this vault" in messages(app)[0]
+
+    assert entries_of(read_file(empty_vault))[0].password == "from KeePass"
+
+
+async def test_the_edited_entry_is_still_selected(kp, entry, empty_vault):
+    kp.add_entry(entry.group, "Second", "", "")
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        app.screen.query_one("#entries").index = 1
+        await pilot.pause()
+        await edit(app, pilot, title="Changed")
+
+        assert entry_titles(app) == [" Webmail", "Changed"]
+        assert app.screen.query_one("#entries").index == 1
+        assert text_of(app, "EntryDetails #title") == "Changed"
+
+
+async def test_the_password_is_hidden_until_you_ask_to_see_it(entry, empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        app.screen.action_edit()
+        await pilot.pause()
+        box = app.screen.query_one("#password", Input)
+        button = app.screen.query_one("#show-password", Button)
+        assert (box.password, str(button.label)) == (True, "show")
+
+        await pilot.press("ctrl+r")
+        assert (box.password, str(button.label)) == (False, "hide")
+
+
+async def test_a_refused_change_is_not_saved_later(kp, entry, empty_vault):
+    first, second = (kp.add_group(kp.root_group, name) for name in "AB")
+    second._element.find("UUID").text = first._element.findtext("UUID")
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        before = session_of(app).kp.xml()
+        await edit(app, pilot, password="new", group_id=first.uuid)
+
+        assert messages(app) == ["Two groups of this vault have the same id."]
+        assert session_of(app).kp.xml() == before
+
+
+@pytest.mark.parametrize("zone", ["America/Bogota", "Asia/Tokyo"])
+async def test_the_expiry_date_is_right_in_old_vaults(kdbx3_path, monkeypatch, zone):
+    monkeypatch.setenv("TZ", zone)
+    time.tzset()
+    try:
+        async with open_browser(kdbx3_path) as (app, pilot):
+            await edit(app, pilot, expires="2050-05-05")
+        [saved] = root_of(kdbx3_path).all_entries()
+        assert saved.expires_on == date(2050, 5, 5)
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
+@pytest.mark.parametrize("limit", ["9" * 5000, "", "many", "-1"])
+async def test_without_a_valid_limit_all_the_history_is_kept(
+    kp, entry, empty_vault, limit
+):
+    kp.tree.find("Meta/HistoryMaxItems").text = limit
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, password="new")
+        assert messages(app) == ["Entry saved!"]
+
+    [saved] = entries_of(read_file(empty_vault))
+    assert len(saved.history) == 1
+
+
+def test_the_changes_do_not_show_the_password_in_error_reports(entry, empty_vault):
+    [old] = root_of(empty_vault).all_entries()
+    data = EditEntry(old, "a", "b", "made-up-secret", "c", "made-up-note", old.id, None)
+    changes = EntriesOperations._changed_texts(data)
+    assert "made-up" not in repr((data, changes))
+
+
+async def test_files_of_deleted_old_versions_are_deleted(kp, entry, empty_vault):
+    kp.tree.find("Meta/HistoryMaxItems").text = "1"
+    old_file = entry.add_attachment(kp.add_binary(b"old file"), "old.txt")
+    entry.save_history()
+    entry.delete_attachment(old_file)
+    entry.add_attachment(kp.add_binary(b"used file"), "used.txt")
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, password="new")
+
+    saved_kp = read_file(empty_vault)
+    assert saved_kp.binaries == [b"used file"]
+    [saved] = entries_of(saved_kp)
+    assert [file.data for file in saved.attachments] == [b"used file"]
+
+
+async def test_a_text_of_another_program_does_not_stop_other_changes(
+    kp, entry, empty_vault
+):
+    entry.password = "a\x85b"
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await edit(app, pilot, title="New")
+        assert messages(app) == ["Entry saved!"]
+
+    [saved] = entries_of(read_file(empty_vault))
+    assert (saved.title, saved.password) == ("New", "a\x85b")
+
+
+async def test_what_is_typed_after_saving_is_not_saved(entry, empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        app.screen.action_edit()
+        await pilot.pause()
+        for key in ("X", "ctrl+s", "j", "j"):
+            event = events.Key(key, key if len(key) == 1 else None)
+            event.set_sender(app)
+            app.post_message(event)
+        await pilot.pause(0.5)
+
+    assert entries_of(read_file(empty_vault))[0].title == "WebmailX"
+
+
+async def test_a_new_search_starts_in_the_first_result(kp, entry, empty_vault):
+    for title in ("bank 1", "bank 2", "bar"):
+        kp.add_entry(kp.root_group, title, "", "")
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await pilot.press("slash", *"bank")
+        await pilot.pause()
+        app.screen.query_one("#entries").index = 1
+        await pilot.press("backspace", "backspace")  # "ba" also finds "bar"
+        await pilot.pause()
+
+        assert app.screen.query_one("#entries").index == 0

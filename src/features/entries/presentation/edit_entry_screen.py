@@ -7,10 +7,14 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input
 
 from core.base_app.base_app import BaseApp
+from core.vault import VaultChangedError, VaultOperations
 from features.groups import Group
 from shared.components import AppFooter, TextInput
+from shared.errors import FormError
 
+from ..data.entries_operations import EntriesOperations
 from ..domain.entries_entities import EditEntry, Entry
+from ..domain.entries_errors import EntryError
 from .components.entry_form import EntryForm
 
 
@@ -69,8 +73,41 @@ class EditEntryScreen(ModalScreen):
         self.app.run_after_typing(self._edit_entry)
 
     def _edit_entry(self) -> None:
-        # TODO: validate, change the entry with `self._get_form_data()` and save
-        self.notify("Edit entry: not available yet.", severity="warning")
+        session = self.app.vault_session
+
+        if session is None or not self.is_active:
+            return
+
+        kp = session.kp
+        old_copy = None
+
+        try:
+            self.query_one(EntryForm).check_data()
+
+            old_copy = VaultOperations.copy_vault(kp)
+            if EntriesOperations.edit_entry(self._get_form_data(), kp):
+                VaultOperations.save(session)
+                self.app.refresh_vault_session()
+                self.notify("Entry saved!")
+
+            self.dismiss()
+
+        except (FormError, EntryError) as error:
+            self.notify(str(error), severity="error")
+
+        except VaultChangedError:
+            VaultOperations.restore_vault(old_copy, kp)
+            self.notify(
+                "Another program changed this vault. Lock it and open it again.",
+                severity="error",
+            )
+
+        except OSError:
+            VaultOperations.restore_vault(old_copy, kp)
+            self.notify(
+                "The entry could not be saved. Check the vault's folder and try again.",
+                severity="error",
+            )
 
     # ── Private methods ──────────────────────────────────────────
 

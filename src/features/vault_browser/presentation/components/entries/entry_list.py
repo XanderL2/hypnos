@@ -117,7 +117,10 @@ class EntryList(Vertical):
         """Put the focus on the list, ready to move with j/k."""
         self.app.start_editing(self.query_one("#entries", TallList))
 
-    async def show(self, title: str, entries: list[Entry]) -> None:
+    async def show(
+        self, title: str, entries: list[Entry], keep_selected: bool = False
+    ) -> None:
+        """With `keep_selected` it stays in the same entry, or near it if it is gone."""
         self.query_one(Panel).set_title(title)
         self.set_class(not entries, "-empty")
 
@@ -125,7 +128,16 @@ class EntryList(Vertical):
         if [row.entry for row in item_list.query(EntryRow)] == entries:
             return  # keep the selected entry, and don't draw the same again
 
+        old_entry, old_index = self.selected_entry, item_list.index
         await item_list.clear()
         await item_list.extend(EntryRow(entry) for entry in entries)
         if entries:
-            item_list.index = 0
+            index = 0
+            if keep_selected and old_entry is not None:
+                ids = [entry.id for entry in entries]
+                index = (
+                    ids.index(old_entry.id)
+                    if old_entry.id in ids
+                    else min(old_index or 0, len(ids) - 1)
+                )
+            item_list.index = index

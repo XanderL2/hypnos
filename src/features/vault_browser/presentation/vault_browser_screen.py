@@ -102,10 +102,11 @@ class VaultBrowserScreen(Screen):
             if self.query_one(GroupSidebar).recycle_bin_is_open:
                 return  # the recycle bin was opened just after choosing this row
             group = event.item.group.id if isinstance(event.item, GroupRow) else None
-            if group == self._shown_group and self.search_input().value:
-                await self._show_results()  # the vault changed: keep the search
+            vault_changed = group == self._shown_group
+            if vault_changed and self.search_input().value:
+                await self._show_results(keep_selected=True)
             else:
-                await self._show_group(event.item)
+                await self._show_group(event.item, keep_selected=vault_changed)
             self._shown_group = group
         elif event.list_view.id == "entries":
             entry = event.item.entry if isinstance(event.item, EntryRow) else None
@@ -118,14 +119,16 @@ class VaultBrowserScreen(Screen):
                 await self._show_group(event.item)
             self.query_one(EntryList).enter()
 
-    async def _show_group(self, row: SidebarRow) -> None:
+    async def _show_group(self, row: SidebarRow, keep_selected: bool = False) -> None:
         with self.prevent(Input.Changed):
             self.search_input().value = ""
-        await self._show_entries(row.title, row.entries)
+        await self._show_entries(row.title, row.entries, keep_selected)
 
-    async def _show_entries(self, title: str, entries: list[Entry]) -> None:
+    async def _show_entries(
+        self, title: str, entries: list[Entry], keep_selected: bool = False
+    ) -> None:
         self._show_part(recycle_bin=False)
-        await self.query_one(EntryList).show(title, entries)
+        await self.query_one(EntryList).show(title, entries, keep_selected)
 
     def _show_recycle_bin(self) -> None:
         recycle_bin = self.query_one(GroupSidebar).recycle_bin
@@ -158,9 +161,9 @@ class VaultBrowserScreen(Screen):
         else:
             self._show_recycle_bin()
 
-    async def _show_results(self) -> None:
+    async def _show_results(self, keep_selected: bool = False) -> None:
         text = self.search_input().value.strip().lower()
-        await self._show_entries("Results", self._find_entries(text))
+        await self._show_entries("Results", self._find_entries(text), keep_selected)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id != "search":

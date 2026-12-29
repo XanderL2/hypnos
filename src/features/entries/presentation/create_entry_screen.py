@@ -1,4 +1,3 @@
-from datetime import date
 from typing import ClassVar
 
 from textual import getters
@@ -15,7 +14,7 @@ from shared.errors import FormError
 
 from ..data.entries_operations import EntriesOperations
 from ..domain.entries_entities import CreateEntry
-from ..domain.entries_errors import EntryGroupError
+from ..domain.entries_errors import EntryError
 from .components.entry_form import EntryForm
 
 
@@ -80,7 +79,7 @@ class CreateEntryScreen(ModalScreen):
         old_copy = None
 
         try:
-            self._validate_form()
+            self.query_one(EntryForm).check_data()
 
             old_copy = VaultOperations.copy_vault(kp)
             EntriesOperations.create_entry(self._get_form_data(), kp)
@@ -90,7 +89,7 @@ class CreateEntryScreen(ModalScreen):
             self.notify("Entry created!")
             self.dismiss()
 
-        except (FormError, EntryGroupError) as error:
+        except (FormError, EntryError) as error:
             self.notify(str(error), severity="error")
 
         except VaultChangedError:
@@ -108,15 +107,6 @@ class CreateEntryScreen(ModalScreen):
             )
 
     # ── Private methods ──────────────────────────────────────────
-
-    def _validate_form(self) -> None:
-        """Raise a `FormError` with the first problem in the form."""
-        form = self.query_one(EntryForm)
-        form.check_data()
-
-        if form.expires_on is not None and form.expires_on <= date.today():
-            form.open_advanced()
-            raise FormError("The expiry date has to be after today.")
 
     def _get_form_data(self) -> CreateEntry:
         form = self.query_one(EntryForm)

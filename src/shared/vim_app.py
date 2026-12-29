@@ -111,7 +111,7 @@ class VimApp(App):
         if self.focused is None:
             callback()
         else:
-            self.focused.call_later(self.screen.call_later, callback)
+            self.focused.call_later(callback)
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "leave_item":

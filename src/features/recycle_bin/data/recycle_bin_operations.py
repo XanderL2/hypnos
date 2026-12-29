@@ -3,13 +3,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from lxml.builder import E
-from lxml.etree import SubElement
 from pykeepass.entry import Entry as KpEntry
 from pykeepass.group import Group as KpGroup
 from pykeepass.pykeepass import PyKeePass
 
 from features.entries import EntriesOperations
 from features.groups import Group, GroupOperations
+from shared.kp_tools import attachments_in, delete_unused_attachments, move_item
 
 from ..domain.recycle_bin_entities import DeletedItem, RestoreItem
 from ..domain.recycle_bin_errors import RecycleBinError
@@ -57,7 +57,7 @@ class RecycleBinOperations:
 
         now = datetime.now(UTC)
         recycle_bin = cls._find_recycle_bin(kp) or cls._create_recycle_bin(kp, now)
-        cls._move(kp_group, recycle_bin, now)
+        move_item(kp_group, recycle_bin, now)
 
     @classmethod
     def restore(cls, restore_data: RestoreItem, kp: PyKeePass) -> None:
@@ -70,7 +70,7 @@ class RecycleBinOperations:
         ):
             raise RecycleBinError("Choose a group that is not in the recycle bin.")
 
-        cls._move(kp_item, parent_group, datetime.now(UTC))
+        move_item(kp_item, parent_group, datetime.now(UTC))
 
     @classmethod
     def delete_forever(cls, item: DeletedItem, kp: PyKeePass) -> None:
@@ -160,23 +160,6 @@ class RecycleBinOperations:
             raise RecycleBinError(f"Two {kind} of this vault have the same id.")
 
     @staticmethod
-    def _move(kp_item: KpGroup | KpEntry, parent: KpGroup, now: datetime) -> None:
-        element: Any = kp_item._element
-        previous = element.find("PreviousParentGroup")  # only in KDBX 4.1
-        if previous is not None:
-            previous.text = element.getparent().findtext("UUID")
-
-        parent.append(kp_item)
-
-        # KeePass needs this date to know where it goes when it merges two vaults
-        times = element.find("Times")
-        if times is None:
-            times = SubElement(element, "Times")
-        if times.find("LocationChanged") is None:
-            SubElement(times, "LocationChanged")
-        kp_item._set_times_property("LocationChanged", now)
-
-    @staticmethod
     def _date_of(kp_item: KpGroup | KpEntry) -> datetime | None:
         """When it was moved to the recycle bin."""
         try:
@@ -190,38 +173,14 @@ class RecycleBinOperations:
         attachments: set[int] = set()
         deleted_ids: set[str] = set()
         for kp_item in kp_items:
-            attachments |= cls._attachments_in(kp_item._element)
+            attachments |= attachments_in(kp_item._element)
             deleted_ids |= cls._ids_in(kp_item._element)
             kp_item.delete()
 
         # A repeated id can still be in the vault, and then it is not deleted
         cls._remember_deletions(deleted_ids - cls._ids_in(kp.tree.getroot()), kp)
 
-        # From last to first: deleting one changes the number of the next ones
-        unused = attachments - cls._attachments_in(kp.tree.getroot())
-        for number in sorted(unused, reverse=True):
-            cls._delete_attachment(number, kp)
-
-    @staticmethod
-    def _attachments_in(element: Any) -> set[int]:
-        """Numbers of the attached files, also the ones of old versions of the entries."""
-        references = element.xpath(".//Binary/Value/@Ref")
-        return {int(number) for number in references if number.strip().isdecimal()}
-
-    @staticmethod
-    def _delete_attachment(number: int, kp: PyKeePass) -> None:
-        if kp.version >= (4, 0):
-            if number < len(kp.binaries):
-                kp.delete_binary(number)
-            return
-
-        # In old vaults each file has its number written, and `delete_binary` doesn't change it
-        for file in kp.tree.xpath(f"Meta/Binaries/Binary[@ID = {number}]"):
-            file.getparent().remove(file)
-        for file in kp.tree.xpath(f"Meta/Binaries/Binary[@ID > {number}]"):
-            file.set("ID", str(int(file.get("ID")) - 1))
-        for value in kp.tree.xpath(f"//Entry/Binary/Value[@Ref > {number}]"):
-            value.set("Ref", str(int(value.get("Ref")) - 1))
+        delete_unused_attachments(attachments, kp)
 
     @staticmethod
     def _ids_in(element: Any) -> set[str]:
