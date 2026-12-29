@@ -123,6 +123,9 @@ class EntryList(Vertical):
         self.set_class(not entries, "-empty")
 
         item_list = self.query_one("#entries", TallList)
+        if [row.entry for row in item_list.query(EntryRow)] == entries:
+            return  # keep the selected entry, and don't draw the same again
+
         await item_list.clear()
         await item_list.extend(EntryRow(entry) for entry in entries)
         if entries:

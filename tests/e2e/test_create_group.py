@@ -14,6 +14,7 @@ from helpers import (
     root_of,
     row_titles,
     session_of,
+    text_of,
     write_group,
 )
 from textual import events
@@ -23,7 +24,7 @@ from features.groups.presentation.create_group_screen import CreateGroupScreen
 from features.vault_browser import VaultBrowserScreen
 
 
-@pytest.mark.parametrize("name", ["日本 🔑", "a/b", "x" * 3000, "[2024]", "a\tb"])
+@pytest.mark.parametrize("name", ["日本 🔑", "a/b", "x" * 255, "[2024]", "a\tb"])
 async def test_a_new_group_is_in_the_list_and_in_the_file(empty_vault, name):
     async with open_browser(empty_vault) as (app, pilot):
         await create_group(app, pilot, name)
@@ -119,3 +120,14 @@ async def test_the_dropdown_shows_the_name_as_it_is(kp, empty_vault, name):
         overlay = window.query_one("#parent SelectOverlay", SelectOverlay)
         shown = [str(overlay._get_visual(option)) for option in overlay.options]
         assert shown == ["None", "First", name]
+
+
+@pytest.mark.parametrize("name", ["a" * 256, "\u200b", "\u202eliaM"])
+async def test_names_that_can_not_be_used_are_refused(empty_vault, name):
+    async with open_browser(empty_vault) as (app, pilot):
+        await write_group(app, pilot, name)
+        assert text_of(app, "#name-hint") == "✗ this name can't be used"
+        await pilot.press("enter")
+        await pilot.pause()
+        assert messages(app)[0].startswith("The name")
+    assert root_of(empty_vault).sub_groups == []

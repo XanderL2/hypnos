@@ -1,3 +1,4 @@
+import re
 from typing import ClassVar
 
 from textual import getters
@@ -9,10 +10,18 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Static
 
 from core.base_app.base_app import BaseApp
+from core.vault import VaultChangedError, VaultOperations
 from shared.components import ActionButton, AppFooter, Field, Panel, TextInput
-from shared.utils import has_control_characters
+from shared.errors import FormError
 
-from ..domain.groups_entities import Group, RenameGroup
+from ..data.group_operations import GroupOperations
+from ..domain.groups_entities import (
+    MAX_NAME_LENGTH,
+    Group,
+    RenameGroup,
+    is_valid_group_name,
+)
+from ..domain.groups_errors import GroupNotFoundError
 
 
 class RenameGroupScreen(ModalScreen):
@@ -79,7 +88,7 @@ class RenameGroupScreen(ModalScreen):
         super().__init__()
         self._group = group
         self._parent_group = parent_group
-        self._old_name = " ".join(group.name.split())  # in one line, to show it
+        self._old_name = re.sub(r"\s", " ", group.name)  # in one line, to show it
 
     def compose(self) -> ComposeResult:
         with Panel(
@@ -119,9 +128,69 @@ class RenameGroupScreen(ModalScreen):
 
     def _rename_group(self) -> None:
         """Runs with the Save button and with enter."""
-        # TODO: your logic here, with the data of `self._get_form_data()`
+
+        session = self.app.vault_session
+
+        if session is None or not self.is_active:
+            return
+
+        kp = session.kp
+        old_copy = None
+        form_data = self._get_form_data()
+
+        if not self._name_has_changed():
+            self.dismiss()
+            return
+
+        try:
+            self._validate_form()
+
+            old_copy = GroupOperations.copy_group(self._group, kp)
+            GroupOperations.rename_group(form_data, kp)
+            VaultOperations.save(session)
+            self.app.refresh_vault_session()
+
+            self.notify("Group renamed!")
+            self.dismiss()
+
+        except FormError as error:
+            self.notify(str(error), severity="error")
+
+        except GroupNotFoundError:
+            self.notify("This group doesn't exist anymore.", severity="error")
+
+        except VaultChangedError:
+            GroupOperations.restore_group(self._group, old_copy, kp)
+            self.notify(
+                "Another program changed this vault. Lock it and open it again.",
+                severity="error",
+            )
+
+        except OSError:
+            GroupOperations.restore_group(self._group, old_copy, kp)
+            self.notify(
+                "The group could not be renamed. Check the vault's folder and try again.",
+                severity="error",
+            )
 
     # ── Private methods ──────────────────────────────────────────
+    def _validate_form(self) -> None:
+        """Raise a `FormError` with the first problem in the form."""
+
+        new_name = self._get_form_data().new_name
+
+        if not new_name:
+            raise FormError("Write a name for the group.")
+        if len(new_name) > MAX_NAME_LENGTH:
+            raise FormError(f"The name can have {MAX_NAME_LENGTH} letters at most.")
+        if not is_valid_group_name(new_name):
+            raise FormError("The name has characters that can't be used.")
+        if self._parent_group.has_sub_group(new_name, ignore=self._group):
+            raise FormError("There is already a group with that name.")
+
+    def _name_has_changed(self) -> bool:
+        written = self.query_one("#name", TextInput).value
+        return written != self._old_name and written.strip() != self._group.name
 
     def _get_form_data(self) -> RenameGroup:
         return RenameGroup(
@@ -132,7 +201,7 @@ class RenameGroupScreen(ModalScreen):
     def _update_hint(self) -> None:
         new_name = self._get_form_data().new_name
         error = ""
-        if has_control_characters(new_name):
+        if not is_valid_group_name(new_name):
             error = "can't be used"
         elif self._parent_group.has_sub_group(new_name, ignore=self._group):
             error = "already used"
@@ -140,7 +209,7 @@ class RenameGroupScreen(ModalScreen):
         hint = self.query_one("#name-hint", Static)
         hint.set_class(bool(error), "-error")
         hint.set_class(not error, "-success")
-        if not new_name or new_name == self._old_name:
+        if not new_name or not self._name_has_changed():
             hint.update("")
         else:
             hint.update(f" · ✗ {error}" if error else " · ✓ available")

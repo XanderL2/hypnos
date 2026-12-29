@@ -18,10 +18,12 @@ from core.vault import (
     CreateVault,
     DamagedVaultError,
     Encryption,
+    VaultChangedError,
     VaultOperations,
     VaultPermissionError,
     WrongPasswordError,
 )
+from core.vault.data.vault_file import VaultFile
 from features.groups import CreateGroup, GroupOperations
 
 NOT_IN_XML = "\ufffe\uffff"
@@ -203,6 +205,24 @@ def test_save_keeps_the_changes_of_other_programs(vault_path):
     saved = PyKeePass(str(vault_path), PASSWORD)
     titles = [entry.title for entry in entries_of(saved)]
     assert "Added by KeePass" in titles
+
+
+def test_changes_made_while_the_key_is_calculated_are_not_lost(vault_path, monkeypatch):
+    session = open_vault(vault_path)
+    real_build = VaultFile.build
+
+    def slow_build(kp):
+        other = PyKeePass(str(vault_path), PASSWORD)
+        other.add_group(other.root_group, "From KeePass")
+        other.save()
+        return real_build(kp)
+
+    monkeypatch.setattr(VaultFile, "build", slow_build)
+    with pytest.raises(VaultChangedError):
+        add_group(session)
+
+    root = open_vault(vault_path).opened_vault.root
+    assert [group.name for group in root.sub_groups] == ["Mail", "From KeePass"]
 
 
 def test_a_vault_can_be_saved_many_times(vault_path):

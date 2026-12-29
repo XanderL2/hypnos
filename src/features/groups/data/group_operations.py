@@ -1,3 +1,5 @@
+from copy import deepcopy
+from typing import Any
 from uuid import UUID
 
 from pykeepass.group import Group as KpGroup
@@ -5,7 +7,8 @@ from pykeepass.pykeepass import PyKeePass
 
 from features.entries import EntriesOperations
 
-from ..domain.groups_entities import CreateGroup, Group
+from ..domain.groups_entities import CreateGroup, Group, RenameGroup
+from ..domain.groups_errors import GroupNotFoundError
 
 
 class GroupOperations:
@@ -35,6 +38,29 @@ class GroupOperations:
         """Deletes the group forever, without using the recycle bin."""
         kp.delete_group(cls._find_kp_group(group.id, kp))
 
+    @classmethod
+    def rename_group(cls, rename_group_data: RenameGroup, kp: PyKeePass) -> Group:
+
+        new_name = rename_group_data.new_name
+        group_id = rename_group_data.group.id
+
+        kp_group = cls._find_kp_group(group_id, kp)
+        kp_group.name = new_name
+        kp_group.touch(modify=True)
+
+        return cls._group_from_kp_group(kp_group)
+
+    @classmethod
+    def copy_group(cls, group: Group, kp: PyKeePass) -> Any:
+        """A copy of the group as it is in `kp`, to use it later in `restore_group`."""
+        return deepcopy(cls._find_kp_group(group.id, kp)._element)
+
+    @classmethod
+    def restore_group(cls, group: Group, old_copy: Any, kp: PyKeePass) -> None:
+        """Leave the group exactly as it was in the copy, also its dates."""
+        element = cls._find_kp_group(group.id, kp)._element
+        element.getparent().replace(element, old_copy)
+
     # ---- Private Methods -----
     @staticmethod
     def _find_kp_group(group_id: UUID, kp: PyKeePass) -> KpGroup:
@@ -43,7 +69,7 @@ class GroupOperations:
         if isinstance(kp_group, KpGroup):
             return kp_group
 
-        raise ValueError("The group doesn't exist in the vault")
+        raise GroupNotFoundError("The group doesn't exist in the vault")
 
     @classmethod
     def _group_from_kp_group(cls, kp_group: KpGroup) -> Group:

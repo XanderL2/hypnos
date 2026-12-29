@@ -3,6 +3,9 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from features.entries import Entry
+from shared.utils import DIRECTION_MARKS, has_control_characters, visible_text
+
+MAX_NAME_LENGTH = 255
 
 
 @dataclass
@@ -33,9 +36,19 @@ class Group:
         )
 
 
+def is_valid_group_name(name: str) -> bool:
+    """If a group can have this name. It has to be seen, and the vault has to be able to save it."""
+    return (
+        0 < len(name) <= MAX_NAME_LENGTH
+        and visible_text(name) != ""
+        and not has_control_characters(name)
+        and not any(character in DIRECTION_MARKS for character in name)
+    )
+
+
 def _same_form(name: str) -> str:
-    """Lower case, without spaces around, and with one way to write each letter: `é` can also be `e` + accent."""
-    return unicodedata.normalize("NFC", name.strip().lower())
+    """Lower case, without spaces around or invisible characters, and with one way to write each letter: `é` can also be `e` + accent."""
+    return unicodedata.normalize("NFC", visible_text(name).lower())
 
 
 @dataclass

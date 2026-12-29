@@ -8,6 +8,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from features.groups import CreateGroup, Group, GroupOperations
+from features.groups.domain.groups_entities import is_valid_group_name
 
 FEW = settings(
     max_examples=40,
@@ -96,3 +97,10 @@ def test_the_text_of_an_entry_does_not_show_its_password(kp, empty_vault):
     kp.save()
 
     assert "made-up-secret" not in repr(root_of(empty_vault).entries)
+
+
+@pytest.mark.parametrize(
+    "name", ["Mail", "日本", "👨\u200d👩\u200d👧", "a\tb", "x" * 255]
+)
+def test_normal_names_are_valid(name):
+    assert is_valid_group_name(name)

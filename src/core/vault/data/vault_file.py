@@ -5,7 +5,7 @@ from io import BytesIO
 from pykeepass.kdbx_parsing import KDBX
 from pykeepass.pykeepass import PyKeePass
 
-from ..domain.vault_errors import DamagedVaultError
+from ..domain.vault_errors import DamagedVaultError, VaultSaveError
 
 MAX_ARGON2_ROUNDS = 1000
 MAX_ARGON2_MEMORY = 4 * 1024**3  # 4 GB
@@ -24,6 +24,17 @@ class VaultFile:
 
     @classmethod
     def build(cls, kp: PyKeePass) -> bytes:
+        """The bytes to save. Any problem is a `VaultSaveError`.
+
+        An error that nobody expects would close the app, and its report shows passwords.
+        """
+        try:
+            return cls._build(kp)
+        except Exception as error:
+            raise VaultSaveError("the vault could not be prepared") from error
+
+    @classmethod
+    def _build(cls, kp: PyKeePass) -> bytes:
         file = BytesIO()
         kp.save(file)
 

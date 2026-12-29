@@ -12,10 +12,14 @@ from core.base_app.base_app import BaseApp
 from core.vault import VaultChangedError, VaultOperations
 from shared.components import ActionButton, AppFooter, Dropdown, Field, Panel, TextInput
 from shared.errors import FormError
-from shared.utils import has_control_characters
 
 from ..data.group_operations import GroupOperations
-from ..domain.groups_entities import CreateGroup, Group
+from ..domain.groups_entities import (
+    MAX_NAME_LENGTH,
+    CreateGroup,
+    Group,
+    is_valid_group_name,
+)
 
 
 class CreateGroupScreen(ModalScreen):
@@ -174,7 +178,9 @@ class CreateGroupScreen(ModalScreen):
 
         if not data.name:
             raise FormError("Write a name for the group.")
-        if has_control_characters(data.name):
+        if len(data.name) > MAX_NAME_LENGTH:
+            raise FormError(f"The name can have {MAX_NAME_LENGTH} letters at most.")
+        if not is_valid_group_name(data.name):
             raise FormError("The name has characters that can't be used.")
         if data.parent_group.has_sub_group(data.name):
             raise FormError("There is already a group with that name.")
@@ -199,7 +205,7 @@ class CreateGroupScreen(ModalScreen):
     def _update_hints(self) -> None:
         data = self._get_form_data()
         is_used = data.parent_group.has_sub_group(data.name)
-        is_forbidden = has_control_characters(data.name)
+        is_forbidden = not is_valid_group_name(data.name)
 
         name_hint = self.query_one("#name-hint", Static)
         name_hint.set_class(is_used or is_forbidden, "-error")
@@ -207,7 +213,7 @@ class CreateGroupScreen(ModalScreen):
         if not data.name:
             name_hint.update("")
         elif is_forbidden:
-            name_hint.update("✗ the name has characters that can't be used")
+            name_hint.update("✗ this name can't be used")
         elif is_used:
             name_hint.update("✗ there is already a group with that name")
         else:

@@ -78,11 +78,12 @@ class VaultOperations:
     def save(cls, session: VaultSession) -> None:
         """Write the changes of `kp` in the file. Always use this, never `kp.save()`."""
         path = session.opened_vault.path
+        data = VaultFile.build(session.kp)
 
+        # Compare after `build`, which is slow: another program can save in the meantime
         if path.exists() and cls._hash(path.read_bytes()) != session.file_hash:
             raise VaultChangedError
 
-        data = VaultFile.build(session.kp)
         save_file(path, data)
         session.file_hash = cls._hash(data)
 

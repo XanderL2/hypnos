@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import UUID
 
 from textual import getters
 from textual.app import ComposeResult
@@ -14,7 +15,7 @@ from shared.components import AppFooter, TextInput
 from .components.entries.entry_details import EntryDetails
 from .components.entries.entry_list import EntryList
 from .components.entries.entry_row import EntryRow
-from .components.groups.group_rows import SidebarRow
+from .components.groups.group_rows import GroupRow, SidebarRow
 from .components.groups.group_sidebar import GroupSidebar
 from .components.top_bar import TopBar
 
@@ -49,6 +50,9 @@ class VaultBrowserScreen(Screen):
     """
 
     app = getters.app(BaseApp)
+
+    _shown_group: UUID | None = None
+    """Id of the chosen group. None for "All"."""
 
     def compose(self) -> ComposeResult:
         with Vertical(id="content"):
@@ -87,7 +91,12 @@ class VaultBrowserScreen(Screen):
     async def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         """Another group: show its entries. Another entry: show its details."""
         if isinstance(event.item, SidebarRow):
-            await self._show_group(event.item)
+            group = event.item.group.id if isinstance(event.item, GroupRow) else None
+            if group == self._shown_group and self.search_input().value:
+                await self._show_results()  # the vault changed: keep the search
+            else:
+                await self._show_group(event.item)
+            self._shown_group = group
         elif event.list_view.id == "entries":
             entry = event.item.entry if isinstance(event.item, EntryRow) else None
             self.query_one(EntryDetails).show(entry)
@@ -114,13 +123,15 @@ class VaultBrowserScreen(Screen):
         if event.input.id != "search":
             return
 
-        entry_list = self.query_one(EntryList)
         row = self.query_one(GroupSidebar).selected_row
-        text = event.value.strip().lower()
-        if text:
-            await entry_list.show("Results", self._find_entries(text))
+        if event.value.strip():
+            await self._show_results()
         elif row is not None:
-            await entry_list.show(row.title, row.entries)
+            await self.query_one(EntryList).show(row.title, row.entries)
+
+    async def _show_results(self) -> None:
+        text = self.search_input().value.strip().lower()
+        await self.query_one(EntryList).show("Results", self._find_entries(text))
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id != "search":
