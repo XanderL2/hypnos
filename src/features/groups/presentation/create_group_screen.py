@@ -79,7 +79,9 @@ class CreateGroupScreen(ModalScreen):
             *self._group_options(self._root_group),
         ]
 
-        with Panel(title="New group", subtitle="q cancel", accent=True, id="new-group"):
+        with Panel(
+            title="New group", subtitle="esc cancel", accent=True, id="new-group"
+        ):
             with Field("Name"):
                 yield TextInput(id="name")
                 yield Static(id="name-hint", classes="hint")
@@ -197,12 +199,15 @@ class CreateGroupScreen(ModalScreen):
     def _update_hints(self) -> None:
         data = self._get_form_data()
         is_used = data.parent_group.has_sub_group(data.name)
+        is_forbidden = has_control_characters(data.name)
 
         name_hint = self.query_one("#name-hint", Static)
-        name_hint.set_class(is_used, "-error")
-        name_hint.set_class(not is_used, "-success")
+        name_hint.set_class(is_used or is_forbidden, "-error")
+        name_hint.set_class(not (is_used or is_forbidden), "-success")
         if not data.name:
             name_hint.update("")
+        elif is_forbidden:
+            name_hint.update("✗ the name has characters that can't be used")
         elif is_used:
             name_hint.update("✗ there is already a group with that name")
         else:

@@ -61,7 +61,7 @@ _NORD = {
     "accent-secondary": "#81a1c1",
     "success": "#a3be8c",
     "warning": "#ebcb8b",
-    "error": "#bf616a",
+    "error": "#e5a0a6",
     "strength-weak": "#bf616a",
     "strength-fair": "#ebcb8b",
     "strength-strong": "#a3be8c",

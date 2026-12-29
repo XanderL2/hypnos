@@ -6,6 +6,7 @@ from textual.widgets import Static
 from core.base_app.base_app import BaseApp
 from features.groups import Group
 from features.groups.presentation.create_group_screen import CreateGroupScreen
+from features.groups.presentation.rename_group_screen import RenameGroupScreen
 
 from .group_rows import SidebarRow
 from .group_tree import GroupTree
@@ -82,3 +83,12 @@ class GroupSidebar(Vertical):
 
     def action_new_group(self) -> None:
         self.app.push_screen(CreateGroupScreen(self._root_group, self.selected_group))
+
+    def action_rename_group(self) -> None:
+        group = self.selected_group
+        if group is None:
+            self.notify("Choose a group to rename.", severity="warning")
+            return
+
+        parent_group = self.query_one(GroupTree).parent_of_selected_group
+        self.app.push_screen(RenameGroupScreen(group, parent_group))

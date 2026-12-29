@@ -5,6 +5,8 @@ from helpers import (
     PASSWORD_BOX,
     footer_mode,
     is_on_unlock_screen,
+    messages,
+    press_button,
     prompt_is_open,
     unlock,
     wait,
@@ -113,3 +115,12 @@ async def test_q_is_not_lost_when_another_shortcut_follows(app):
         await pilot.press("q", "n")
         await wait(pilot, 0.8)
         assert is_on_unlock_screen(app)
+
+
+async def test_ctrl_l_does_not_break_the_new_vault_screen(app):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await press_button(pilot, "#new-vault")
+        await pilot.press("ctrl+l")
+        await wait(pilot)
+        assert app.is_running
+        assert messages(app) == ["Lock: not available here yet."]

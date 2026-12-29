@@ -144,6 +144,10 @@ class VaultBrowserScreen(Screen):
         """`O` works on the whole screen, not only on the groups."""
         self.query_one(GroupSidebar).action_new_group()
 
+    def action_rename_group(self) -> None:
+        """`r` works on the whole screen, not only on the groups."""
+        self.query_one(GroupSidebar).action_rename_group()
+
     def action_toggle_visibility(self) -> None:
         self.query_one(EntryDetails).toggle_password_visibility()
 

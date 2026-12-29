@@ -38,6 +38,7 @@ SHORTCUT_GROUPS = [
             ("^g", "Generator"),
             ("a", "Audit"),
             ("O", "New group"),
+            ("r", "Rename group"),
             (":w", "Save"),
             ("^l", "Lock"),
             (":set", "Settings"),

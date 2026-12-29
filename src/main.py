@@ -13,7 +13,7 @@ class MyApp(BaseApp):
         Binding(
             "ctrl+g", "feature('generator', 'Generator')", show=False, priority=True
         ),
-        Binding("ctrl+l", "feature('lock', 'Lock')", show=False, priority=True),
+        Binding("ctrl+l", "lock_vault", show=False, priority=True),
     ]
 
     # Vim Bindings
@@ -27,6 +27,7 @@ class MyApp(BaseApp):
         "dd": "feature('delete', 'Delete')",
         "a": "feature('audit', 'Audit')",
         "O": "feature('new_group', 'New group')",
+        "r": "feature('rename_group', 'Rename group')",
     }
 
     KEY_HINTS = BaseApp.KEY_HINTS | {"?": "Help"}
@@ -39,6 +40,13 @@ class MyApp(BaseApp):
 
     def on_mount(self) -> None:
         self.push_screen(UnlockVaultScreen())
+
+    def action_lock_vault(self) -> None:
+        """Lock the vault, also when there are windows open on top of it."""
+        if self.vault_session is not None:
+            while self.screen.is_modal:
+                self.pop_screen()
+        self.action_feature("lock", "Lock")
 
     def action_open_help(self) -> None:
         if not isinstance(self.screen, HelpScreen):

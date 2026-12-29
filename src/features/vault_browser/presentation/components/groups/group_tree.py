@@ -18,9 +18,6 @@ class GroupTree(TallList):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("l", "open_group", "Open", show=False),
         Binding("h", "close_group", "Close", show=False),
-        Binding(
-            "r", "app.feature('rename_group', 'Rename group')", "Rename", show=False
-        ),
     ]
 
     DEFAULT_CSS = """
@@ -67,6 +64,17 @@ class GroupTree(TallList):
         """The chosen group, or None if the chosen row is "All"."""
         row = self.highlighted_child
         return row.group if isinstance(row, GroupRow) else None
+
+    @property
+    def parent_of_selected_group(self) -> Group:
+        """The group that has the chosen one inside. For a main group, the root one."""
+        row = self.highlighted_child
+        if isinstance(row, GroupRow):
+            rows_above = self.children[: self.children.index(row)]
+            for other in reversed(rows_above):
+                if isinstance(other, GroupRow) and other.depth < row.depth:
+                    return other.group
+        return self._root_group
 
     async def show(self, root_group: Group) -> None:
         """Draw the groups again. Keeps the open ones and the selected one, and shows the new ones."""

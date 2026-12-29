@@ -21,14 +21,21 @@ class Group:
             entries.extend(sub_group.all_entries())
         return entries
 
-    def has_sub_group(self, name: str) -> bool:
-        """If there is a group with that name directly inside this one. Ignores upper case."""
-        return _same_form(name) in [_same_form(group.name) for group in self.sub_groups]
+    def has_sub_group(self, name: str, ignore: "Group | None" = None) -> bool:
+        """If there is a group with that name directly inside this one. Ignores upper case.
+
+        `ignore` is a group that does not count, like the one you are renaming.
+        """
+        return any(
+            _same_form(group.name) == _same_form(name)
+            for group in self.sub_groups
+            if group is not ignore
+        )
 
 
 def _same_form(name: str) -> str:
-    """Lower case, and with one way to write each letter: `é` can also be `e` + accent."""
-    return unicodedata.normalize("NFC", name.lower())
+    """Lower case, without spaces around, and with one way to write each letter: `é` can also be `e` + accent."""
+    return unicodedata.normalize("NFC", name.strip().lower())
 
 
 @dataclass
@@ -37,3 +44,11 @@ class CreateGroup:
 
     name: str
     parent_group: Group
+
+
+@dataclass
+class RenameGroup:
+    """Represents the data required to rename a group"""
+
+    group: Group
+    new_name: str
