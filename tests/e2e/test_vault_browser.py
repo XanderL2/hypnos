@@ -2,6 +2,7 @@
 
 import asyncio
 import random
+from dataclasses import replace
 
 import pytest
 from helpers import (
@@ -263,3 +264,35 @@ def visible_names(tree: GroupTree, groups) -> list[str]:
         if group.id in open_ids:
             shown += visible_names(tree, group.sub_groups)
     return shown
+
+
+async def test_the_rows_of_a_long_list_are_filled_when_they_are_seen(kp, empty_vault):
+    for number in range(100):
+        kp.add_entry(kp.root_group, f"entry {number}", "", "")
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        rows = app.screen.query_one("#entries").children
+        assert len(rows) == 100
+        assert rows[0].query("Label") and not rows[99].query("Label")
+
+        await pilot.press("G")
+        await pilot.pause()
+        assert str(rows[99].query_one(".entry--title").render()) == "entry 99"
+
+
+async def test_only_the_rows_that_change_are_drawn_again(kp, empty_vault):
+    for title in ("a", "b", "c"):
+        kp.add_entry(kp.root_group, title, "", "")
+    kp.save()
+    async with open_browser(empty_vault) as (app, _pilot):
+        entry_list = app.screen.query_one("EntryList")
+        a, b, c = app.screen.query("EntryRow")
+
+        changed = replace(b.entry, title="B")
+        await entry_list.show("All", [a.entry, changed, c.entry])
+        assert entry_titles(app) == ["a", "B", "c"]
+        rows = list(app.screen.query("EntryRow"))
+        assert (rows[0], rows[2]) == (a, c)
+
+        await entry_list.show("All", [c.entry])
+        assert list(app.screen.query("EntryRow")) == [c]

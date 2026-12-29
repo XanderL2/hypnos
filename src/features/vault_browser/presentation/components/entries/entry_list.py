@@ -125,12 +125,23 @@ class EntryList(Vertical):
         self.set_class(not entries, "-empty")
 
         item_list = self.query_one("#entries", TallList)
-        if [row.entry for row in item_list.query(EntryRow)] == entries:
+        shown = [row.entry for row in item_list.query_children(EntryRow)]
+        if shown == entries:
             return  # keep the selected entry, and don't draw the same again
 
         old_entry, old_index = self.selected_entry, item_list.index
-        await item_list.clear()
-        await item_list.extend(EntryRow(entry) for entry in entries)
+        same_start = self._count_equal(shown, entries)
+        same_end = self._count_equal(
+            shown[same_start:][::-1], entries[same_start:][::-1]
+        )
+        await item_list.replace_rows(
+            start=same_start,
+            stop=len(shown) - same_end,
+            rows=[
+                EntryRow(entry)
+                for entry in entries[same_start : len(entries) - same_end]
+            ],
+        )
         if entries:
             index = 0
             if keep_selected and old_entry is not None:
@@ -141,3 +152,11 @@ class EntryList(Vertical):
                     else min(old_index or 0, len(ids) - 1)
                 )
             item_list.index = index
+
+    @staticmethod
+    def _count_equal(old: list[Entry], new: list[Entry]) -> int:
+        """How many entries are the same at the start of both lists."""
+        for count, (old_entry, new_entry) in enumerate(zip(old, new)):
+            if old_entry != new_entry:
+                return count
+        return min(len(old), len(new))
