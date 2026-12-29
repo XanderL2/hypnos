@@ -1,13 +1,25 @@
+import asyncio
 from collections.abc import Callable
+from contextlib import suppress
 from typing import ClassVar
 
 from textual import events
 from textual.app import App
 from textual.await_complete import AwaitComplete
 from textual.binding import Binding, BindingsMap, BindingType
+from textual.errors import NoWidget
 from textual.timer import Timer
 from textual.widget import Widget
-from textual.widgets import Button, Input, ListView, Select, Static, Switch, TextArea
+from textual.widgets import (
+    Button,
+    Input,
+    ListItem,
+    ListView,
+    Select,
+    Static,
+    Switch,
+    TextArea,
+)
 
 from shared.components import AppFooter, Field
 
@@ -69,6 +81,9 @@ class VimApp(App):
     SEQUENCE_TIMEOUT = 0.5
     """Seconds to wait for the next key of a sequence (like the second `g` of `gg`)."""
 
+    SEARCH_TIMEOUT = 2
+    """The most seconds that the keys wait for the results of a search."""
+
     def __init__(self) -> None:
         super().__init__()
         self._editing: Widget | None = None
@@ -78,13 +93,70 @@ class VimApp(App):
         self._prompt_input: Input | None = None
         self._focus_before_prompt: Widget | None = None
         self._last_search = ""
+        self._pressed_row: ListItem | None = None
         self._add_sequence_bindings()
+
+    # ── Order of the keys and the mouse ────────────────────────────────
+
+    # Textual does some things a bit later, but the shortcuts run at once. Without this,
+    # a fast `y` could copy the password of the row that was selected before.
+
+    async def on_event(self, event: events.Event) -> None:
+        is_new = isinstance(event, events.InputEvent) and not event.is_forwarded
+        if is_new and isinstance(event, events.MouseDown):
+            self._pressed_row = self._row_at(event)
+
+        await super().on_event(event)
+
+        if is_new and isinstance(event, events.MouseUp):
+            self._select_clicked_row(event)
+        elif is_new and isinstance(event, events.Key) and event.key == "enter":
+            await self._wait_for_search()
+
+    def _row_at(self, event: events.MouseEvent) -> ListItem | None:
+        try:
+            widget, _ = self.get_widget_at(event.x, event.y)
+        except NoWidget:
+            return None
+        rows = [row for row in widget.ancestors_with_self if isinstance(row, ListItem)]
+        return rows[0] if rows else None
+
+    def _select_clicked_row(self, event: events.MouseUp) -> None:
+        row, self._pressed_row = self._pressed_row, None
+        if row is None or row is not self._row_at(event):
+            return
+        if isinstance(row.parent, ListView):
+            row.parent.index = row.parent.children.index(row)
+
+    async def _wait_for_search(self) -> None:
+        """Until the screen has the results of its own search box, and has left the box."""
+        search = self._prompt_input
+        if self._prompt != "/" or search is None or search is not self.focused:
+            return
+
+        # The box answers the enter with a message to itself, that goes up to the screen
+        # one parent at a time. We go behind it, so the box is twice
+        path = [search, *search.ancestors_with_self[:-1]]
+        finished = asyncio.Event()
+
+        def go_up() -> None:
+            if path:
+                path.pop(0).call_later(go_up)
+            else:
+                finished.set()
+
+        go_up()
+        with suppress(TimeoutError):
+            await asyncio.wait_for(finished.wait(), self.SEARCH_TIMEOUT)
 
     # ── Modes ──────────────────────────────────────────────────────────
 
     def start_editing(self, widget: Widget) -> None:
         """Focus a widget and go inside it, as if you had pressed enter on it."""
-        widget.focus()
+        if widget.screen.is_mounted:
+            widget.screen.set_focus(widget)  # `focus()` would miss the next key
+        else:
+            widget.focus()
         self._editing = widget
         self._update_mode()
 

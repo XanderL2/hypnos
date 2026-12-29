@@ -117,6 +117,35 @@ class EntryList(Vertical):
         """Put the focus on the list, ready to move with j/k."""
         self.app.start_editing(self.query_one("#entries", TallList))
 
+    # ── Shortcuts ──────────────────────────────────────────────────────
+
+    def action_copy_password(self) -> None:
+        self._copy("password")
+
+    def action_copy_username(self) -> None:
+        self._copy("username")
+
+    def _copy(self, field: str) -> None:
+        """The text is never in a variable: if the app fails, the error shows them all."""
+        entry = self._find_updated_entry()
+        if entry is None:
+            self.notify("Choose an entry to copy.", severity="warning")
+        elif not getattr(entry, field):
+            self.notify(f"This entry has no {field}.", severity="warning")
+        else:
+            self.app.copy_to_clipboard(getattr(entry, field))
+            self.notify(f"{field.capitalize()} copied!")
+
+    def _find_updated_entry(self) -> Entry | None:
+        """The selected entry as it is in the vault: just after an edit the row is still the old one."""
+        selected, session = self.selected_entry, self.app.vault_session
+        if selected is None or session is None:
+            return None
+        entries = session.opened_vault.root.all_entries()
+        return next((entry for entry in entries if entry.id == selected.id), None)
+
+    # ── What it shows ──────────────────────────────────────────────────
+
     async def show(
         self, title: str, entries: list[Entry], keep_selected: bool = False
     ) -> None:

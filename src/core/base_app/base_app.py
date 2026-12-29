@@ -24,6 +24,9 @@ class BaseApp(VimApp):
     # Vault Session Handling
     def close_vault_session(self) -> None:
         self.vault_session = None
+        self._clipboard = (
+            ""  # what `^v` pastes in the app, not the clipboard of the system
+        )
 
     def refresh_vault_session(self) -> None:
         """Call it after changing the vault, to show the changes on the screens."""

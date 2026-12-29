@@ -28,6 +28,8 @@ class ItemList(ListView):
         Binding("enter", "select_cursor", "Select", key_display="enter"),
         Binding("j", "cursor_down", "Move row", key_display="j k", priority=True),
         Binding("k", "cursor_up", "Move row", show=False, priority=True),
+        Binding("down", "cursor_down", "Move row", show=False, priority=True),
+        Binding("up", "cursor_up", "Move row", show=False, priority=True),
     ]
 
     SCOPED_CSS = False
