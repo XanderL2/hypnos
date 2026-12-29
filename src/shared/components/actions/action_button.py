@@ -5,7 +5,7 @@ from textual.widgets import Button
 
 
 class ActionButton(Button):
-    """Raised button: `primary` (accent color) or `secondary` (gray)."""
+    """Raised button: `primary` (accent color), `secondary` (gray) or `danger` (red)."""
 
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("enter", "press", "Press", key_display="enter")
@@ -64,13 +64,38 @@ class ActionButton(Button):
                 border-bottom: tall $accent-light;
             }
         }
+
+        &.-danger {
+            color: $bg;
+            text-style: bold;
+            background: $error;
+            border-top: tall $error-lighten-2;
+            border-bottom: tall $error-darken-2;
+
+            &:hover {
+                background: $error-lighten-1;
+                border-top: tall $error-lighten-2;
+            }
+            &:focus {
+                color: $bg;
+                text-style: bold;
+                background: $error-lighten-1;
+                border-top: tall $fg;
+                border-bottom: tall $error;
+            }
+            &.-active {
+                background: $error;
+                border-top: tall $error-darken-2;
+                border-bottom: tall $error-lighten-2;
+            }
+        }
     }
     """
 
     def __init__(
         self,
         label: str = "",
-        variant: Literal["primary", "secondary"] = "secondary",
+        variant: Literal["primary", "secondary", "danger"] = "secondary",
         **kwargs,
     ) -> None:
         super().__init__(
@@ -78,3 +103,4 @@ class ActionButton(Button):
             variant="primary" if variant == "primary" else "default",
             **kwargs,
         )
+        self.set_class(variant == "danger", "-danger")

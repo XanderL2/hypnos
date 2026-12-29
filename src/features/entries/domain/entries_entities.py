@@ -8,5 +8,5 @@ class Entry:
     username: str
     password: str = field(repr=False)  # never show it in the error reports
     url: str
-    notes: str
+    notes: str = field(repr=False)
     title: str = ""

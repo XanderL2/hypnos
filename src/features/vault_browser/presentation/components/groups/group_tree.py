@@ -16,8 +16,8 @@ class GroupTree(TallList):
     """
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("l", "open_group", "Open", show=False),
-        Binding("h", "close_group", "Close", show=False),
+        Binding("l", "open_group", "Open", show=False, priority=True),
+        Binding("h", "close_group", "Close", show=False, priority=True),
     ]
 
     DEFAULT_CSS = """
@@ -78,7 +78,7 @@ class GroupTree(TallList):
 
     async def show(self, root_group: Group) -> None:
         """Draw the groups again. Keeps the open ones and the selected one, and shows the new ones."""
-        selected_group = self.selected_group
+        groups_to_select = [self.selected_group, *self._groups_near_selected()]
         open_ids = {row.group.id for row in self.query(GroupRow) if row.is_open}
         open_ids |= self._parents_of_new_groups(
             root_group.sub_groups, old_ids=self._ids(self._root_group.sub_groups)
@@ -89,7 +89,17 @@ class GroupTree(TallList):
 
         await self.clear()
         await self.extend(rows)
-        self.index = self._position_of(selected_group, rows)
+        positions = [self._position_of(group, rows) for group in groups_to_select]
+        self.index = next((position for position in positions if position), 0)
+
+    def _groups_near_selected(self) -> list[Group]:
+        """Where to go if the selected group is deleted: the next ones, the previous ones or the parent."""
+        group, parent = self.selected_group, self.parent_of_selected_group
+        if group is None:
+            return []
+        position = parent.sub_groups.index(group)
+        previous = reversed(parent.sub_groups[:position])
+        return [*parent.sub_groups[position + 1 :], *previous, parent]
 
     # ── Open and close ─────────────────────────────────────────────────
 

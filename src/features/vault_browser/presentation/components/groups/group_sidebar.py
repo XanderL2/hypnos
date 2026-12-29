@@ -6,6 +6,7 @@ from textual.widgets import Static
 from core.base_app.base_app import BaseApp
 from features.groups import Group
 from features.groups.presentation.create_group_screen import CreateGroupScreen
+from features.groups.presentation.delete_group_screen import DeleteGroupScreen
 from features.groups.presentation.rename_group_screen import RenameGroupScreen
 
 from .group_rows import SidebarRow
@@ -19,7 +20,6 @@ class GroupSidebar(Vertical):
     It takes the groups from the open session and draws them again when the session changes.
     The shortcuts call these methods while the focus is on the groups:
     `action_new_group` (O), `action_rename_group` (r) and `action_delete` (dd).
-    The ones that don't exist yet show a "not available" notice.
     """
 
     DEFAULT_CSS = """
@@ -92,3 +92,11 @@ class GroupSidebar(Vertical):
 
         parent_group = self.query_one(GroupTree).parent_of_selected_group
         self.app.push_screen(RenameGroupScreen(group, parent_group))
+
+    def action_delete(self) -> None:
+        group = self.selected_group
+        if group is None:
+            self.notify("Choose a group to delete.", severity="warning")
+            return
+
+        self.app.push_screen(DeleteGroupScreen(group))

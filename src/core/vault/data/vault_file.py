@@ -2,6 +2,7 @@ import base64
 import hashlib
 from io import BytesIO
 
+from lxml.etree import fromstring, tostring
 from pykeepass.kdbx_parsing import KDBX
 from pykeepass.pykeepass import PyKeePass
 
@@ -35,6 +36,8 @@ class VaultFile:
 
     @classmethod
     def _build(cls, kp: PyKeePass) -> bytes:
+        fromstring(tostring(kp.tree))  # fails if it could not be opened again
+
         file = BytesIO()
         kp.save(file)
 

@@ -28,7 +28,7 @@ class CreateGroupScreen(ModalScreen):
     AUTO_FOCUS = ""
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("escape", "dismiss", "Cancel", key_display="q")
+        Binding("escape", "dismiss", "Exit", key_display="q")
     ]
 
     DEFAULT_CSS = """
@@ -83,9 +83,7 @@ class CreateGroupScreen(ModalScreen):
             *self._group_options(self._root_group),
         ]
 
-        with Panel(
-            title="New group", subtitle="esc cancel", accent=True, id="new-group"
-        ):
+        with Panel(title="New group", subtitle="q exit", accent=True, id="new-group"):
             with Field("Name"):
                 yield TextInput(id="name")
                 yield Static(id="name-hint", classes="hint")

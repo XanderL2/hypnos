@@ -23,10 +23,11 @@ class ListRow(ListItem):
 class ItemList(ListView):
     """List you can move through with j/k (or the arrows) and pick with enter."""
 
+    # With `priority`, fast keys run in order: `jdd` moves first, and then deletes
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("enter", "select_cursor", "Select", key_display="enter"),
-        Binding("j", "cursor_down", "Move row", key_display="j k"),
-        Binding("k", "cursor_up", "Move row", show=False),
+        Binding("j", "cursor_down", "Move row", key_display="j k", priority=True),
+        Binding("k", "cursor_up", "Move row", show=False, priority=True),
     ]
 
     SCOPED_CSS = False

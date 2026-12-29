@@ -104,3 +104,9 @@ def test_the_text_of_an_entry_does_not_show_its_password(kp, empty_vault):
 )
 def test_normal_names_are_valid(name):
     assert is_valid_group_name(name)
+
+
+def test_notes_are_not_shown_in_error_reports(kp, empty_vault):
+    kp.add_entry(kp.root_group, "Title", "ana", "", notes="made-up-note")
+    kp.save()
+    assert "made-up-note" not in repr(root_of(empty_vault).entries)

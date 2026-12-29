@@ -1,4 +1,5 @@
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -8,7 +9,7 @@ from pykeepass.pykeepass import PyKeePass
 from features.entries import EntriesOperations
 
 from ..domain.groups_entities import CreateGroup, Group, RenameGroup
-from ..domain.groups_errors import GroupNotFoundError
+from ..domain.groups_errors import DeleteGroupError, GroupNotFoundError
 
 
 class GroupOperations:
@@ -39,6 +40,20 @@ class GroupOperations:
         kp.delete_group(cls._find_kp_group(group.id, kp))
 
     @classmethod
+    def move_to_recycle_bin(cls, group: Group, kp: PyKeePass) -> None:
+        """Creates the recycle bin if the vault has none. Raises `DeleteGroupError` if it can't."""
+        kp_group = cls._find_kp_group(group.id, kp)
+        cls._check_can_be_deleted(kp_group, kp)
+
+        now = datetime.now(UTC)
+        if kp.recyclebin_group is None:
+            cls._create_recycle_bin(kp, now)
+
+        kp.trash_group(kp_group)
+        # KeePass needs this date to know where the group goes when it merges two vaults
+        kp_group._set_times_property("LocationChanged", now)
+
+    @classmethod
     def rename_group(cls, rename_group_data: RenameGroup, kp: PyKeePass) -> Group:
 
         new_name = rename_group_data.new_name
@@ -61,6 +76,15 @@ class GroupOperations:
         element = cls._find_kp_group(group.id, kp)._element
         element.getparent().replace(element, old_copy)
 
+    @staticmethod
+    def copy_vault(kp: PyKeePass) -> Any:
+        """A copy of everything in `kp`, to use it later in `restore_vault`."""
+        return deepcopy(kp.tree)
+
+    @staticmethod
+    def restore_vault(old_copy: Any, kp: PyKeePass) -> None:
+        kp.payload.xml = old_copy
+
     # ---- Private Methods -----
     @staticmethod
     def _find_kp_group(group_id: UUID, kp: PyKeePass) -> KpGroup:
@@ -70,6 +94,41 @@ class GroupOperations:
             return kp_group
 
         raise GroupNotFoundError("The group doesn't exist in the vault")
+
+    @staticmethod
+    def _create_recycle_bin(kp: PyKeePass, now: datetime) -> None:
+        """Like the one of KeePass: its passwords are not offered in searches or auto-type."""
+        recycle_bin: Any = kp._create_or_get_recyclebin_group(icon="43")
+        recycle_bin._set_subelement_text("EnableAutoType", "False")
+        recycle_bin._set_subelement_text("EnableSearching", "False")
+
+        changed = kp.tree.find("Meta/RecycleBinChanged")
+        if changed is not None:
+            changed.text = kp._encode_time(now)
+
+    @staticmethod
+    def _check_can_be_deleted(kp_group: KpGroup, kp: PyKeePass) -> None:
+        """pykeepass doesn't check most of this."""
+        if (
+            len(kp.find_groups(uuid=kp_group.uuid) or []) > 1
+        ):  # it could delete the other one
+            raise DeleteGroupError("Two groups of this vault have the same id.")
+
+        try:
+            recycle_bin = kp.recyclebin_group
+        except (AttributeError, TypeError, ValueError) as error:  # not a valid id
+            raise DeleteGroupError("This vault's recycle bin is damaged.") from error
+
+        if not isinstance(recycle_bin, KpGroup):  # there is none yet
+            return
+        if recycle_bin == kp.root_group:
+            raise DeleteGroupError("This vault's recycle bin is damaged.")
+        if kp_group == recycle_bin:
+            raise DeleteGroupError("The recycle bin can't be deleted.")
+        if recycle_bin._element in kp_group._element.iterancestors():
+            raise DeleteGroupError("This group is already in the recycle bin.")
+        if kp_group._element in recycle_bin._element.iterancestors():
+            raise DeleteGroupError("The recycle bin is inside this group.")
 
     @classmethod
     def _group_from_kp_group(cls, kp_group: KpGroup) -> Group:

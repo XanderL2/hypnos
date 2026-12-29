@@ -187,7 +187,10 @@ class VimApp(App):
 
         typed = self._typed_keys + key
         if not self._is_start_of_sequence(typed):
+            screen = self.screen
             await self._run_typed_keys()
+            if self.screen is not screen:
+                return  # `q` twice: the second one was for the window that has just closed
             typed = key
         self._typed_keys = typed
 
