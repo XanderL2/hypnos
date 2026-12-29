@@ -11,6 +11,8 @@ from .deleted_row import DeletedRow
 class DeletedList(Vertical):
     """Dumb component, box in the middle: the deleted items it receives, and how to empty the recycle bin."""
 
+    SCOPED_CSS = False  # `-narrow` is a class of the screen
+
     DEFAULT_CSS = """
     DeletedList {
         width: 1fr;
@@ -75,6 +77,13 @@ class DeletedList(Vertical):
         & > #empty-key { width: auto; margin-left: 1; }
     }
 
+    .-narrow DeletedList {  /* the details already show what is hidden here */
+        & .deleted--summary { display: none; }
+        & .deleted--date { display: none; }
+        & #empty-text { display: none; }
+        & #empty-key { width: 1fr; height: 1; margin-left: 0; text-wrap: nowrap; }
+    }
+
     DeletedList #nothing-deleted {
         display: none;
         width: 100%;
@@ -111,8 +120,26 @@ class DeletedList(Vertical):
         """Draw the items again. The selection stays in the same position."""
         self.set_class(not items, "-empty")
 
+        if await self._remove_rows(items):
+            return
+
         position = self.list_view.index or 0
         await self.list_view.clear()
         await self.list_view.extend(DeletedRow(item) for item in items)
         if items:
             self.list_view.index = min(position, len(items) - 1)
+
+    async def _remove_rows(self, items: list[DeletedItem]) -> bool:
+        """If the only change is that some items are gone, remove their rows. If not, False.
+
+        Drawing all the rows again is slow, and the keys pressed meanwhile would use other rows.
+        """
+        ids = {item.content.id for item in items}
+        shown = [row.item for row in self.list_view.query(DeletedRow)]
+        if not items or [item for item in shown if item.content.id in ids] != items:
+            return False
+
+        gone = [i for i, item in enumerate(shown) if item.content.id not in ids]
+        if gone:
+            await self.list_view.remove_items(gone)
+        return True

@@ -118,10 +118,10 @@ def names(groups: list[Group]) -> list[str]:
 
 
 @asynccontextmanager
-async def open_browser(path):
+async def open_browser(path, size=(120, 40)):
     """The real app with the vault open, as the unlock screen leaves it."""
     app = MyApp()
-    async with asyncio.timeout(40), app.run_test(size=(120, 40)) as pilot:
+    async with asyncio.timeout(40), app.run_test(size=size) as pilot:
         await pilot.pause()
         app.vault_session = open_vault(path)
         await app.push_screen(VaultBrowserScreen())
@@ -176,6 +176,14 @@ def press_together(app, *keys: str) -> None:
     """Keys that arrive at the same time, before the app answers the first one."""
     for key in keys:
         event = events.Key(key, None)
+        event.set_sender(app)
+        app.post_message(event)
+
+
+def click(app, x: int, y: int) -> None:
+    """Like a terminal does it, so the app sees the double clicks."""
+    for kind in (events.MouseDown, events.MouseUp):
+        event = kind(None, x, y, 0, 0, 1, False, False, False, screen_x=x, screen_y=y)
         event.set_sender(app)
         app.post_message(event)
 

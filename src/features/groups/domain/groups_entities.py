@@ -1,5 +1,5 @@
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from uuid import UUID
 
 from features.entries import Entry
@@ -23,6 +23,21 @@ class Group:
         for sub_group in self.sub_groups:
             entries.extend(sub_group.all_entries())
         return entries
+
+    def has_inside(self, other: "Group") -> bool:
+        """If the other group is inside this one, at any level."""
+        return any(
+            group.id == other.id or group.has_inside(other) for group in self.sub_groups
+        )
+
+    def without(self, removed: "Group") -> "Group":
+        """A copy of this group that doesn't have the other one, at any level."""
+        sub_groups = [
+            group.without(removed)
+            for group in self.sub_groups
+            if group.id != removed.id
+        ]
+        return replace(self, sub_groups=sub_groups)
 
     def has_sub_group(self, name: str, ignore: "Group | None" = None) -> bool:
         """If there is a group with that name directly inside this one. Ignores upper case.

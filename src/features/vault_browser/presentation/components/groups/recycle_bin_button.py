@@ -7,7 +7,7 @@ from textual.widgets import Static
 
 
 class RecycleBinButton(Horizontal, can_focus=True):
-    """Dumb component: dashed box that opens the recycle bin, with how many entries it has.
+    """Dumb component: dashed box that opens the recycle bin, with how many things it has.
 
     It has the `-open` class while the list shows the recycle bin.
     """

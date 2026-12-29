@@ -23,8 +23,8 @@ from pykeepass.group import Group as KpGroup
 
 from core.vault import VaultOperations, VaultSaveError
 from features.groups import GroupOperations
-from features.groups.domain.groups_errors import DeleteGroupError
 from features.groups.presentation.delete_group_screen import DeleteGroupScreen
+from features.recycle_bin import RecycleBinError, RecycleBinOperations
 from features.vault_browser.presentation.components.groups.group_tree import GroupTree
 
 
@@ -143,12 +143,12 @@ def test_the_recycle_bin_and_its_groups_can_not_be_deleted(kp, vault, name, mess
     kp.trash_group(find(kp, "Banks"))
     kp.save()
     session = open_vault(vault)
-    group = GroupOperations.get_recycle_bin(session.kp)
+    group = RecycleBinOperations.get_recycle_bin(session.kp)
     assert group is not None
     if name == "Banks":
         group = group.sub_groups[0]
-    with pytest.raises(DeleteGroupError, match=message):
-        GroupOperations.move_to_recycle_bin(group, session.kp)
+    with pytest.raises(RecycleBinError, match=message):
+        RecycleBinOperations.move_group_to_recycle_bin(group, session.kp)
 
 
 def bin_inside_the_group(kp):
@@ -278,7 +278,7 @@ async def test_too_many_levels_do_not_make_a_vault_that_can_not_be_opened(
 
     session = open_vault(empty_vault)
     first_group = session.opened_vault.root.sub_groups[0]
-    GroupOperations.move_to_recycle_bin(first_group, session.kp)
+    RecycleBinOperations.move_group_to_recycle_bin(first_group, session.kp)
     with pytest.raises(VaultSaveError):
         VaultOperations.save(session)
     assert empty_vault.read_bytes() == before

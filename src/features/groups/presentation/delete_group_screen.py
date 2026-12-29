@@ -11,11 +11,11 @@ from textual.widgets import Button, Static
 
 from core.base_app.base_app import BaseApp
 from core.vault import VaultChangedError, VaultOperations
+from features.recycle_bin import RecycleBinError, RecycleBinOperations
 from shared.components import ActionButton, Alert, AppFooter, Panel
 
-from ..data.group_operations import GroupOperations
 from ..domain.groups_entities import Group
-from ..domain.groups_errors import DeleteGroupError, GroupNotFoundError
+from ..domain.groups_errors import GroupNotFoundError
 
 
 class DeleteGroupScreen(ModalScreen):
@@ -115,31 +115,31 @@ class DeleteGroupScreen(ModalScreen):
             return
 
         kp = session.kp
-        old_copy = GroupOperations.copy_vault(kp)
+        old_copy = VaultOperations.copy_vault(kp)
 
         try:
-            GroupOperations.move_to_recycle_bin(self._group, kp)
+            RecycleBinOperations.move_group_to_recycle_bin(self._group, kp)
             VaultOperations.save(session)
             self.app.refresh_vault_session()
 
             self.notify("Group moved to the recycle bin!")
             self.dismiss()
 
-        except DeleteGroupError as error:
+        except RecycleBinError as error:
             self.notify(str(error), severity="error")
 
         except GroupNotFoundError:
             self.notify("This group doesn't exist anymore.", severity="error")
 
         except VaultChangedError:
-            GroupOperations.restore_vault(old_copy, kp)
+            VaultOperations.restore_vault(old_copy, kp)
             self.notify(
                 "Another program changed this vault. Lock it and open it again.",
                 severity="error",
             )
 
         except OSError:
-            GroupOperations.restore_vault(old_copy, kp)
+            VaultOperations.restore_vault(old_copy, kp)
             self.notify(
                 "The group could not be deleted. Check the vault's folder and try again.",
                 severity="error",

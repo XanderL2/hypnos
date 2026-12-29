@@ -1,6 +1,7 @@
 import base64
 import hashlib
 from io import BytesIO
+from typing import Any
 
 from lxml.etree import fromstring, tostring
 from pykeepass.kdbx_parsing import KDBX
@@ -22,6 +23,11 @@ class VaultFile:
         kp = PyKeePass(BytesIO(data), password=password)
         cls._check_header_hash(data, kp)
         return kp
+
+    @staticmethod
+    def attachments(kp: PyKeePass) -> list[Any]:
+        """The attached files. KDBX 4 has them outside `kp.tree`; in older vaults it is empty."""
+        return kp.payload.inner_header.binary if kp.version >= (4, 0) else []
 
     @classmethod
     def build(cls, kp: PyKeePass) -> bytes:

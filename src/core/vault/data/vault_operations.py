@@ -1,7 +1,9 @@
 import hashlib
+from copy import deepcopy
 from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 from pykeepass import create_database
 from pykeepass.exceptions import CredentialsError
@@ -86,6 +88,18 @@ class VaultOperations:
 
         save_file(path, data)
         session.file_hash = cls._hash(data)
+
+    @staticmethod
+    def copy_vault(kp: PyKeePass) -> Any:
+        """A copy of everything in `kp`, to use it later in `restore_vault`."""
+        return deepcopy(kp.tree), list(VaultFile.attachments(kp))
+
+    @staticmethod
+    def restore_vault(old_copy: Any, kp: PyKeePass) -> None:
+        """Leave `kp` as it was in the copy, for example because it could not be saved."""
+        tree, attachments = old_copy
+        kp.payload.xml = tree
+        VaultFile.attachments(kp)[:] = attachments
 
     @staticmethod
     def _hash(data: bytes) -> str:

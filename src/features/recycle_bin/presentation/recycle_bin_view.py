@@ -1,16 +1,24 @@
-from dataclasses import replace
+from collections.abc import Callable
 
+from pykeepass.pykeepass import PyKeePass
 from textual import getters
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.widgets import Button, ListView
 
 from core.base_app.base_app import BaseApp
-from features.groups import Group, GroupOperations
+from core.vault import VaultChangedError, VaultOperations
+from features.entries import EntryNotFoundError
+from features.groups import Group, GroupNotFoundError
+from shared.errors import FormError
 
+from ..data.recycle_bin_operations import RecycleBinOperations
 from ..domain.recycle_bin_entities import DeletedItem, RestoreItem
+from ..domain.recycle_bin_errors import RecycleBinError
 from .components.deleted_details import DeletedDetails
 from .components.deleted_list import DeletedList
+from .components.deleted_row import summary_of, title_of
+from .delete_forever_screen import DeleteForeverScreen
 
 
 class RecycleBinView(Horizontal):
@@ -50,6 +58,7 @@ class RecycleBinView(Horizontal):
         yield DeletedDetails(self._root_group(), classes="-empty")
 
     async def on_mount(self) -> None:
+        self.display = False  # the vault browser shows it when you open it
         self.watch(self.app, "vault_session", self._on_session_changed, init=False)
         await self._show_items()
 
@@ -77,15 +86,43 @@ class RecycleBinView(Horizontal):
 
     def action_restore(self) -> None:
         """Runs with the Restore button and with `u`."""
-        # TODO: your logic here, with the data of `self._get_form_data()`
+        form_data = self._get_form_data()
+        if form_data is None:
+            self.notify("The recycle bin is empty.", severity="warning")
+            return
+
+        self._change_vault(
+            lambda kp: self._restore(form_data, kp),
+            done=f"«{title_of(form_data.item)}» restored!",
+        )
 
     def action_delete(self) -> None:
         """Runs with the Delete forever button and with `dd`."""
-        # TODO: your logic here, with `self._selected_item`
+        item = self._selected_item
+        if item is None:
+            self.notify("The recycle bin is empty.", severity="warning")
+            return
+
+        self._confirm(
+            question=f"Delete «{title_of(item)}» forever?",
+            detail=summary_of(item) or "entry",
+            change=lambda kp: RecycleBinOperations.delete_forever(item, kp),
+            done="Deleted forever!",
+        )
 
     def action_empty_recycle_bin(self) -> None:
         """Runs with `E`."""
-        # TODO: your logic here
+        items = self._deleted_items()
+        if not items:
+            self.notify("The recycle bin is empty.", severity="warning")
+            return
+
+        self._confirm(
+            question="Empty the recycle bin?",
+            detail=f"Deleted items inside: {len(items)}",
+            change=RecycleBinOperations.empty_recycle_bin,
+            done="The recycle bin is empty now!",
+        )
 
     # ── Private methods ──────────────────────────────────────────
 
@@ -103,7 +140,12 @@ class RecycleBinView(Horizontal):
             item=item, parent_group=self.query_one(DeletedDetails).parent_group
         )
 
+    async def on_show(self) -> None:
+        await self._show_items()
+
     async def _show_items(self) -> None:
+        if not self.display:  # with many items it is slow
+            return
         await self.query_one(DeletedList).show(self._deleted_items())
         self._show_details()
 
@@ -111,32 +153,67 @@ class RecycleBinView(Horizontal):
         self.query_one(DeletedDetails).show(self._selected_item)
 
     def _deleted_items(self) -> list[DeletedItem]:
-        """What is directly inside the recycle bin: first the groups, then the entries."""
-        recycle_bin = self._recycle_bin()
-        if recycle_bin is None:
-            return []
-        # TODO: fill `deleted_at`, the date is only in `kp`
-        contents = [*recycle_bin.sub_groups, *recycle_bin.entries]
-        return [DeletedItem(content) for content in contents]
-
-    def _recycle_bin(self) -> Group | None:
-        """None if the vault doesn't have one yet."""
         session = self.app.vault_session
-        return GroupOperations.get_recycle_bin(session.kp) if session else None
+        return RecycleBinOperations.get_deleted_items(session.kp) if session else []
 
     def _root_group(self) -> Group:
         """The groups where you can restore: all but the recycle bin."""
-        root = self.app.vault_session.opened_vault.root  # pyright: ignore[reportOptionalMemberAccess]
-        recycle_bin = self._recycle_bin()
-        return self._without(root, recycle_bin) if recycle_bin else root
+        session = self.app.vault_session
+        root = session.opened_vault.root  # pyright: ignore[reportOptionalMemberAccess]
+        recycle_bin = RecycleBinOperations.get_recycle_bin(session.kp)  # pyright: ignore[reportOptionalMemberAccess]
+        return root.without(recycle_bin) if recycle_bin else root
 
-    def _without(self, group: Group, removed: Group) -> Group:
-        """A copy of the group without `removed`, that can be at any level."""
-        return replace(
-            group,
-            sub_groups=[
-                self._without(sub_group, removed)
-                for sub_group in group.sub_groups
-                if sub_group.id != removed.id
-            ],
-        )
+    def _restore(self, form_data: RestoreItem, kp: PyKeePass) -> None:
+        content = form_data.item.content
+        if isinstance(content, Group) and form_data.parent_group.has_sub_group(
+            content.name
+        ):
+            raise FormError("There is already a group with that name there.")
+        RecycleBinOperations.restore(form_data, kp)
+
+    def _confirm(
+        self, question: str, detail: str, change: Callable[[PyKeePass], None], done: str
+    ) -> None:
+        """Ask before a change that can't be undone."""
+
+        def on_close(accepted: bool | None) -> None:
+            if accepted:
+                self._change_vault(change, done)
+            self.call_later(self.enter)
+
+        self.app.push_screen(DeleteForeverScreen(question, detail), on_close)
+
+    def _change_vault(self, change: Callable[[PyKeePass], None], done: str) -> None:
+        """Make a change in the vault and save it. If something fails, nothing changes."""
+        session = self.app.vault_session
+        if session is None:
+            return
+
+        kp = session.kp
+        old_copy = VaultOperations.copy_vault(kp)
+
+        try:
+            change(kp)
+            VaultOperations.save(session)
+            self.app.refresh_vault_session()
+            self.notify(done, markup=False)
+
+        except (FormError, RecycleBinError) as error:
+            self.notify(str(error), severity="error")
+
+        except (GroupNotFoundError, EntryNotFoundError):
+            self.notify("This doesn't exist anymore.", severity="error")
+
+        except VaultChangedError:
+            VaultOperations.restore_vault(old_copy, kp)
+            self.notify(
+                "Another program changed this vault. Lock it and open it again.",
+                severity="error",
+            )
+
+        except OSError:
+            VaultOperations.restore_vault(old_copy, kp)
+            self.notify(
+                "The vault could not be saved. Check its folder and try again.",
+                severity="error",
+            )

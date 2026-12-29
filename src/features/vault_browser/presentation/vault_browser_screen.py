@@ -173,10 +173,10 @@ class VaultBrowserScreen(Screen):
             self.query_one(EntryList).enter()
 
     def _find_entries(self, text: str) -> list[Entry]:
-        """Entries of the whole vault with the text in the title, the username or the URL."""
+        """Entries with the text in the title, the username or the URL. Not the deleted ones."""
         return [
             entry
-            for entry in self._vault.root.all_entries()
+            for entry in self.query_one(GroupSidebar).root_group.all_entries()
             if text in f"{entry.title}\n{entry.username}\n{entry.url}".lower()
         ]
 

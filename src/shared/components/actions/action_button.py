@@ -1,5 +1,6 @@
 from typing import ClassVar, Literal
 
+from textual import events
 from textual.binding import Binding, BindingType
 from textual.widgets import Button
 
@@ -104,3 +105,9 @@ class ActionButton(Button):
             **kwargs,
         )
         self.set_class(variant == "danger", "-danger")
+
+    def on_click(self, event: events.Click) -> None:
+        """Ignore the second click of a double click: it could press a button of a new window."""
+        if event.chain > 1:
+            event.prevent_default()
+            event.stop()

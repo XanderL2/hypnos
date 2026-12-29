@@ -291,7 +291,9 @@ class VimApp(App):
         It looks in the focused element, then in the components around it and last in the screen.
         So the same key can do different things: `dd` deletes a group or an entry.
         """
-        places = self.focused.ancestors_with_self if self.focused else [self.screen]
+        focused = self.focused
+        # Not `if focused`: an empty list counts as False
+        places = [self.screen] if focused is None else focused.ancestors_with_self
         for place in places:
             method = getattr(place, f"action_{name}", None)
             if method is not None:
