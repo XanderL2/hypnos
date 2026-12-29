@@ -10,6 +10,7 @@ from textual.widgets import Input, ListView
 from core.base_app.base_app import BaseApp
 from core.vault import Vault
 from features.entries import Entry
+from features.recycle_bin.presentation.recycle_bin_view import RecycleBinView
 from shared.components import AppFooter, TextInput
 
 from .components.entries.entry_details import EntryDetails
@@ -28,6 +29,7 @@ class VaultBrowserScreen(Screen):
         GroupSidebar  ->  EntryList  ->  EntryDetails
         (smart)           (smart)        (dumb)
 
+    `RecycleBinView` takes the place of the last two while the recycle bin is open.
     What you can do with groups goes in `GroupSidebar`, and with entries in `EntryList`.
     Only the shortcuts that need several parts, or none of them, go here.
     """
@@ -62,11 +64,13 @@ class VaultBrowserScreen(Screen):
                 yield GroupSidebar()
                 yield EntryList()
                 yield EntryDetails(classes="-empty")
+                yield RecycleBinView()
 
         yield AppFooter(hints=EntryList.KEY_HINTS)
 
     def on_mount(self) -> None:
         """Start inside the entries. If there are none, start on the groups in normal mode."""
+        self._show_part(recycle_bin=False)
         sidebar = self.query_one(GroupSidebar)
         if sidebar.selected_row and sidebar.selected_row.entries:
             self.query_one(EntryList).enter()
@@ -84,9 +88,11 @@ class VaultBrowserScreen(Screen):
 
     def on_descendant_focus(self) -> None:
         """The footer shows the keys of the part that has the focus."""
-        in_groups = self.query_one(GroupSidebar).has_focus_within
-        part = GroupSidebar if in_groups else EntryList
-        self.query_one(AppFooter).hints = part.KEY_HINTS
+        hints = EntryList.KEY_HINTS
+        for part in (GroupSidebar, RecycleBinView):
+            if self.query_one(part).has_focus_within:
+                hints = part.KEY_HINTS
+        self.query_one(AppFooter).hints = hints
 
     async def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         """Another group: show its entries. Another entry: show its details."""
@@ -113,17 +119,24 @@ class VaultBrowserScreen(Screen):
     async def _show_group(self, row: SidebarRow) -> None:
         with self.prevent(Input.Changed):
             self.search_input().value = ""
-        await self.query_one(EntryList).show(row.title, row.entries)
+        await self._show_entries(row.title, row.entries)
 
-    async def _show_recycle_bin(self) -> None:
+    async def _show_entries(self, title: str, entries: list[Entry]) -> None:
+        self._show_part(recycle_bin=False)
+        await self.query_one(EntryList).show(title, entries)
+
+    def _show_recycle_bin(self) -> None:
         recycle_bin = self.query_one(GroupSidebar).recycle_bin
         self._shown_group = recycle_bin.id if recycle_bin else None
         with self.prevent(Input.Changed):
             self.search_input().value = ""
+        self._show_part(recycle_bin=True)
 
-        entry_list = self.query_one(EntryList)
-        entries = recycle_bin.all_entries() if recycle_bin else []
-        await entry_list.show("Recycle bin", entries)
+    def _show_part(self, recycle_bin: bool) -> None:
+        """Show the recycle bin, or the entries with their details."""
+        self.query_one(RecycleBinView).display = recycle_bin
+        self.query_one(EntryList).display = not recycle_bin
+        self.query_one(EntryDetails).display = not recycle_bin
 
     # ── Search ─────────────────────────────────────────────────────────
 
@@ -139,13 +152,13 @@ class VaultBrowserScreen(Screen):
         if event.value.strip():
             await self._show_results()
         elif row is not None:
-            await self.query_one(EntryList).show(row.title, row.entries)
+            await self._show_entries(row.title, row.entries)
         else:
-            await self._show_recycle_bin()
+            self._show_recycle_bin()
 
     async def _show_results(self) -> None:
         text = self.search_input().value.strip().lower()
-        await self.query_one(EntryList).show("Results", self._find_entries(text))
+        await self._show_entries("Results", self._find_entries(text))
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id != "search":
@@ -153,7 +166,11 @@ class VaultBrowserScreen(Screen):
 
         event.stop()
         self.app.action_leave_item()
-        self.query_one(EntryList).enter()
+        recycle_bin = self.query_one(RecycleBinView)
+        if recycle_bin.display:
+            recycle_bin.enter()
+        else:
+            self.query_one(EntryList).enter()
 
     def _find_entries(self, text: str) -> list[Entry]:
         """Entries of the whole vault with the text in the title, the username or the URL."""
@@ -175,11 +192,13 @@ class VaultBrowserScreen(Screen):
 
     def action_open_recycle_bin(self) -> None:
         self.query_one(GroupSidebar).choose_recycle_bin()
-        self.call_later(self._show_recycle_bin)
-        self.query_one(EntryList).enter()
+        self._show_recycle_bin()
+        self.query_one(RecycleBinView).enter()
 
     def action_toggle_visibility(self) -> None:
-        self.query_one(EntryDetails).toggle_password_visibility()
+        details = self.query_one(EntryDetails)
+        if details.display:  # not while the recycle bin is open
+            details.toggle_password_visibility()
 
     def action_lock(self) -> None:
         self.app.pop_screen()

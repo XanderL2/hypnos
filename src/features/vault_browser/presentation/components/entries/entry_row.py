@@ -2,9 +2,8 @@ from textual.widget import Widget
 from textual.widgets import Label
 
 from features.entries import Entry
+from shared.components import TallRow
 from shared.utils import password_strength
-
-from ..tall_list import TallRow
 
 STRENGTH_CLASSES = ["-empty", "-weak", "-weak", "-fair", "-strong", "-strong"]
 

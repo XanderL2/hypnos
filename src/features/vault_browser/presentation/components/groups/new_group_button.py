@@ -27,7 +27,7 @@ class NewGroupButton(Horizontal, can_focus=True):
         & > .button--detail { width: auto; }
 
         &:hover { background: $accent-hover; border: inner $accent-hover; }
-        &:focus { color: $accent; background: transparent; border: solid $accent; }
+        &:focus { background: $accent-light; border: inner $accent-light; }
     }
     """
 

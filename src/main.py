@@ -28,6 +28,8 @@ class MyApp(BaseApp):
         "a": "feature('audit', 'Audit')",
         "O": "feature('new_group', 'New group')",
         "r": "feature('rename_group', 'Rename group')",
+        "u": "feature('restore', 'Restore')",
+        "E": "feature('empty_recycle_bin', 'Empty recycle bin')",
     }
 
     KEY_HINTS = BaseApp.KEY_HINTS | {"?": "Help"}

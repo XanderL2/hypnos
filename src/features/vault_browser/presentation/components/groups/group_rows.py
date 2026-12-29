@@ -3,8 +3,7 @@ from textual.widgets import Label
 
 from features.entries import Entry
 from features.groups import Group
-
-from ..tall_list import TallRow
+from shared.components import TallRow
 
 
 class SidebarRow(TallRow):

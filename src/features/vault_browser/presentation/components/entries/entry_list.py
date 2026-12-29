@@ -5,9 +5,8 @@ from textual.widgets import Label
 
 from core.base_app.base_app import BaseApp
 from features.entries import Entry
-from shared.components import Panel
+from shared.components import Panel, TallList
 
-from ..tall_list import TallList
 from .entry_row import EntryRow
 
 

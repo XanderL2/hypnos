@@ -4,8 +4,8 @@ from uuid import UUID
 from textual.binding import Binding, BindingType
 
 from features.groups import Group
+from shared.components import TallList
 
-from ..tall_list import TallList
 from .group_rows import GroupRow, SidebarRow
 
 
@@ -50,6 +50,7 @@ class GroupTree(TallList):
     def __init__(self, root_group: Group, **kwargs) -> None:
         """Starts with the first group selected and open."""
         self._root_group = root_group
+        self._last_group: Group | None = None  # the chosen one before `choose_nothing`
         first_group = {group.id for group in root_group.sub_groups[:1]}
         rows = self._build_rows(open_ids=first_group)
         super().__init__(*rows, initial_index=min(1, len(rows) - 1), **kwargs)
@@ -77,7 +78,16 @@ class GroupTree(TallList):
         return self._root_group
 
     def choose_nothing(self) -> None:
+        """Until the focus comes back: then the last group is chosen again."""
+        if self.index is not None:
+            self._last_group = self.selected_group
         self.index = None
+
+    def watch_has_focus(self, has_focus: bool) -> None:
+        if has_focus and self.index is None:  # without a row, the focus can't be seen
+            rows = list(self.query(SidebarRow))
+            self.index = self._position_of(self._last_group, rows)
+        super().watch_has_focus(has_focus)
 
     async def show(self, root_group: Group) -> None:
         """Draw the groups again. Keeps the open ones and the selected one, and shows the new ones."""

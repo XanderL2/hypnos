@@ -5,7 +5,7 @@ from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import ListItem
 
-from shared.components import ItemList
+from .item_list import ItemList
 
 ABOVE = "▄"
 BELOW = "▀"

@@ -2,6 +2,7 @@ from .actions.action_button import ActionButton
 from .data_display.item_list import ItemList, ListRow
 from .data_display.password_text import PasswordText
 from .data_display.strength_meter import StrengthMeter
+from .data_display.tall_list import TallList, TallRow
 from .feedback.alert import Alert
 from .inputs.field import Field
 from .inputs.password_input import PasswordInput
@@ -31,6 +32,8 @@ __all__ = [
     "PasswordText",
     "RadioGroup",
     "StrengthMeter",
+    "TallList",
+    "TallRow",
     "TextInput",
     "Toggle",
 ]

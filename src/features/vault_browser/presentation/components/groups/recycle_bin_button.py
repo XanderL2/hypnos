@@ -23,17 +23,12 @@ class RecycleBinButton(Horizontal, can_focus=True):
         color: $fg-secondary;
         border: dashed $line-border;
 
-        & > .button--icon { width: 2; color: $accent; }
+        & > .button--icon { width: 3; color: $accent; }
         & > .button--text { width: 1fr; }
         & > .button--detail { width: auto; color: $fg-muted; }
 
         &:hover { background: $bg-surface; }
-        &.-open {
-            color: $fg;
-            text-style: bold;
-            background: $bg-selected;
-            border: dashed $accent-dark;
-        }
+        &.-open { color: $fg; text-style: bold; }  /* quiet: it must not look like the focus */
         &:focus {
             color: $accent;
             text-style: bold;
@@ -48,7 +43,7 @@ class RecycleBinButton(Horizontal, can_focus=True):
         self._count = count
 
     def compose(self) -> ComposeResult:
-        yield Static("⌫", classes="button--icon")
+        yield Static("\uf014", classes="button--icon")  # bin icon, needs a Nerd Font
         yield Static("Recycle bin", classes="button--text")
         yield Static(str(self._count), id="recycle-bin-count", classes="button--detail")
 

@@ -17,6 +17,11 @@ from helpers import (
 )
 
 from features.groups.presentation.create_group_screen import CreateGroupScreen
+from features.recycle_bin.presentation.components.deleted_row import (
+    DeletedRow,
+    title_of,
+)
+from features.recycle_bin.presentation.recycle_bin_view import RecycleBinView
 from features.vault_browser import VaultBrowserScreen
 from features.vault_browser.presentation.components.groups.group_rows import GroupRow
 from features.vault_browser.presentation.components.groups.group_tree import GroupTree
@@ -143,6 +148,13 @@ async def open_recycle_bin(app, pilot) -> None:
     await pilot.pause()
 
 
+def deleted_titles(app) -> list[str] | None:
+    """What the recycle bin shows. None if it is not on the screen."""
+    if not app.screen.query_one(RecycleBinView).display:
+        return None
+    return [title_of(row.item) for row in app.screen.query(DeletedRow)]
+
+
 def bin_looks_open(app) -> bool:
     return app.screen.query_one(RecycleBinButton).has_class("-open")
 
@@ -164,14 +176,15 @@ async def test_the_button_opens_the_recycle_bin(vault_with_bin, how):
         else:
             await pilot.click(RecycleBinButton)
             await pilot.pause()
-        assert (list_title(app), entry_titles(app)) == ("Recycle bin", ["c0"])
+        assert deleted_titles(app) == ["C"]
         assert bin_looks_open(app)
-        assert app.focused is not None and app.focused.id == "entries"
+        assert app.focused is not None and app.focused.id == "deleted-items"
 
         app.screen.query_one(GroupTree).index = 2
         await pilot.pause()
         assert (list_title(app), entry_titles(app)) == ("B", ["b0", "b1"])
         assert not bin_looks_open(app)
+        assert deleted_titles(app) is None
 
 
 async def test_new_group_works_with_the_keyboard(small_vault):
@@ -191,7 +204,7 @@ async def test_a_vault_without_recycle_bin(small_vault):
     async with open_browser(small_vault) as (app, pilot):
         assert text_of(app, "#recycle-bin-count") == "0"
         await open_recycle_bin(app, pilot)
-        assert (list_title(app), entry_titles(app)) == ("Recycle bin", [])
+        assert deleted_titles(app) == []
 
 
 async def test_the_recycle_bin_stays_open(vault_with_bin):
@@ -202,11 +215,11 @@ async def test_the_recycle_bin_stays_open(vault_with_bin):
         for text in ("b1", ""):
             app.screen.search_input().value = text
             await pilot.pause()
-        assert (list_title(app), entry_titles(app)) == ("Recycle bin", ["c0"])
+        assert deleted_titles(app) == ["C"]
 
         await create_group(app, pilot, "New")
         assert row_titles(app) == ["All", "A", "B", "New"]
-        assert (list_title(app), entry_titles(app)) == ("Recycle bin", ["c0"])
+        assert deleted_titles(app) == ["C"]
         assert bin_looks_open(app)
 
 
@@ -216,7 +229,7 @@ async def test_the_recycle_bin_opened_just_after_choosing_a_group(vault_with_bin
         app.screen.query_one(GroupTree).index = 2
         app.screen.action_open_recycle_bin()
         await pilot.pause()
-        assert (list_title(app), entry_titles(app)) == ("Recycle bin", ["c0"])
+        assert deleted_titles(app) == ["C"]
 
 
 @pytest.mark.parametrize("seed", range(4))

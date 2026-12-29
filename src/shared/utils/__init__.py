@@ -1,3 +1,4 @@
+from .date_utils import time_ago
 from .file_utils import save_file
 from .password_utils import password_strength
 from .path_utils import short_path
@@ -9,5 +10,6 @@ __all__ = [
     "password_strength",
     "save_file",
     "short_path",
+    "time_ago",
     "visible_text",
 ]
