@@ -10,6 +10,8 @@ from textual.widgets import Input, ListView
 from core.base_app.base_app import BaseApp
 from core.vault import Vault
 from features.entries import Entry
+from features.entries.presentation.create_entry_screen import CreateEntryScreen
+from features.entries.presentation.edit_entry_screen import EditEntryScreen
 from features.recycle_bin.presentation.recycle_bin_view import RecycleBinView
 from shared.components import AppFooter, TextInput
 
@@ -181,6 +183,25 @@ class VaultBrowserScreen(Screen):
         ]
 
     # ── Shortcuts ──────────────────────────────────────────────────────
+
+    def action_new_entry(self) -> None:
+        """`o` works on the whole screen: the entry starts in the chosen group."""
+        sidebar = self.query_one(GroupSidebar)
+        self.app.push_screen(
+            CreateEntryScreen(sidebar.root_group, sidebar.selected_group)
+        )
+
+    def action_edit(self) -> None:
+        entry_list = self.query_one(EntryList)
+        entry = entry_list.selected_entry if entry_list.display else None
+        if entry is None:
+            self.notify("Choose an entry to edit.", severity="warning")
+            return
+
+        root_group = self.query_one(GroupSidebar).root_group
+        self.app.push_screen(
+            EditEntryScreen(entry, root_group, root_group.group_of(entry))
+        )
 
     def action_new_group(self) -> None:
         """`O` works on the whole screen, not only on the groups."""

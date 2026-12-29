@@ -15,9 +15,9 @@ class EntryList(Vertical):
 
     It shows the entries it is given (the ones of a group, or the results of a search).
     The shortcuts call these methods while the focus is on the entries:
-    `action_new_entry` (o), `action_edit` (i), `action_delete` (dd),
-    `action_copy_password` (y) and `action_copy_username` (Y).
+    `action_delete` (dd), `action_copy_password` (y) and `action_copy_username` (Y).
     The ones that don't exist yet show a "not available" notice.
+    To create (o) and to edit (i) you also need the groups: they are in `VaultBrowserScreen`.
     """
 
     DEFAULT_CSS = """

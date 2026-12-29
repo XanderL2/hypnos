@@ -34,6 +34,10 @@ class Dropdown(Select):
             border: solid $line-border;
             padding: 0 1;
 
+            & > #label {
+                text-wrap: nowrap;
+                text-overflow: ellipsis;
+            }
             & .arrow {
                 color: $fg-muted;
             }

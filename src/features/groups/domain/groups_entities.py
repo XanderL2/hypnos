@@ -24,6 +24,16 @@ class Group:
             entries.extend(sub_group.all_entries())
         return entries
 
+    def group_of(self, entry: Entry) -> "Group | None":
+        """The group that has the entry directly inside: this one, or one at any level."""
+        if any(other.id == entry.id for other in self.entries):
+            return self
+        for sub_group in self.sub_groups:
+            group = sub_group.group_of(entry)
+            if group is not None:
+                return group
+        return None
+
     def has_inside(self, other: "Group") -> bool:
         """If the other group is inside this one, at any level."""
         return any(

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import ClassVar
 
 from textual import events
@@ -6,7 +7,7 @@ from textual.await_complete import AwaitComplete
 from textual.binding import Binding, BindingsMap, BindingType
 from textual.timer import Timer
 from textual.widget import Widget
-from textual.widgets import Button, Input, ListView, Select, Static, Switch
+from textual.widgets import Button, Input, ListView, Select, Static, Switch, TextArea
 
 from shared.components import AppFooter, Field
 
@@ -99,8 +100,18 @@ class VimApp(App):
     def is_typing(self) -> bool:
         """True while the keys are being typed as text (or a dropdown is open)."""
         return self._open_dropdown() is not None or (
-            self.is_editing() and isinstance(self.focused, Input)
+            self.is_editing() and isinstance(self.focused, (Input, TextArea))
         )
+
+    def run_after_typing(self, callback: Callable[[], object]) -> None:
+        """Run it when the focused element has all the keys that were typed before.
+
+        A shortcut like `^s` can run before the last letters are in the text box.
+        """
+        if self.focused is None:
+            callback()
+        else:
+            self.focused.call_later(self.screen.call_later, callback)
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "leave_item":
@@ -108,7 +119,7 @@ class VimApp(App):
         if action in self.NORMAL_MODE_ACTIONS and self.is_editing():
             return False
         if action == "enter_item":
-            return isinstance(self.focused, (Input, ListView, Select))
+            return isinstance(self.focused, (Input, TextArea, ListView, Select))
         return not (action in ("vim_key", "quit") and self.is_typing())
 
     def action_enter_item(self) -> None:
@@ -425,10 +436,8 @@ class VimApp(App):
     def _own_text(self, widget: Widget) -> str:
         if isinstance(widget, Button):
             return str(widget.label)
-        if isinstance(widget, Select):
-            return str(widget.value)
-        if isinstance(widget, Input):
-            return widget.placeholder
+        if isinstance(widget, (Input, TextArea)):
+            return str(widget.placeholder)
         if isinstance(widget, Switch) and isinstance(widget.parent, Widget):
             widget = widget.parent
         if isinstance(widget, Static):

@@ -6,7 +6,10 @@ from textual.widgets import Button
 
 
 class ActionButton(Button):
-    """Raised button: `primary` (accent color), `secondary` (gray) or `danger` (red)."""
+    """Raised button: `primary` (accent color), `secondary` (gray) or `danger` (red).
+
+    With `small` it is as tall as a `TextInput`, to put it next to one.
+    """
 
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("enter", "press", "Press", key_display="enter")
@@ -90,6 +93,30 @@ class ActionButton(Button):
                 border-bottom: tall $error-lighten-2;
             }
         }
+
+        &.-small {
+            padding: 0 1;
+            border: inner $bg-button;
+
+            &:hover {
+                border: inner $bg-selected;
+            }
+            &:focus {
+                background: transparent;
+                border: solid $accent;
+            }
+            &.-primary {
+                border: inner $accent;
+
+                &:hover {
+                    border: inner $accent-hover;
+                }
+                &:focus {
+                    background: $accent-light;
+                    border: inner $accent-light;
+                }
+            }
+        }
     }
     """
 
@@ -97,6 +124,7 @@ class ActionButton(Button):
         self,
         label: str = "",
         variant: Literal["primary", "secondary", "danger"] = "secondary",
+        small: bool = False,
         **kwargs,
     ) -> None:
         super().__init__(
@@ -105,6 +133,7 @@ class ActionButton(Button):
             **kwargs,
         )
         self.set_class(variant == "danger", "-danger")
+        self.set_class(small, "-small")
 
     def on_click(self, event: events.Click) -> None:
         """Ignore the second click of a double click: it could press a button of a new window."""
