@@ -1,10 +1,12 @@
+from dataclasses import replace
+
 from textual import getters
 from textual.app import ComposeResult
 from textual.containers import Vertical
-from textual.widgets import Static
+from textual.widgets import ListView, Static
 
 from core.base_app.base_app import BaseApp
-from features.groups import Group
+from features.groups import Group, GroupOperations
 from features.groups.presentation.create_group_screen import CreateGroupScreen
 from features.groups.presentation.delete_group_screen import DeleteGroupScreen
 from features.groups.presentation.rename_group_screen import RenameGroupScreen
@@ -12,6 +14,7 @@ from features.groups.presentation.rename_group_screen import RenameGroupScreen
 from .group_rows import SidebarRow
 from .group_tree import GroupTree
 from .new_group_button import NewGroupButton
+from .recycle_bin_button import RecycleBinButton
 
 
 class GroupSidebar(Vertical):
@@ -55,6 +58,7 @@ class GroupSidebar(Vertical):
     def compose(self) -> ComposeResult:
         yield GroupTree(self._root_group, id="groups")
         yield NewGroupButton()
+        yield RecycleBinButton(self._count_deleted_entries())
         yield Static(
             "[b $accent]r[/] rename · [b $accent]dd[/] delete group", id="group-keys"
         )
@@ -65,6 +69,28 @@ class GroupSidebar(Vertical):
     async def _on_session_changed(self) -> None:
         if self.app.vault_session is not None:
             await self.query_one(GroupTree).show(self._root_group)
+            self.query_one(RecycleBinButton).show_count(self._count_deleted_entries())
+
+    def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
+        self.query_one(RecycleBinButton).set_class(self.recycle_bin_is_open, "-open")
+
+    @property
+    def recycle_bin(self) -> Group | None:
+        """None if the vault doesn't have one yet."""
+        session = self.app.vault_session
+        return GroupOperations.get_recycle_bin(session.kp) if session else None
+
+    @property
+    def recycle_bin_is_open(self) -> bool:
+        """While it is open, no row is chosen. The rest of the time there is always one."""
+        return self.query_one(GroupTree).index is None
+
+    def choose_recycle_bin(self) -> None:
+        self.query_one(GroupTree).choose_nothing()
+
+    def _count_deleted_entries(self) -> int:
+        recycle_bin = self.recycle_bin
+        return len(recycle_bin.all_entries()) if recycle_bin else 0
 
     @property
     def selected_row(self) -> SidebarRow | None:
@@ -77,7 +103,14 @@ class GroupSidebar(Vertical):
 
     @property
     def _root_group(self) -> Group:
-        return self.app.vault_session.opened_vault.root  # pyright: ignore[reportOptionalMemberAccess]
+        """The groups to show: without the recycle bin, which has its own button."""
+        root = self.app.vault_session.opened_vault.root  # pyright: ignore[reportOptionalMemberAccess]
+        recycle_bin = self.recycle_bin
+        if recycle_bin is None:
+            return root
+        return replace(
+            root, sub_groups=[g for g in root.sub_groups if g.id != recycle_bin.id]
+        )
 
     # ── Shortcuts ──────────────────────────────────────────────────────
 

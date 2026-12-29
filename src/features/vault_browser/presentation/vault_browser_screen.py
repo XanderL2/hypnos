@@ -91,6 +91,8 @@ class VaultBrowserScreen(Screen):
     async def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         """Another group: show its entries. Another entry: show its details."""
         if isinstance(event.item, SidebarRow):
+            if self.query_one(GroupSidebar).recycle_bin_is_open:
+                return  # the recycle bin was opened just after choosing this row
             group = event.item.group.id if isinstance(event.item, GroupRow) else None
             if group == self._shown_group and self.search_input().value:
                 await self._show_results()  # the vault changed: keep the search
@@ -113,6 +115,16 @@ class VaultBrowserScreen(Screen):
             self.search_input().value = ""
         await self.query_one(EntryList).show(row.title, row.entries)
 
+    async def _show_recycle_bin(self) -> None:
+        recycle_bin = self.query_one(GroupSidebar).recycle_bin
+        self._shown_group = recycle_bin.id if recycle_bin else None
+        with self.prevent(Input.Changed):
+            self.search_input().value = ""
+
+        entry_list = self.query_one(EntryList)
+        entries = recycle_bin.all_entries() if recycle_bin else []
+        await entry_list.show("Recycle bin", entries)
+
     # ── Search ─────────────────────────────────────────────────────────
 
     def search_input(self) -> TextInput:
@@ -128,6 +140,8 @@ class VaultBrowserScreen(Screen):
             await self._show_results()
         elif row is not None:
             await self.query_one(EntryList).show(row.title, row.entries)
+        else:
+            await self._show_recycle_bin()
 
     async def _show_results(self) -> None:
         text = self.search_input().value.strip().lower()
@@ -158,6 +172,11 @@ class VaultBrowserScreen(Screen):
     def action_rename_group(self) -> None:
         """`r` works on the whole screen, not only on the groups."""
         self.query_one(GroupSidebar).action_rename_group()
+
+    def action_open_recycle_bin(self) -> None:
+        self.query_one(GroupSidebar).choose_recycle_bin()
+        self.call_later(self._show_recycle_bin)
+        self.query_one(EntryList).enter()
 
     def action_toggle_visibility(self) -> None:
         self.query_one(EntryDetails).toggle_password_visibility()

@@ -22,6 +22,15 @@ class GroupOperations:
         return cls._group_from_kp_group(root)
 
     @classmethod
+    def get_recycle_bin(cls, kp: PyKeePass) -> Group | None:
+        """None if the vault has no recycle bin, or if it is damaged."""
+        try:
+            recycle_bin = cls._find_recycle_bin(kp)
+        except DeleteGroupError:
+            return None
+        return cls._group_from_kp_group(recycle_bin) if recycle_bin else None
+
+    @classmethod
     def create_new_group(cls, create_group_data: CreateGroup, kp: PyKeePass) -> Group:
 
         parent_group = cls._find_kp_group(
@@ -107,22 +116,27 @@ class GroupOperations:
             changed.text = kp._encode_time(now)
 
     @staticmethod
-    def _check_can_be_deleted(kp_group: KpGroup, kp: PyKeePass) -> None:
+    def _find_recycle_bin(kp: PyKeePass) -> KpGroup | None:
+        try:
+            recycle_bin = kp.recyclebin_group
+        except (AttributeError, TypeError, ValueError) as error:  # not a valid id
+            raise DeleteGroupError("This vault's recycle bin is damaged.") from error
+
+        if recycle_bin == kp.root_group:
+            raise DeleteGroupError("This vault's recycle bin is damaged.")
+        return recycle_bin if isinstance(recycle_bin, KpGroup) else None
+
+    @classmethod
+    def _check_can_be_deleted(cls, kp_group: KpGroup, kp: PyKeePass) -> None:
         """pykeepass doesn't check most of this."""
         if (
             len(kp.find_groups(uuid=kp_group.uuid) or []) > 1
         ):  # it could delete the other one
             raise DeleteGroupError("Two groups of this vault have the same id.")
 
-        try:
-            recycle_bin = kp.recyclebin_group
-        except (AttributeError, TypeError, ValueError) as error:  # not a valid id
-            raise DeleteGroupError("This vault's recycle bin is damaged.") from error
-
-        if not isinstance(recycle_bin, KpGroup):  # there is none yet
+        recycle_bin = cls._find_recycle_bin(kp)
+        if recycle_bin is None:
             return
-        if recycle_bin == kp.root_group:
-            raise DeleteGroupError("This vault's recycle bin is damaged.")
         if kp_group == recycle_bin:
             raise DeleteGroupError("The recycle bin can't be deleted.")
         if recycle_bin._element in kp_group._element.iterancestors():

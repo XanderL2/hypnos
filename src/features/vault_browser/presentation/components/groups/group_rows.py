@@ -44,4 +44,4 @@ class GroupRow(SidebarRow):
         branch = "  " * self.depth + "└ " if self.depth else ""
         if not self.group.sub_groups:
             return branch
-        return branch + ("▼ " if self.is_open else "▶ ")
+        return branch + ("▾ " if self.is_open else "▸ ")

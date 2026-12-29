@@ -16,9 +16,16 @@ from helpers import (
     text_of,
 )
 
+from features.groups.presentation.create_group_screen import CreateGroupScreen
 from features.vault_browser import VaultBrowserScreen
 from features.vault_browser.presentation.components.groups.group_rows import GroupRow
 from features.vault_browser.presentation.components.groups.group_tree import GroupTree
+from features.vault_browser.presentation.components.groups.new_group_button import (
+    NewGroupButton,
+)
+from features.vault_browser.presentation.components.groups.recycle_bin_button import (
+    RecycleBinButton,
+)
 
 
 @pytest.fixture
@@ -116,10 +123,100 @@ async def test_the_entry_list_can_get_the_focus_while_it_loads(small_vault):
             press_together(app, "down" if short_wait % 2 == 0 else "up")
             for _ in range(short_wait):
                 await asyncio.sleep(0)
-            press_together(app, "tab")
+            press_together(app, "tab", "tab", "tab")  # after the two buttons
             await pilot.pause(0.05)
 
             assert app.focused is not None and app.focused.id == "entries"
+
+
+@pytest.fixture
+def vault_with_bin(kp, small_vault):
+    """A and B, with C (c0) in the recycle bin."""
+    kp.trash_group(kp.find_groups(name="C", first=True))
+    kp.save()
+    return small_vault
+
+
+async def open_recycle_bin(app, pilot) -> None:
+    app.screen.query_one(RecycleBinButton).focus()
+    await pilot.press("enter")
+    await pilot.pause()
+
+
+def bin_looks_open(app) -> bool:
+    return app.screen.query_one(RecycleBinButton).has_class("-open")
+
+
+async def test_the_recycle_bin_has_a_button_and_not_a_row(vault_with_bin):
+    async with open_browser(vault_with_bin) as (app, pilot):
+        assert row_titles(app) == ["All", "A", "B"]
+        assert text_of(app, "#recycle-bin-count") == "1"
+        app.screen.query_one(GroupTree).index = 0
+        await pilot.pause()
+        assert entry_titles(app) == ["a0", "a1", "b0", "b1"]
+
+
+@pytest.mark.parametrize("how", ["keyboard", "mouse"])
+async def test_the_button_opens_the_recycle_bin(vault_with_bin, how):
+    async with open_browser(vault_with_bin) as (app, pilot):
+        if how == "keyboard":
+            await open_recycle_bin(app, pilot)
+        else:
+            await pilot.click(RecycleBinButton)
+            await pilot.pause()
+        assert (list_title(app), entry_titles(app)) == ("Recycle bin", ["c0"])
+        assert bin_looks_open(app)
+        assert app.focused is not None and app.focused.id == "entries"
+
+        app.screen.query_one(GroupTree).index = 2
+        await pilot.pause()
+        assert (list_title(app), entry_titles(app)) == ("B", ["b0", "b1"])
+        assert not bin_looks_open(app)
+
+
+async def test_new_group_works_with_the_keyboard(small_vault):
+    async with open_browser(small_vault) as (app, pilot):
+        await pilot.press("escape")
+        app.screen.query_one(GroupTree).focus()
+        await pilot.press("j")
+        assert isinstance(app.focused, NewGroupButton)
+        await pilot.press("j")
+        assert isinstance(app.focused, RecycleBinButton)
+        await pilot.press("k", "enter")
+        await pilot.pause()
+        assert isinstance(app.screen, CreateGroupScreen)
+
+
+async def test_a_vault_without_recycle_bin(small_vault):
+    async with open_browser(small_vault) as (app, pilot):
+        assert text_of(app, "#recycle-bin-count") == "0"
+        await open_recycle_bin(app, pilot)
+        assert (list_title(app), entry_titles(app)) == ("Recycle bin", [])
+
+
+async def test_the_recycle_bin_stays_open(vault_with_bin):
+    """After a search, and after creating a group."""
+    async with open_browser(vault_with_bin) as (app, pilot):
+        assert isinstance(app.screen, VaultBrowserScreen)
+        await open_recycle_bin(app, pilot)
+        for text in ("b1", ""):
+            app.screen.search_input().value = text
+            await pilot.pause()
+        assert (list_title(app), entry_titles(app)) == ("Recycle bin", ["c0"])
+
+        await create_group(app, pilot, "New")
+        assert row_titles(app) == ["All", "A", "B", "New"]
+        assert (list_title(app), entry_titles(app)) == ("Recycle bin", ["c0"])
+        assert bin_looks_open(app)
+
+
+async def test_the_recycle_bin_opened_just_after_choosing_a_group(vault_with_bin):
+    async with open_browser(vault_with_bin) as (app, pilot):
+        assert isinstance(app.screen, VaultBrowserScreen)
+        app.screen.query_one(GroupTree).index = 2
+        app.screen.action_open_recycle_bin()
+        await pilot.pause()
+        assert (list_title(app), entry_titles(app)) == ("Recycle bin", ["c0"])
 
 
 @pytest.mark.parametrize("seed", range(4))

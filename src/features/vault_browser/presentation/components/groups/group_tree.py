@@ -76,8 +76,12 @@ class GroupTree(TallList):
                     return other.group
         return self._root_group
 
+    def choose_nothing(self) -> None:
+        self.index = None
+
     async def show(self, root_group: Group) -> None:
         """Draw the groups again. Keeps the open ones and the selected one, and shows the new ones."""
+        nothing_selected = self.index is None
         groups_to_select = [self.selected_group, *self._groups_near_selected()]
         open_ids = {row.group.id for row in self.query(GroupRow) if row.is_open}
         open_ids |= self._parents_of_new_groups(
@@ -89,6 +93,8 @@ class GroupTree(TallList):
 
         await self.clear()
         await self.extend(rows)
+        if nothing_selected:
+            return
         positions = [self._position_of(group, rows) for group in groups_to_select]
         self.index = next((position for position in positions if position), 0)
 

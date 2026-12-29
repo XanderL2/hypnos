@@ -23,6 +23,7 @@ from pykeepass.group import Group as KpGroup
 
 from core.vault import VaultOperations, VaultSaveError
 from features.groups import GroupOperations
+from features.groups.domain.groups_errors import DeleteGroupError
 from features.groups.presentation.delete_group_screen import DeleteGroupScreen
 from features.vault_browser.presentation.components.groups.group_tree import GroupTree
 
@@ -79,7 +80,8 @@ async def test_the_group_goes_to_the_recycle_bin_with_everything_inside(vault):
         await delete(app, pilot)
         assert messages(app) == ["Group moved to the recycle bin!"]
         assert isinstance(app.screen, VaultBrowserScreen)
-        assert row_titles(app)[:3] == ["All", "Banks", "Recycle Bin"]
+        assert row_titles(app) == ["All", "Banks"]
+        assert text_of(app, "#recycle-bin-count") == "1"
 
     kp = read_file(vault)
     assert recycle_bin_of(kp).name == "Recycle Bin"
@@ -130,13 +132,23 @@ async def test_all_can_not_be_deleted(vault):
         assert messages(app) == ["Choose a group to delete."]
 
 
-def bin_itself(kp):
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [
+        ("Recycle Bin", "The recycle bin can't be deleted."),
+        ("Banks", "This group is already in the recycle bin."),
+    ],
+)
+def test_the_recycle_bin_and_its_groups_can_not_be_deleted(kp, vault, name, message):
     kp.trash_group(find(kp, "Banks"))
-    kp.move_group(find(kp, "Mail"), kp.recyclebin_group)
-
-
-def already_inside(kp):
-    kp.trash_group(find(kp, "Banks"))
+    kp.save()
+    session = open_vault(vault)
+    group = GroupOperations.get_recycle_bin(session.kp)
+    assert group is not None
+    if name == "Banks":
+        group = group.sub_groups[0]
+    with pytest.raises(DeleteGroupError, match=message):
+        GroupOperations.move_to_recycle_bin(group, session.kp)
 
 
 def bin_inside_the_group(kp):
@@ -154,25 +166,19 @@ def no_bin_id(kp):
 
 
 @pytest.mark.parametrize(
-    ("prepare", "row", "message"),
+    ("prepare", "message"),
     [
-        (bin_itself, 1, "The recycle bin can't be deleted."),
-        (already_inside, 4, "This group is already in the recycle bin."),
-        (bin_inside_the_group, 1, "The recycle bin is inside this group."),
-        (bin_is_the_root, 1, "This vault's recycle bin is damaged."),
-        (no_bin_id, 1, "This vault's recycle bin is damaged."),
+        (bin_inside_the_group, "The recycle bin is inside this group."),
+        (bin_is_the_root, "This vault's recycle bin is damaged."),
+        (no_bin_id, "This vault's recycle bin is damaged."),
     ],
 )
-async def test_groups_that_can_not_be_deleted(kp, vault, prepare, row, message):
+async def test_groups_that_can_not_be_deleted(kp, vault, prepare, message):
     prepare(kp)
     kp.save()
     before = vault.read_bytes()
     async with open_browser(vault) as (app, pilot):
-        if prepare is already_inside:  # open the recycle bin to see what it has
-            tree = app.screen.query_one(GroupTree)
-            tree.index = len(tree.children) - 1
-            await tree.action_open_group()
-        await delete(app, pilot, row)
+        await delete(app, pilot)
         assert messages(app) == [message]
     assert vault.read_bytes() == before
 
