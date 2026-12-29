@@ -4,6 +4,8 @@ from textual import events
 from textual.binding import Binding, BindingType
 from textual.widgets import Input
 
+from ..own_keys import run_own_key
+
 
 class TextInput(Input):
     """Text box: dark background, thin border, accent border when focused.
@@ -62,4 +64,5 @@ class TextInput(Input):
         if event.is_printable and not self._can_type():
             event.prevent_default()
             return
-        await super()._on_key(event)
+        if not await run_own_key(self, event):
+            await super()._on_key(event)

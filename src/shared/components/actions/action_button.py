@@ -4,6 +4,8 @@ from textual import events
 from textual.binding import Binding, BindingType
 from textual.widgets import Button
 
+from ..own_keys import run_own_key
+
 
 class ActionButton(Button):
     """Raised button: `primary` (accent color), `secondary` (gray) or `danger` (red).
@@ -134,6 +136,9 @@ class ActionButton(Button):
         )
         self.set_class(variant == "danger", "-danger")
         self.set_class(small, "-small")
+
+    async def on_key(self, event: events.Key) -> None:
+        await run_own_key(self, event)
 
     def on_click(self, event: events.Click) -> None:
         """Ignore the second click of a double click: it could press a button of a new window."""

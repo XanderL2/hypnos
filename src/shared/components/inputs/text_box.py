@@ -1,4 +1,7 @@
+from textual import events
 from textual.widgets import TextArea
+
+from ..own_keys import run_own_key
 
 
 class TextBox(TextArea):
@@ -44,6 +47,9 @@ class TextBox(TextArea):
         if action in ("undo", "redo") and self.read_only:
             return False
         return super().check_action(action, parameters)
+
+    async def on_key(self, event: events.Key) -> None:
+        await run_own_key(self, event)
 
     def _on_mode_changed(self, _) -> None:
         """Draw it again, with the cursor or without it."""

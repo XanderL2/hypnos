@@ -235,3 +235,30 @@ async def test_the_window_can_be_used_in_a_small_terminal(empty_vault, size):
 
         assert window.query_one("#title").size.width >= 10
         assert "Create" in text_of(app, "#pinned-keys")
+
+
+async def test_letters_deleted_just_before_saving_are_not_saved(empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        await fill(app, pilot, title="New", password="12345")
+        box = app.screen.query_one("#password", Input)
+        app.start_editing(box)
+        box.cursor_position = 5
+        await pilot.pause()
+        press_together(app, "backspace", "backspace", "ctrl+s")
+        await pilot.pause()
+
+    assert root_of(empty_vault).entries[0].password == "123"
+
+
+async def test_notes_deleted_just_before_saving_are_not_saved(empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        await fill(app, pilot, title="New", notes="123")
+        box = app.screen.query_one("#notes", TextArea)
+        app.start_editing(box)
+        await pilot.press("end")
+        await pilot.pause()
+        assert box.cursor_location == (0, 3)
+        press_together(app, "backspace", "backspace", "ctrl+s")
+        await pilot.pause()
+
+    assert root_of(empty_vault).entries[0].notes == "1"
