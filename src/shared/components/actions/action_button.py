@@ -1,4 +1,5 @@
-from typing import ClassVar, Literal
+from collections.abc import Callable
+from typing import ClassVar, Literal, Self
 
 from textual import events
 from textual.binding import Binding, BindingType
@@ -11,6 +12,9 @@ class ActionButton(Button):
     """Raised button: `primary` (accent color), `secondary` (gray) or `danger` (red).
 
     With `small` it is as tall as a `TextInput`, to put it next to one.
+
+    `when_pressed` runs at once. `Button.Pressed` arrives a bit later: a `^s` pressed
+    just after the button would save before it.
     """
 
     BINDINGS: ClassVar[list[BindingType]] = [
@@ -127,6 +131,7 @@ class ActionButton(Button):
         label: str = "",
         variant: Literal["primary", "secondary", "danger"] = "secondary",
         small: bool = False,
+        when_pressed: Callable[[], object] | None = None,
         **kwargs,
     ) -> None:
         super().__init__(
@@ -136,6 +141,12 @@ class ActionButton(Button):
         )
         self.set_class(variant == "danger", "-danger")
         self.set_class(small, "-small")
+        self._when_pressed = when_pressed
+
+    def press(self) -> Self:
+        if self._when_pressed is not None and not self.disabled and self.display:
+            self._when_pressed()
+        return super().press()
 
     async def on_key(self, event: events.Key) -> None:
         await run_own_key(self, event)

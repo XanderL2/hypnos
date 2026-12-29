@@ -1,9 +1,11 @@
 from pathlib import Path
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from shared.utils import password_strength, short_path
+from shared.utils import generate_password, password_strength, short_path
+from shared.utils.password_utils import SYMBOLS
 
 NAMES = st.text(
     st.characters(exclude_categories=["Cs"], exclude_characters="\0/"), min_size=1
@@ -34,3 +36,26 @@ def test_password_strength_is_from_0_to_5(password):
 @settings(max_examples=300, deadline=None)
 def test_a_longer_password_is_never_weaker(password, extra):
     assert password_strength(password + extra) >= password_strength(password)
+
+
+@given(length=st.integers(4, 200))
+def test_generated_passwords_have_all_the_kinds_of_characters(length):
+    password = generate_password(length)
+
+    assert len(password) == length
+    assert any(char.islower() for char in password)
+    assert any(char.isupper() for char in password)
+    assert any(char.isdigit() for char in password)
+    assert any(char in SYMBOLS for char in password)
+
+
+def test_generated_passwords_are_different_and_very_strong():
+    passwords = {generate_password() for _ in range(1000)}
+
+    assert len(passwords) == 1000
+    assert {password_strength(password) for password in passwords} == {5}
+
+
+def test_a_password_too_short_for_all_the_kinds_is_refused():
+    with pytest.raises(ValueError):
+        generate_password(3)

@@ -22,6 +22,7 @@ from shared.components import (
 )
 from shared.errors import FormError
 from shared.utils import (
+    generate_password,
     has_control_characters,
     password_strength,
     time_ago,
@@ -162,7 +163,12 @@ class EntryForm(VerticalScroll, can_focus=False):
                         select_on_focus=False,
                     )
                     yield ActionButton("show", id="show-password", small=True)
-                    yield ActionButton("↻ generate", id="generate", small=True)
+                    yield ActionButton(
+                        "↻ generate",
+                        id="generate",
+                        small=True,
+                        when_pressed=self._generate_password,
+                    )
                 yield StrengthMeter(id="strength")
 
             with Field("URL"):
@@ -228,7 +234,10 @@ class EntryForm(VerticalScroll, can_focus=False):
 
     @password.setter
     def password(self, password: str) -> None:
-        self.query_one("#password", PasswordBox).value = password
+        """With the cursor at the end: what is typed next doesn't go in the middle."""
+        box = self.query_one("#password", PasswordBox)
+        box.value = password
+        box.cursor_position = len(password)
 
     @property
     def url(self) -> str:
@@ -307,8 +316,6 @@ class EntryForm(VerticalScroll, can_focus=False):
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "anonymous":
             self.action_anonymous_username()
-        elif event.button.id == "generate":
-            self.action_generator()
         elif event.button.id == "show-password":
             self.action_toggle_password()
 
@@ -318,8 +325,13 @@ class EntryForm(VerticalScroll, can_focus=False):
 
     def action_generator(self) -> None:
         """`^g` is the generator in the whole app. Here it fills the password."""
-        # TODO: write a new password with `self.password = ...`
-        self.notify("Generate password: not available yet.", severity="warning")
+        self.app.run_after_typing(self._generate_password)
+
+    def _generate_password(self) -> None:
+        if not (self.is_attached and self.screen.is_active):  # just saved or closed
+            return
+        self.password = generate_password()
+        self.notify("New password generated.")
 
     def action_toggle_password(self) -> None:
         box = self.query_one("#password", PasswordBox)

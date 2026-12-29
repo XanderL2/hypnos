@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 import pytest
 from helpers import (
+    click,
     entries_of,
     entry_titles,
     messages,
@@ -235,6 +236,88 @@ async def test_the_window_can_be_used_in_a_small_terminal(empty_vault, size):
 
         assert window.query_one("#title").size.width >= 10
         assert "Create" in text_of(app, "#pinned-keys")
+
+
+@pytest.mark.parametrize("way", ["shortcut", "button"])
+async def test_a_generated_password_is_saved(empty_vault, way):
+    async with open_browser(empty_vault) as (app, pilot):
+        await fill(app, pilot, title="New", password="old")
+        if way == "shortcut":
+            await pilot.press("ctrl+g")
+        else:
+            await pilot.click("#generate")
+        await pilot.pause()
+
+        box = app.screen.query_one("#password", Input)
+        password = box.value
+        assert len(password) == 25
+        assert box.password  # it is still hidden
+        assert not any(password in message for message in messages(app))
+        await save(pilot)
+
+    assert root_of(empty_vault).entries[0].password == password
+
+
+@pytest.mark.parametrize("keys", [("Z", "Z"), ("backspace",), ("ctrl+u",)])
+async def test_keys_just_before_generating_do_not_change_the_new_password(
+    empty_vault, keys
+):
+    async with open_browser(empty_vault) as (app, pilot):
+        await fill(app, pilot, title="New", password="old password")
+        app.start_editing(app.screen.query_one("#password"))
+        await pilot.pause()
+        press_together(app, *keys, "ctrl+g")
+        await pilot.pause()
+
+        password = app.screen.query_one("#password", Input).value
+        assert len(password) == 25
+        await save(pilot)
+
+    assert root_of(empty_vault).entries[0].password == password
+
+
+async def test_generating_just_after_saving_does_not_change_what_is_saved(empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        await fill(app, pilot, title="New")
+        app.start_editing(app.screen.query_one("#password"))
+        await pilot.pause()
+        press_together(app, "m", "y", "ctrl+s", "ctrl+g")
+        await pilot.pause()
+        assert messages(app) == ["Entry created!"]
+
+    assert root_of(empty_vault).entries[0].password == "my"
+
+
+@pytest.mark.parametrize("way", ["enter", "click"])
+async def test_saving_just_after_the_generate_button_saves_the_new_password(
+    empty_vault, way
+):
+    async with open_browser(empty_vault) as (app, pilot):
+        await fill(app, pilot, title="New")
+        button = app.screen.query_one("#generate")
+        if way == "enter":
+            button.focus()
+            await pilot.pause()
+            press_together(app, "enter", "ctrl+s")
+        else:
+            click(app, *button.region.center)
+            press_together(app, "ctrl+s")
+        await pilot.pause()
+
+    assert len(root_of(empty_vault).entries[0].password) == 25
+
+
+async def test_the_cursor_is_at_the_end_of_the_generated_password(empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        await fill(app, pilot, title="New", password="old")
+        box = app.screen.query_one("#password", Input)
+        app.start_editing(box)
+        box.select_all()
+        await pilot.press("ctrl+g", "Z")
+        await pilot.pause()
+
+        assert len(box.value) == 26
+        assert box.value.endswith("Z")
 
 
 async def test_letters_deleted_just_before_saving_are_not_saved(empty_vault):
