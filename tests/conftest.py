@@ -1,6 +1,7 @@
 import json
 import shutil
 
+import copykitten
 import pytest
 from helpers import PASSWORD, make_it_quick, make_kdbx3_vault, make_vault, read_file
 from pykeepass import create_database
@@ -27,6 +28,47 @@ def app_data_file(tmp_path, monkeypatch):
     file.parent.mkdir()
     monkeypatch.setattr(app_data_operations, "APP_DATA_FILE", file)
     return file
+
+
+class FakeClipboard:
+    """What the tests use instead of the clipboard of the system."""
+
+    text = ""
+    is_broken = False
+
+    def __init__(self) -> None:
+        self.fail_next: list[str] = []
+        """Names of the functions that fail, once for each time they are here."""
+
+    def copy(self, text: str) -> None:
+        self._check("copy")
+        self.text = text
+
+    def paste(self) -> str:
+        self._check("paste")
+        if not self.text:
+            raise copykitten.CopykittenError
+        return self.text
+
+    def clear(self) -> None:
+        self._check("clear")
+        self.text = ""
+
+    def _check(self, name: str) -> None:
+        if name in self.fail_next:
+            self.fail_next.remove(name)
+            raise copykitten.CopykittenError
+        if self.is_broken:
+            raise copykitten.CopykittenError
+
+
+@pytest.fixture(autouse=True)
+def clipboard(monkeypatch):
+    """The clipboard of each test. The real one is never used."""
+    fake = FakeClipboard()
+    for name in ("copy", "paste", "clear"):
+        monkeypatch.setattr(copykitten, name, getattr(fake, name))
+    return fake
 
 
 @pytest.fixture(autouse=True)

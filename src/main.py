@@ -56,4 +56,8 @@ class MyApp(BaseApp):
 
 
 if __name__ == "__main__":
-    MyApp().run()
+    app = MyApp()
+    try:
+        app.run()
+    finally:  # also if there was an error while closing
+        app.system_clipboard.clear(attempts=5)

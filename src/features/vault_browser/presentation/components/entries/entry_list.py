@@ -133,8 +133,11 @@ class EntryList(Vertical):
         elif not getattr(entry, field):
             self.notify(f"This entry has no {field}.", severity="warning")
         else:
-            self.app.copy_to_clipboard(getattr(entry, field))
-            self.notify(f"{field.capitalize()} copied!")
+            self.app.copy_for_a_while(getattr(entry, field))
+            self.notify(
+                f"{field.capitalize()} copied! It will be removed from the clipboard "
+                f"in {self.app.CLIPBOARD_SECONDS} seconds."
+            )
 
     def _find_updated_entry(self) -> Entry | None:
         """The selected entry as it is in the vault: just after an edit the row is still the old one."""
