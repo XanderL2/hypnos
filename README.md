@@ -16,7 +16,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 
 # To develop the app
-pip install -r requeriments-dev.txt
+pip install -r requirements-dev.txt
 ```
 
 ## Run the app
