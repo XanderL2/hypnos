@@ -8,20 +8,13 @@ from helpers import (
     is_on_unlock_screen,
     messages,
     open_browser,
-    press_together,
-    read_file,
-    session_of,
     text_of,
     unlock,
     wait,
 )
-from lxml.builder import E
-from pykeepass import PyKeePass
 
 from core.app_data import AppDataOperations, RecentVault, ThemeName
 from features.settings import SettingsScreen
-from features.settings.data.identity_operations import IdentityOperations
-from features.settings.domain.settings_entities import Identity
 from features.settings.presentation.components.theme_card import ThemeCard
 from features.vault_browser import VaultBrowserScreen
 from main import MyApp
@@ -123,10 +116,9 @@ async def test_the_theme_changes_even_if_it_can_not_be_saved(app, monkeypatch):
         assert messages(app) == ["The theme could not be saved."]
 
 
-async def test_without_a_vault_there_is_only_the_theme(app):
+async def test_it_goes_back_to_the_unlock_screen(app):
     async with app.run_test(size=(120, 40)) as pilot:
         await open_settings(app, pilot)
-        assert not app.screen.query("IdentityFields")
         await pilot.press("q")
         await wait(pilot, 0.7)
         assert is_on_unlock_screen(app)
@@ -181,178 +173,7 @@ async def test_it_opens_in_a_small_terminal(vault_path, size):
             )
 
 
-# ── The identity ───────────────────────────────────────────────────
-
-ANA = Identity("Ana", "ana@example.com")
-SAVED = "◆ Encrypted inside the vault"
-
-
-def identity_in(path) -> Identity:
-    return IdentityOperations.get_identity(read_file(path))
-
-
-def note(app) -> str:
-    return text_of(app, "#identity-note")
-
-
-async def write_identity(app, pilot, identity) -> None:
-    app.screen.query_one("#name").value = identity.name
-    app.screen.query_one("#email").value = identity.email
-    await pilot.pause()
-
-
-async def test_it_is_written_with_the_keyboard_and_saved(vault_path):
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        await pilot.press("j", "j", "j", "j")  # after the four themes
-        assert app.focused.id == "name"
-        assert note(app) == SAVED
-
-        await pilot.press("enter", *"Ana t", "escape", "j", "enter", *"ana@b.c")
-        await pilot.pause()
-        assert "Not saved yet" in note(app)
-        assert app.theme == "hush"  # the `t` was text
-
-        await pilot.press("enter")
-        await pilot.pause()
-        assert messages(app) == ["Identity saved!"]
-        assert note(app) == SAVED
-    assert identity_in(vault_path) == Identity("Ana t", "ana@b.c")
-
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        assert app.screen.query_one("#name").value == "Ana t"
-
-
-@pytest.mark.parametrize("keys", [["ctrl+s"], ["colon", "w", "enter"]])
-async def test_the_ways_to_save_it(kdbx3_path, keys):
-    """Also in an old vault, without a place for the data of the programs."""
-    async with open_browser(kdbx3_path) as (app, pilot):
-        await open_settings(app, pilot)
-        await write_identity(app, pilot, ANA)
-        await pilot.press(*keys)
-        await pilot.pause()
-        assert messages(app) == ["Identity saved!"]
-    assert identity_in(kdbx3_path) == ANA
-    assert [e.title for e in read_file(kdbx3_path).entries] == ["Webmail"]
-
-
-async def test_without_changes_the_file_is_not_written(vault_path):
-    before = vault_path.read_bytes()
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        await write_identity(app, pilot, Identity("  ", ""))
-        await pilot.press("ctrl+s")
-        await pilot.pause()
-        assert messages(app) == []
-    assert vault_path.read_bytes() == before
-
-
-@pytest.mark.parametrize("email", ["ana", "ana@", "@b.c", "a b@c.d", "a@b@c"])
-async def test_a_wrong_email_is_not_saved(vault_path, email):
-    before = vault_path.read_bytes()
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        await write_identity(app, pilot, Identity("Ana", email))
-        await pilot.press("ctrl+s")
-        await pilot.pause()
-        assert messages(app) == ["Write a complete email, like ana@example.com."]
-    assert vault_path.read_bytes() == before
-
-
-async def test_the_identity_goes_back_if_it_can_not_be_saved(vault_path, monkeypatch):
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        await write_identity(app, pilot, ANA)
-        with monkeypatch.context() as patch:
-            patch.setattr(PyKeePass, "save", Mock(side_effect=OSError))
-            await pilot.press("ctrl+s")
-            await pilot.pause()
-        assert "could not be saved" in messages(app)[0]
-        assert "Not saved yet" in note(app)
-        assert IdentityOperations.get_identity(session_of(app).kp) == Identity()
-
-        await pilot.press("ctrl+s")
-        await pilot.pause()
-        assert note(app) == SAVED
-    assert identity_in(vault_path) == ANA
-
-
-async def test_changes_of_another_program_are_not_lost(vault_path):
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        other = read_file(vault_path)
-        other.add_group(other.root_group, "From KeePass")
-        other.save()
-        await write_identity(app, pilot, ANA)
-        await pilot.press("ctrl+s")
-        await pilot.pause()
-        assert messages(app)[0].startswith("Another program changed this vault.")
-    assert read_file(vault_path).find_groups(name="From KeePass")
-
-
-def test_the_data_of_other_programs_is_kept(kp):
-    custom_data = kp.tree.find("Meta/CustomData")
-    old_values = [item.findtext("Value") for item in custom_data]
-    custom_data.append(E.Item(E.Key("Other.Plugin"), E.Value("its data")))
-    IdentityOperations.change_identity(ANA, kp)
-    IdentityOperations.change_identity(Identity("Eva", ""), kp)
-    assert IdentityOperations.get_identity(kp) == Identity("Eva", "")
-    values = [item.findtext("Value") for item in custom_data]
-    assert values == [*old_values, "its data", "Eva"]
-
-
-async def test_the_text_is_not_readable_in_the_file(vault_path):
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        await write_identity(app, pilot, ANA)
-        await pilot.press("ctrl+s")
-        await pilot.pause()
-    assert b"ana@example.com" not in vault_path.read_bytes()
-
-
-async def test_spaces_of_another_program_are_not_a_change(kp, empty_vault):
-    IdentityOperations.change_identity(Identity(" Ana ", ""), kp)
-    kp.save()
-    async with open_browser(empty_vault) as (app, pilot):
-        await open_settings(app, pilot)
-        assert app.screen.query_one("#name").value == "Ana"
-        assert note(app) == SAVED
-
-
-async def test_invisible_letters_are_not_saved_in_the_email(vault_path):
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        await write_identity(app, pilot, Identity("", "ana\u200b@example.com"))
-        await pilot.press("ctrl+s")
-        await pilot.pause()
-        assert messages(app) == ["There are characters that can't be used."]
-
-
-@pytest.mark.parametrize(
-    "keys",
-    [
-        ["ctrl+s", "ctrl+l"],
-        ["ctrl+s", "escape", "q"],
-        ["escape", "ctrl+s"],
-        ["escape", "j", "ctrl+s", "q"],
-        ["enter", "ctrl+l"],
-        ["escape", "colon", "w", "enter", "ctrl+l"],
-    ],
-)
-async def test_fast_keys_do_not_lose_the_text(vault_path, keys):
-    """All of them wait together, as when the computer is slow."""
-    async with open_browser(vault_path) as (app, pilot):
-        await open_settings(app, pilot)
-        app.start_editing(app.screen.query_one("#name"))
-        await pilot.pause()
-        press_together(app, *"Ana", *keys)
-        await pilot.pause(0.8)
-    assert identity_in(vault_path).name == "Ana"
-
-
 async def test_settings_opened_from_its_own_help_is_the_same_one(vault_path):
-    """With two of them, the old one deleted what was saved in the new one."""
     async with open_browser(vault_path) as (app, pilot):
         await open_settings(app, pilot)
         first = app.screen
@@ -361,15 +182,6 @@ async def test_settings_opened_from_its_own_help_is_the_same_one(vault_path):
         await open_settings(app, pilot)
         assert app.screen is first
         assert sum(isinstance(s, SettingsScreen) for s in app.screen_stack) == 1
-
-
-async def test_the_note_is_seen_in_the_usual_terminal(vault_path):
-    async with open_browser(vault_path, size=(80, 24)) as (app, pilot):
-        await open_settings(app, pilot)
-        app.screen.query_one("#name").focus()
-        await wait(pilot, 0.5)
-        region = app.screen.query_one("#identity-note").region
-        assert app.screen.query_one("#scroll").region.contains_region(region)
 
 
 # ── The file of the theme ──────────────────────────────────────────
