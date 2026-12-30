@@ -31,6 +31,7 @@ SHORTCUT_GROUPS = [
             ("y", "Copy password"),
             ("Y", "Copy username"),
             ("v", "Show / hide"),
+            ("^d ^u", "Scroll details"),
             ("dd", "Delete"),
         ],
     ),
@@ -173,7 +174,7 @@ class HelpScreen(ModalScreen):
 
     def __init__(self) -> None:
         super().__init__()
-        self.VERTICAL_BREAKPOINTS = [(0, "-short"), (32, "-tall"), (38, "-very-tall")]
+        self.VERTICAL_BREAKPOINTS = [(0, "-short"), (32, "-tall"), (40, "-very-tall")]
 
     def compose(self) -> ComposeResult:
         with Panel(

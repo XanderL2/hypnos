@@ -36,7 +36,8 @@ def vault(kp, empty_vault):
     work = kp.add_group(kp.root_group, "Work")
     kp.add_group(work, "Sub")
     for name in ("one", "two"):
-        kp.add_entry(work, name, f"user-{name}", f"password-{name}")
+        notes = "a line\n" * 100
+        kp.add_entry(work, name, f"user-{name}", f"password-{name}", notes=notes)
     kp.trash_entry(kp.add_entry(work, "old", "", ""))
     kp.save()
     return empty_vault
@@ -98,6 +99,13 @@ EFFECTS: dict[tuple[str, str, str], list[tuple[list[str], Callable[[Any], bool]]
         (["v"], lambda app: text_of(app, "EntryDetails #password") == "password-one"),
         (["v"], lambda app: "password" not in text_of(app, "EntryDetails #password")),
     ],
+    ("Entries", "^d ^u", "Scroll details"): [
+        (
+            ["v", "ctrl+d"],
+            lambda app: app.screen.query_one("EntryDetails").scroll_y > 0,
+        ),
+        (["ctrl+u"], lambda app: app.screen.query_one("EntryDetails").scroll_y == 0),
+    ],
     ("Entries", "dd", "Delete"): [(["d", "d"], opens(DeleteEntryScreen))],
     ("Groups", "O", "New group"): [(["O"], opens(CreateGroupScreen))],
     ("Groups", "r", "Rename"): [(["r"], opens(RenameGroupScreen))],
@@ -157,7 +165,7 @@ async def go_to(place: str, app, pilot) -> None:
 async def test_each_shortcut_does_what_the_help_says(
     vault, clipboard, monkeypatch, shortcut
 ):
-    async with open_browser(vault) as (app, pilot):
+    async with open_browser(vault, size=(120, 24)) as (app, pilot):
         test_app: Any = app
         test_app.vault_path, test_app.copied, test_app.closed = vault, clipboard, False
         await go_to(shortcut[0], app, pilot)
@@ -188,7 +196,7 @@ def test_the_help_has_the_shortcuts_of_the_app_and_no_others():
 
 @pytest.mark.parametrize(
     "size",
-    [(80, 24), (74, 24), (73, 50), (50, 50), (49, 60), (120, 37), (120, 38), (160, 50)],
+    [(80, 24), (74, 24), (73, 50), (50, 50), (49, 60), (120, 39), (120, 40), (160, 50)],
 )
 async def test_every_shortcut_is_seen_complete(empty_vault, size):
     async with open_browser(empty_vault, size=size) as (app, pilot):

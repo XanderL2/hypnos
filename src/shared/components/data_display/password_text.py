@@ -3,6 +3,8 @@ from textual.content import Content
 from textual.reactive import reactive
 from textual.widget import Widget
 
+from shared.utils import printable
+
 
 class PasswordText(Widget):
     """Shows a password with digits and symbols in other colors, so it is easy to read."""
@@ -23,7 +25,7 @@ class PasswordText(Widget):
 
     def render(self) -> RenderResult:
         parts = []
-        for char in self.value:
+        for char in printable(self.value):
             if char.isdigit():
                 parts.append((char, "$password-digit"))
             elif char.isalpha() or char in "•—":

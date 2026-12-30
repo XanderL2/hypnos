@@ -1,19 +1,29 @@
+from datetime import date
+
 from textual.app import ComposeResult
 from textual.containers import VerticalScroll
 from textual.widgets import Label
 
 from features.entries import Entry
 from shared.components import Field, PasswordText
-from shared.utils import password_strength
+from shared.utils import password_strength, printable, visible_text
 
 from .strength_bar import StrengthBar
 
 HIDDEN_PASSWORD = "•" * 16
 """Always the same length, so it doesn't tell how long the password is."""
 
+MAX_NOTES_LENGTH = 400
+MAX_NOTES_LINES = 10
+
 
 class EntryDetails(VerticalScroll, can_focus=False):
-    """Dumb component: data of the chosen entry, on the right. The password is hidden until you ask to see it."""
+    """Dumb component: data of the chosen entry, on the right.
+
+    The password and the notes (they can have recovery codes) are hidden until you ask to see them.
+    """
+
+    SCOPED_CSS = False  # `.-short` is a class of the screen
 
     DEFAULT_CSS = """
     EntryDetails {
@@ -47,12 +57,16 @@ class EntryDetails(VerticalScroll, can_focus=False):
         display: block;
     }
 
-    EntryDetails #username, EntryDetails #url {
+    EntryDetails #username, EntryDetails #url, EntryDetails #expires, EntryDetails #notes {
         width: 100%;
     }
 
     EntryDetails #url {
         color: $accent;
+    }
+
+    .-short EntryDetails Field {
+        margin-bottom: 0;
     }
     """
 
@@ -69,27 +83,81 @@ class EntryDetails(VerticalScroll, can_focus=False):
             yield PasswordText(id="password")
             yield StrengthBar()
         yield Field("URL", Label(id="url", markup=False))
+        yield Field("Expires on", Label(id="expires", markup=False), id="expires-field")
+        yield Field("Notes", Label(id="notes", markup=False), id="notes-field")
 
     def show(self, entry: Entry | None, is_loose: bool = False) -> None:
         self._entry = entry
-        self._password_is_visible = False
         self.set_class(entry is None, "-empty")
         self.set_class(entry is not None and is_loose, "-no-group")
+        self.scroll_home(animate=False)
         if entry is None:
+            self.hide_password_and_notes()
             return
 
-        self.query_one("#title", Label).update(entry.title or "(no title)")
-        self.query_one("#username", Label).update(entry.username or "—")
-        self.query_one("#url", Label).update(entry.url or "—")
+        title = printable(entry.title) or "(no title)"
+        self.query_one("#title", Label).update(title)
+        self.query_one("#username", Label).update(printable(entry.username) or "—")
+        self.query_one("#url", Label).update(printable(entry.url) or "—")
         self.query_one(StrengthBar).level = password_strength(entry.password)
-        self._update_password()
+        self.query_one("#notes-field").display = self._has_notes()
+        self._update_expiry_date(entry.expires_on)
+        self.hide_password_and_notes()
 
     def toggle_password_visibility(self) -> None:
+        """The notes too."""
         self._password_is_visible = not self._password_is_visible
-        self._update_password()
+        self._update_hidden_texts()
 
-    def _update_password(self) -> None:
-        password = self._entry.password if self._entry else ""
-        if password and not self._password_is_visible:
-            password = HIDDEN_PASSWORD
-        self.query_one(PasswordText).value = password or "—"
+    def hide_password_and_notes(self) -> None:
+        self._password_is_visible = False
+        self._update_hidden_texts()
+
+    def _update_expiry_date(self, expires_on: date | None) -> None:
+        field = self.query_one("#expires-field", Field)
+        field.display = expires_on is not None
+        if expires_on is None:
+            return
+
+        self.query_one("#expires", Label).update(expires_on.isoformat())
+        if expires_on < date.today():
+            field.set_hint("✗ expired", "error")
+        elif expires_on == date.today():
+            field.set_hint("expires today", "error")  # KeePass can save the hour too
+        else:
+            field.set_hint("")
+
+    # An error report shows the variables: the password and the notes are never in one
+
+    def _update_hidden_texts(self) -> None:
+        entry = self._entry
+        password_text = self.query_one(PasswordText)
+        notes_label = self.query_one("#notes", Label)
+        notes_field = self.query_one("#notes-field", Field)
+
+        if entry is not None and self._password_is_visible:
+            password_text.value = entry.password or "—"
+            notes_label.update(self._start_of_notes())
+            notes_field.set_hint("")
+        else:
+            is_empty = entry is None or not entry.password
+            password_text.value = "—" if is_empty else HIDDEN_PASSWORD
+            notes_label.update(HIDDEN_PASSWORD)
+            notes_field.set_hint("v to see them")
+
+    def _has_notes(self) -> bool:
+        return self._entry is not None and any(map(visible_text, self._entry.notes))
+
+    def _start_of_notes(self) -> str:
+        """Without the blank lines around. Very long notes are read in the window to edit."""
+        if self._entry is None or not self._has_notes():
+            return ""
+
+        lines = self._entry.notes.rstrip().splitlines()
+        while lines and not lines[0].strip():
+            del lines[: next(i for i, line in enumerate(lines) if line.strip())]
+
+        start = "\n".join(lines[:MAX_NOTES_LINES])[:MAX_NOTES_LENGTH]
+        if start == "\n".join(lines):
+            return printable(start)
+        return f"{printable(start)}…\n(i to see all)"

@@ -1,8 +1,10 @@
 from pathlib import Path
+from typing import ClassVar
 from uuid import UUID
 
 from textual import getters
 from textual.app import ComposeResult
+from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.widgets import Input, ListView
@@ -37,6 +39,11 @@ class VaultBrowserScreen(Screen):
     """
 
     AUTO_FOCUS = ""
+
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("ctrl+d", "scroll_details(1)", "Scroll the details", show=False),
+        Binding("ctrl+u", "scroll_details(-1)", "Scroll the details", show=False),
+    ]
 
     DEFAULT_CSS = """
     VaultBrowserScreen #content {
@@ -152,6 +159,7 @@ class VaultBrowserScreen(Screen):
         self.query_one(RecycleBinView).display = recycle_bin
         self.query_one(EntryList).display = not recycle_bin
         self.query_one(EntryDetails).display = not recycle_bin
+        self.query_one(EntryDetails).hide_password_and_notes()
 
     # ── Search ─────────────────────────────────────────────────────────
 
@@ -228,6 +236,12 @@ class VaultBrowserScreen(Screen):
         self.query_one(GroupSidebar).choose_recycle_bin()
         await self._show_recycle_bin()
         self.query_one(RecycleBinView).enter()
+
+    def action_scroll_details(self, direction: int) -> None:
+        """`^d` and `^u` move half a page, like in vim. The details never have the focus."""
+        details = self.query_one(EntryDetails)
+        half_page = max(1, details.size.height // 2)
+        details.scroll_relative(y=direction * half_page, animate=False)
 
     def action_toggle_visibility(self) -> None:
         details = self.query_one(EntryDetails)

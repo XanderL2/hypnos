@@ -178,10 +178,12 @@ class EntriesOperations:
             return None
 
         expires_at = cls._read_time(kp_entry, "ExpiryTime")
-        try:
-            return expires_at.astimezone().date() if expires_at else None
-        except (ValueError, OverflowError):  # the first or the last day that exists
+        if expires_at is None:
             return None
+        try:
+            return expires_at.astimezone().date()
+        except (ValueError, OverflowError):  # the first or the last day that exists
+            return date.min if expires_at.year == date.min.year else None
 
     @staticmethod
     def _read_time(kp_entry: KpEntry, name: str) -> datetime | None:
