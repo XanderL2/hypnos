@@ -44,9 +44,6 @@ class EntryForm(VerticalScroll, can_focus=False):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("ctrl+g", "generator", "Generate", key_display="^g", priority=True),
         Binding(
-            "ctrl+a", "anonymous_username", "Anonymous", key_display="^a", priority=True
-        ),
-        Binding(
             "ctrl+r", "toggle_password", "Show / hide", key_display="^r", priority=True
         ),
     ]
@@ -150,14 +147,13 @@ class EntryForm(VerticalScroll, can_focus=False):
                         id="group",
                     )
 
-            with Field("Username", id="username-field"), Horizontal(classes="row"):
+            with Field("Username", id="username-field"):
                 yield TextInput(
                     entry.username if entry else "",
                     placeholder="username or email",
                     id="username",
                     select_on_focus=False,
                 )
-                yield ActionButton("↻ anonymous", id="anonymous", small=True)
 
             with Field("Password", id="password-field"):
                 with Horizontal(classes="row"):
@@ -228,10 +224,6 @@ class EntryForm(VerticalScroll, can_focus=False):
     @property
     def username(self) -> str:
         return self.query_one("#username", TextInput).value.strip()
-
-    @username.setter
-    def username(self, username: str) -> None:
-        self.query_one("#username", TextInput).value = username
 
     @property
     def password(self) -> str:
@@ -319,14 +311,8 @@ class EntryForm(VerticalScroll, can_focus=False):
     # ── Buttons and shortcuts ──────────────────────────────────────────
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "anonymous":
-            self.action_anonymous_username()
-        elif event.button.id == "show-password":
+        if event.button.id == "show-password":
             self.action_toggle_password()
-
-    def action_anonymous_username(self) -> None:
-        # TODO: write a made-up username with `self.username = ...`
-        self.notify("Anonymous username: not available yet.", severity="warning")
 
     def action_generator(self) -> None:
         """`^g` is the generator in the whole app. Here it fills the password."""
@@ -373,7 +359,7 @@ class EntryForm(VerticalScroll, can_focus=False):
             if self._entry is None or entry.id != self._entry.id
         )
         if not self.username:
-            field.set_hint("use ↻ anonymous to not repeat usernames")
+            field.set_hint("")
         elif times_used:
             entries = "entry" if times_used == 1 else "entries"
             field.set_hint(f"used in {times_used} more {entries}", "warning")
