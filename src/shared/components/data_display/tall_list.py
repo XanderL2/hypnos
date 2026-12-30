@@ -143,7 +143,7 @@ class TallList(ItemList):
         """Change only the rows from `start` to `stop` (not included). No row is selected after it."""
         self.index = None
         await self.remove_children(list(self.children[start:stop]))
-        if rows:
+        if rows and self.is_attached:  # not if the app is closing
             before = start if start < len(self.children) else None
             await self.mount(*rows, before=before)
 

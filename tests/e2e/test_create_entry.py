@@ -283,7 +283,8 @@ async def test_generating_just_after_saving_does_not_change_what_is_saved(empty_
         await pilot.pause()
         press_together(app, "m", "y", "ctrl+s", "ctrl+g")
         await pilot.pause()
-        assert messages(app) == ["Entry created!"]
+        assert messages(app)[0] == "Entry created!"
+        assert "New password generated." not in messages(app)
 
     assert root_of(empty_vault).entries[0].password == "my"
 

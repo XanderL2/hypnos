@@ -9,6 +9,7 @@ from helpers import (
     entry_titles,
     messages,
     open_browser,
+    press_together,
     read_file,
     root_of,
     session_of,
@@ -363,3 +364,23 @@ async def test_the_notes_of_another_program_are_not_changed(
         await edit(app, pilot, title="New")
 
     assert entries_of(read_file(empty_vault))[0].notes == notes
+
+
+async def test_leaving_the_box_just_before_saving_does_not_lose_the_text(
+    entry, empty_vault
+):
+    async with open_browser(empty_vault) as (app, pilot):
+        await pilot.press("i")
+        await pilot.pause()
+        press_together(app, *"ZZ", "escape", "ctrl+s")
+        await pilot.pause(0.5)
+    assert "ZZ" in entries_of(read_file(empty_vault))[0].title
+
+
+async def test_saving_and_quitting_at_once_saves_without_errors(entry, empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        await pilot.press("i")
+        await pilot.pause()
+        press_together(app, *"ZZ", "ctrl+s", "ctrl+q")
+        await pilot.pause(0.5)
+    assert "ZZ" in entries_of(read_file(empty_vault))[0].title

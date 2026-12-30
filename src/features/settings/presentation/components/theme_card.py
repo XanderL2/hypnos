@@ -24,6 +24,7 @@ class ThemeCard(Vertical, can_focus=True):
         color: $fg-secondary;
 
         & > .theme--drawing { height: 6; padding: 0 1; }
+        & > .theme--name { height: 1; text-wrap: nowrap; text-overflow: ellipsis; }
         &:hover { background: $bg-surface; }
         &.-chosen { color: $fg; text-style: bold; }
         &:focus { color: $accent; border: solid $accent; }

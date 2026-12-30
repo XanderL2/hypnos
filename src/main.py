@@ -45,19 +45,22 @@ class MyApp(BaseApp):
     def on_mount(self) -> None:
         self.push_screen(UnlockVaultScreen())
 
-    def action_lock_vault(self) -> None:
+    async def action_lock_vault(self) -> None:
         """Lock the vault, also when there are windows open on top of it."""
         if self.vault_session is not None:
             while self.screen.is_modal or isinstance(self.screen, SettingsScreen):
                 self.pop_screen()
-        self.action_feature("lock", "Lock")
+        await self.action_feature("lock", "Lock")
 
     def action_open_help(self) -> None:
         if not isinstance(self.screen, HelpScreen):
             self.push_screen(HelpScreen())
 
     def action_open_settings(self) -> None:
-        if not isinstance(self.screen, SettingsScreen):
+        if any(isinstance(screen, SettingsScreen) for screen in self.screen_stack):
+            while not isinstance(self.screen, SettingsScreen):
+                self.pop_screen()  # like the help, that can be open on top of it
+        else:
             self.push_screen(SettingsScreen())
 
 

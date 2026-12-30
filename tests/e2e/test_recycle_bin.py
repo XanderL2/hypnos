@@ -24,6 +24,7 @@ from textual.widgets import ListView, Select
 
 from core.vault import VaultOperations
 from features.groups.presentation.create_group_screen import CreateGroupScreen
+from features.recycle_bin import RecycleBinOperations
 from features.recycle_bin.presentation.components.deleted_row import (
     DeletedRow,
     title_of,
@@ -49,7 +50,7 @@ def vault(kp, empty_vault):
 
 async def open_bin(app, pilot) -> None:
     assert isinstance(app.screen, VaultBrowserScreen)
-    app.screen.action_open_recycle_bin()
+    await app.screen.action_open_recycle_bin()
     await pilot.pause()
 
 
@@ -362,3 +363,23 @@ async def test_0_with_a_window_open_does_not_open_it_behind(vault_path):
         await pilot.pause()
         assert app.screen is window
         assert not app.screen_stack[-2].query_one("RecycleBinView").display
+
+
+@pytest.mark.parametrize("was_open", [False, True])
+async def test_0_and_a_fast_u_restore_the_first_item(vault, was_open):
+    """It restored the one that was first the last time, or it said that the bin was empty."""
+    async with open_browser(vault) as (app, pilot):
+        if was_open:
+            await open_bin(app, pilot)
+            app.screen.query_one("GroupTree").index = 1
+            await pilot.pause()
+        session = session_of(app)
+        mail = session.opened_vault.root.sub_groups[0]
+        RecycleBinOperations.move_group_to_recycle_bin(mail, session.kp)
+        app.refresh_vault_session()
+        await pilot.pause()
+
+        first = RecycleBinOperations.get_deleted_items(session.kp)[0]
+        press_together(app, "0", "u")
+        await pilot.pause(0.5)
+        assert messages(app) == [f"«{title_of(first)}» restored!"]

@@ -1,9 +1,9 @@
 import asyncio
-from collections.abc import Callable
 from contextlib import suppress
 from typing import ClassVar
 
 from textual import events
+from textual._callback import invoke
 from textual.app import App
 from textual.await_complete import AwaitComplete
 from textual.binding import Binding, BindingsMap, BindingType
@@ -81,8 +81,8 @@ class VimApp(App):
     SEQUENCE_TIMEOUT = 0.5
     """Seconds to wait for the next key of a sequence (like the second `g` of `gg`)."""
 
-    SEARCH_TIMEOUT = 2
-    """The most seconds that the keys wait for the results of a search."""
+    ANSWER_TIMEOUT = 2
+    """The most seconds that a key waits for the answer to the one before."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -102,16 +102,27 @@ class VimApp(App):
     # a fast `y` could copy the password of the row that was selected before.
 
     async def on_event(self, event: events.Event) -> None:
-        is_new = isinstance(event, events.InputEvent) and not event.is_forwarded
-        if is_new and isinstance(event, events.MouseDown):
+        if not isinstance(event, events.InputEvent) or event.is_forwarded:
+            await super().on_event(event)
+            return
+
+        is_enter = isinstance(event, events.Key) and event.key == "enter"
+        is_text = isinstance(event, (events.Key, events.Paste)) and self.is_typing()
+        target = self.focused if is_text or is_enter else None
+
+        if is_text and is_enter and self._is_footer_prompt(target):
+            await self._submit_prompt()
+            return
+        if isinstance(event, events.MouseDown):
             self._pressed_row = self._row_at(event)
 
         await super().on_event(event)
 
-        if is_new and isinstance(event, events.MouseUp):
+        if isinstance(event, events.MouseUp):
             self._select_clicked_row(event)
-        elif is_new and isinstance(event, events.Key) and event.key == "enter":
-            await self._wait_for_search()
+            target = self._button_at(event)
+        if target is not None and (is_text or isinstance(target, Button)):
+            await self._wait_for(target, and_its_screen=is_text and is_enter)
 
     def _row_at(self, event: events.MouseEvent) -> ListItem | None:
         try:
@@ -128,26 +139,35 @@ class VimApp(App):
         if isinstance(row.parent, ListView):
             row.parent.index = row.parent.children.index(row)
 
-    async def _wait_for_search(self) -> None:
-        """Until the screen has the results of its own search box, and has left the box."""
-        search = self._prompt_input
-        if self._prompt != "/" or search is None or search is not self.focused:
-            return
+    def _button_at(self, event: events.MouseEvent) -> Button | None:
+        try:
+            widget, _ = self.get_widget_at(event.x, event.y)
+        except NoWidget:
+            return None
+        return widget if isinstance(widget, Button) else None
 
-        # The box answers the enter with a message to itself, that goes up to the screen
-        # one parent at a time. We go behind it, so the box is twice
-        path = [search, *search.ancestors_with_self[:-1]]
+    async def _wait_for(self, widget: Widget, and_its_screen: bool) -> None:
+        """Until it has the key, so a `^s` or an `esc` just after it doesn't lose the text.
+
+        With `and_its_screen`, also until the screen has answered to its enter: it has
+        saved the form, or it has the results of the search.
+        """
+        path = [widget]
+        if and_its_screen:
+            # A text box answers with a message to itself, that goes up to the screen one
+            # parent at a time. We go behind it, so the box is twice
+            path += widget.ancestors_with_self[:-1]
         finished = asyncio.Event()
 
         def go_up() -> None:
-            if path:
-                path.pop(0).call_later(go_up)
-            else:
-                finished.set()
+            while path:
+                if path.pop(0).call_later(go_up):  # False if it is closed
+                    return
+            finished.set()
 
         go_up()
         with suppress(TimeoutError):
-            await asyncio.wait_for(finished.wait(), self.SEARCH_TIMEOUT)
+            await asyncio.wait_for(finished.wait(), self.ANSWER_TIMEOUT)
 
     # ── Modes ──────────────────────────────────────────────────────────
 
@@ -174,16 +194,6 @@ class VimApp(App):
         return self._open_dropdown() is not None or (
             self.is_editing() and isinstance(self.focused, (Input, TextArea))
         )
-
-    def run_after_typing(self, callback: Callable[[], object]) -> None:
-        """Run it when the focused element has all the keys that were typed before.
-
-        A shortcut like `^s` can run before the last letters are in the text box.
-        """
-        if self.focused is None:
-            callback()
-        else:
-            self.focused.call_later(callback)
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "leave_item":
@@ -368,7 +378,7 @@ class VimApp(App):
 
     # ── Features that each component or screen can offer ───────────────
 
-    def action_feature(self, name: str, label: str) -> None:
+    async def action_feature(self, name: str, label: str) -> None:
         """Run `action_<name>` of the closest one that has it, or say it is not available yet.
 
         It looks in the focused element, then in the components around it and last in the screen.
@@ -380,7 +390,7 @@ class VimApp(App):
         for place in places:
             method = getattr(place, f"action_{name}", None)
             if method is not None:
-                method()
+                await invoke(method)
                 return
         self.notify(f"{label}: not available here yet.", severity="warning")
 
@@ -429,15 +439,19 @@ class VimApp(App):
         footers = self.screen.query(AppFooter)
         return footers.first() if footers else None
 
-    async def on_input_submitted(self, event: Input.Submitted) -> None:
-        if self._prompt is None or event.input is not self._prompt_input:
-            return
-        event.stop()
-        symbol, text = self._prompt, event.value.strip()
+    def _is_footer_prompt(self, widget: Widget) -> bool:
         footer = self._footer()
-        if footer is None or not footer.prompt_is_open:
-            self._close_prompt()
-            return
+        return (
+            footer is not None
+            and footer.prompt_is_open
+            and widget is self._prompt_input
+            and footer in widget.ancestors
+        )
+
+    async def _submit_prompt(self) -> None:
+        """Enter in the prompt of the footer."""
+        symbol = self._prompt
+        text = self._prompt_input.value.strip() if self._prompt_input else ""
         self._close_prompt()
         if symbol == "/":
             self._last_search = text

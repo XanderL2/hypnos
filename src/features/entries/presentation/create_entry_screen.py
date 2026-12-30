@@ -67,9 +67,6 @@ class CreateEntryScreen(ModalScreen):
 
     def action_save(self) -> None:
         """Runs with the button, `^s`, `:w` and enter."""
-        self.app.run_after_typing(self._create_entry)
-
-    def _create_entry(self) -> None:
         session = self.app.vault_session
 
         if session is None or not self.is_active:

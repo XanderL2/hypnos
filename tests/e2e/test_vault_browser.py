@@ -228,7 +228,7 @@ async def test_the_recycle_bin_opened_just_after_choosing_a_group(vault_with_bin
     async with open_browser(vault_with_bin) as (app, pilot):
         assert isinstance(app.screen, VaultBrowserScreen)
         app.screen.query_one(GroupTree).index = 2
-        app.screen.action_open_recycle_bin()
+        await app.screen.action_open_recycle_bin()
         await pilot.pause()
         assert deleted_titles(app) == ["C"]
 

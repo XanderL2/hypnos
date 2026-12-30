@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Callable
 
 from pykeepass.pykeepass import PyKeePass
@@ -57,15 +58,25 @@ class RecycleBinView(Horizontal):
         yield DeletedList()
         yield DeletedDetails(self._root_group(), classes="-empty")
 
+    def __init__(self) -> None:
+        super().__init__()
+        self._drawing = asyncio.Lock()
+
     async def on_mount(self) -> None:
         self.display = False  # the vault browser shows it when you open it
         self.watch(self.app, "vault_session", self._on_session_changed, init=False)
-        await self._show_items()
 
     async def _on_session_changed(self) -> None:
         if self.app.vault_session is not None:
             self.query_one(DeletedDetails).show_groups(self._root_group())
-            await self._show_items()
+            await self.show_items()
+
+    async def show_items(self) -> None:
+        """Also when it is opened: a fast `dd` must not find the items of before."""
+        async with self._drawing:
+            if self.display:  # with many items it is slow
+                await self.query_one(DeletedList).show(self._deleted_items())
+                self._show_details()
 
     def enter(self) -> None:
         """Put the focus on the list, ready to move with j/k."""
@@ -139,15 +150,6 @@ class RecycleBinView(Horizontal):
         return RestoreItem(
             item=item, parent_group=self.query_one(DeletedDetails).parent_group
         )
-
-    async def on_show(self) -> None:
-        await self._show_items()
-
-    async def _show_items(self) -> None:
-        if not self.display:  # with many items it is slow
-            return
-        await self.query_one(DeletedList).show(self._deleted_items())
-        self._show_details()
 
     def _show_details(self) -> None:
         self.query_one(DeletedDetails).show(self._selected_item)

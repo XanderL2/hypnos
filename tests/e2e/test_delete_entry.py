@@ -87,7 +87,7 @@ async def test_the_entry_goes_to_the_recycle_bin_as_it_was(kp, vault):
 async def test_it_can_be_restored_from_the_recycle_bin(vault):
     async with open_browser(vault) as (app, pilot):
         await delete(app, pilot)
-        app.screen.action_open_recycle_bin()
+        await app.screen.action_open_recycle_bin()
         await pilot.pause()
         await pilot.press("u")
         await pilot.pause()
@@ -213,7 +213,7 @@ async def test_without_the_id_of_a_recycle_bin_one_is_created(kp, vault, prepare
 
 
 async def search_with_the_recycle_bin_open(app, pilot) -> None:
-    app.screen.action_open_recycle_bin()
+    await app.screen.action_open_recycle_bin()
     await pilot.pause()
     await pilot.press("slash", *"user", "enter")
     await pilot.pause()

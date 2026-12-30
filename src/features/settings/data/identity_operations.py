@@ -29,7 +29,7 @@ class IdentityOperations:
     @classmethod
     def _read(cls, key: str, kp: PyKeePass) -> str:
         items = cls._find_items(key, kp)
-        return (items[0].findtext("Value") or "") if items else ""
+        return (items[0].findtext("Value") or "").strip() if items else ""
 
     @classmethod
     def _write(cls, key: str, value: str, kp: PyKeePass) -> None:

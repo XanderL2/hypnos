@@ -136,12 +136,13 @@ class VaultBrowserScreen(Screen):
         self._show_part(recycle_bin=False)
         await self.query_one(EntryList).show(title, entries, keep_selected)
 
-    def _show_recycle_bin(self) -> None:
+    async def _show_recycle_bin(self) -> None:
         recycle_bin = self.query_one(GroupSidebar).recycle_bin
         self._shown_group = recycle_bin.id if recycle_bin else None
         with self.prevent(Input.Changed):
             self.search_input().value = ""
         self._show_part(recycle_bin=True)
+        await self.query_one(RecycleBinView).show_items()
 
     def _show_part(self, recycle_bin: bool) -> None:
         """Show the recycle bin, or the entries with their details."""
@@ -165,7 +166,7 @@ class VaultBrowserScreen(Screen):
         elif row is not None:
             await self._show_entries(row.title, row.entries)
         else:
-            self._show_recycle_bin()
+            await self._show_recycle_bin()
 
     async def _show_results(self, keep_selected: bool = False) -> None:
         text = self.search_input().value.strip().lower()
@@ -220,9 +221,9 @@ class VaultBrowserScreen(Screen):
         """`r` works on the whole screen, not only on the groups."""
         self.query_one(GroupSidebar).action_rename_group()
 
-    def action_open_recycle_bin(self) -> None:
+    async def action_open_recycle_bin(self) -> None:
         self.query_one(GroupSidebar).choose_recycle_bin()
-        self._show_recycle_bin()
+        await self._show_recycle_bin()
         self.query_one(RecycleBinView).enter()
 
     def action_toggle_visibility(self) -> None:

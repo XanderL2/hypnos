@@ -3,6 +3,7 @@ import signal
 from contextlib import suppress
 from functools import partial
 
+from textual.await_complete import AwaitComplete
 from textual.reactive import reactive
 
 from core.app_data import AppData, AppDataOperations, RecentVault, ThemeName
@@ -58,7 +59,7 @@ class BaseApp(VimApp):
         self.mutate_reactive(BaseApp.app_data)
 
         try:
-            AppDataOperations.save(self.app_data)
+            AppDataOperations.add_recent_vault(recent_vault)
         except OSError:
             self.notify(
                 "The recent vaults list could not be saved.", severity="warning"
@@ -128,15 +129,39 @@ class BaseApp(VimApp):
     # Themes
     def change_theme(self, name: ThemeName) -> None:
         """Textual paints the app again. It is also the theme for the next time."""
-        if name == self.theme:
-            return
-
         self.theme = name
         self.app_data.preferences.theme = name
         try:
-            AppDataOperations.save(self.app_data)
+            AppDataOperations.change_theme(name)
         except OSError:
             self.notify("The theme could not be saved.", severity="warning")
+
+    def refresh_css(self, animate: bool = True) -> None:
+        """Like the one of Textual, but the screens that are not seen wait for `pop_screen`.
+
+        With a big vault behind, each change of theme took more than a second.
+        """
+        if not self.screen_stack:
+            super().refresh_css(animate)
+            return
+
+        self.stylesheet.set_variables(self.get_css_variables())
+        self.stylesheet.reparse()
+        self.stylesheet.update(self, animate=animate)
+        if self.screen.is_mounted:
+            self.screen._refresh_layout(self.size)
+        self.screen._css_update_count = self._css_update_count
+        if self.screen.styles.background.a == 1:  # it covers the others
+            return
+        for screen in self._background_screens:
+            self.stylesheet.update(screen, animate=animate)
+            screen._css_update_count = self._css_update_count
+
+    def pop_screen(self) -> AwaitComplete:
+        closing = super().pop_screen()
+        if self.screen._css_update_count != self._css_update_count:
+            self.refresh_css(animate=False)
+        return closing
 
     def _register_themes(self) -> None:
         for name in list(self.available_themes):

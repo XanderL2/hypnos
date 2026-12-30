@@ -47,6 +47,9 @@ class SettingsScreen(Screen):
     SettingsScreen Panel {
         margin-bottom: 1;
     }
+
+    /* Small terminals, like 80x24 */
+    SettingsScreen.-short Panel > .panel--body { padding: 0 2; }
     """
 
     def compose(self) -> ComposeResult:
@@ -87,9 +90,6 @@ class SettingsScreen(Screen):
 
     def action_save(self) -> None:
         """Runs with `^s`, `:w` and enter."""
-        self.app.run_after_typing(self._save_identity)
-
-    def _save_identity(self) -> None:
         session = self.app.vault_session
         if session is None or not self.is_active:
             return

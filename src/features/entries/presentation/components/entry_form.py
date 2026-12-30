@@ -167,7 +167,7 @@ class EntryForm(VerticalScroll, can_focus=False):
                         "↻ generate",
                         id="generate",
                         small=True,
-                        when_pressed=self._generate_password,
+                        when_pressed=self.action_generator,
                     )
                 yield StrengthMeter(id="strength")
 
@@ -325,9 +325,6 @@ class EntryForm(VerticalScroll, can_focus=False):
 
     def action_generator(self) -> None:
         """`^g` is the generator in the whole app. Here it fills the password."""
-        self.app.run_after_typing(self._generate_password)
-
-    def _generate_password(self) -> None:
         if not (self.is_attached and self.screen.is_active):  # just saved or closed
             return
         self.password = generate_password()

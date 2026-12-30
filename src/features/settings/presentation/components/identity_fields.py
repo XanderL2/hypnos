@@ -6,7 +6,7 @@ from textual.widgets import Label
 
 from shared.components import Field, TextInput
 from shared.errors import FormError
-from shared.utils import has_control_characters
+from shared.utils import has_control_characters, visible_text
 
 from ...domain.settings_entities import Identity
 
@@ -73,7 +73,8 @@ class IdentityFields(Vertical):
     def check_data(self) -> None:
         """Raise a `FormError` with the first problem. Both can be empty."""
         identity = self.identity
-        if has_control_characters(identity.name + identity.email):
+        has_hidden_letters = visible_text(identity.email) != identity.email
+        if has_hidden_letters or has_control_characters(identity.name + identity.email):
             raise FormError("There are characters that can't be used.")
         if identity.email and not re.fullmatch(r"[^@\s]+@[^@\s]+", identity.email):
             raise FormError("Write a complete email, like ana@example.com.")

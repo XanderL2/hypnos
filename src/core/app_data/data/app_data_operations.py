@@ -24,8 +24,11 @@ class AppDataOperations:
     """Reads and writes the app data file (JSON). It works with the data only, no UI."""
 
     @classmethod
-    def read_data_from_json(cls) -> AppData:
-        """The saved app data. What is missing or broken gets its default value."""
+    def read_data_from_json(cls, with_missing_vaults: bool = False) -> AppData:
+        """The saved app data. What is missing or broken gets its default value.
+
+        The recent vaults that are not there now can be in a disconnected drive.
+        """
 
         try:
             with open(APP_DATA_FILE, "r", encoding="utf-8") as file:
@@ -39,8 +42,24 @@ class AppDataOperations:
 
         return AppData(
             preferences=cls._preferences_from_dict(raw_data.get("preferences")),
-            recent_vaults=cls._recent_vaults_from_dicts(raw_data.get("recent_vaults")),
+            recent_vaults=cls._recent_vaults_from_dicts(
+                raw_data.get("recent_vaults"), with_missing_vaults
+            ),
         )
+
+    # These two read the file again: another window of the app can have changed it
+
+    @classmethod
+    def change_theme(cls, theme: ThemeName) -> None:
+        app_data = cls.read_data_from_json(with_missing_vaults=True)
+        app_data.preferences.theme = theme
+        cls.save(app_data)
+
+    @classmethod
+    def add_recent_vault(cls, recent_vault: RecentVault) -> None:
+        app_data = cls.read_data_from_json()
+        app_data.add_recent_vault(recent_vault)
+        cls.save(app_data)
 
     @classmethod
     def save(cls, app_data: AppData) -> None:
@@ -69,7 +88,9 @@ class AppDataOperations:
             return Preferences()
 
     @classmethod
-    def _recent_vaults_from_dicts(cls, raw_recent_vaults: object) -> deque[RecentVault]:
+    def _recent_vaults_from_dicts(
+        cls, raw_recent_vaults: object, with_missing: bool
+    ) -> deque[RecentVault]:
         recent_vaults = deque(maxlen=MAX_RECENT_VAULTS)
 
         if not isinstance(raw_recent_vaults, list):
@@ -81,7 +102,7 @@ class AppDataOperations:
             except (KeyError, TypeError, ValueError):  # skip only the broken one
                 continue
 
-            if cls.vault_exists(recent_vault.path):
+            if with_missing or cls.vault_exists(recent_vault.path):
                 recent_vaults.append(recent_vault)
 
         return recent_vaults

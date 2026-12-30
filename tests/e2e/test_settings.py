@@ -8,6 +8,7 @@ from helpers import (
     is_on_unlock_screen,
     messages,
     open_browser,
+    press_together,
     read_file,
     session_of,
     text_of,
@@ -17,7 +18,7 @@ from helpers import (
 from lxml.builder import E
 from pykeepass import PyKeePass
 
-from core.app_data import AppDataOperations, ThemeName
+from core.app_data import AppDataOperations, RecentVault, ThemeName
 from features.settings import SettingsScreen
 from features.settings.data.identity_operations import IdentityOperations
 from features.settings.domain.settings_entities import Identity
@@ -308,3 +309,124 @@ async def test_the_text_is_not_readable_in_the_file(vault_path):
         await pilot.press("ctrl+s")
         await pilot.pause()
     assert b"ana@example.com" not in vault_path.read_bytes()
+
+
+async def test_spaces_of_another_program_are_not_a_change(kp, empty_vault):
+    IdentityOperations.change_identity(Identity(" Ana ", ""), kp)
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await open_settings(app, pilot)
+        assert app.screen.query_one("#name").value == "Ana"
+        assert note(app) == SAVED
+
+
+async def test_invisible_letters_are_not_saved_in_the_email(vault_path):
+    async with open_browser(vault_path) as (app, pilot):
+        await open_settings(app, pilot)
+        await write_identity(app, pilot, Identity("", "ana\u200b@example.com"))
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        assert messages(app) == ["There are characters that can't be used."]
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [
+        ["ctrl+s", "ctrl+l"],
+        ["ctrl+s", "escape", "q"],
+        ["escape", "ctrl+s"],
+        ["escape", "j", "ctrl+s", "q"],
+        ["enter", "ctrl+l"],
+        ["escape", "colon", "w", "enter", "ctrl+l"],
+    ],
+)
+async def test_fast_keys_do_not_lose_the_text(vault_path, keys):
+    """All of them wait together, as when the computer is slow."""
+    async with open_browser(vault_path) as (app, pilot):
+        await open_settings(app, pilot)
+        app.start_editing(app.screen.query_one("#name"))
+        await pilot.pause()
+        press_together(app, *"Ana", *keys)
+        await pilot.pause(0.8)
+    assert identity_in(vault_path).name == "Ana"
+
+
+async def test_settings_opened_from_its_own_help_is_the_same_one(vault_path):
+    """With two of them, the old one deleted what was saved in the new one."""
+    async with open_browser(vault_path) as (app, pilot):
+        await open_settings(app, pilot)
+        first = app.screen
+        await pilot.press("question_mark")
+        await pilot.pause()
+        await open_settings(app, pilot)
+        assert app.screen is first
+        assert sum(isinstance(s, SettingsScreen) for s in app.screen_stack) == 1
+
+
+async def test_the_note_is_seen_in_the_usual_terminal(vault_path):
+    async with open_browser(vault_path, size=(80, 24)) as (app, pilot):
+        await open_settings(app, pilot)
+        app.screen.query_one("#name").focus()
+        await wait(pilot, 0.5)
+        region = app.screen.query_one("#identity-note").region
+        assert app.screen.query_one("#scroll").region.contains_region(region)
+
+
+# ── The file of the theme ──────────────────────────────────────────
+
+
+async def test_another_window_of_the_app_does_not_lose_its_changes(
+    app, home, vault_path
+):
+    other_vault = home / "other.kdbx"
+    other_vault.touch()
+    async with app.run_test(size=(120, 40)) as pilot:
+        AppDataOperations.add_recent_vault(RecentVault(other_vault))
+        app.change_theme(ThemeName.NORD)
+        AppDataOperations.change_theme(ThemeName.DRACULA)
+        await unlock(pilot, vault_path)
+    data = AppDataOperations.read_data_from_json()
+    assert data.preferences.theme == "dracula"
+    assert [v.path for v in data.recent_vaults] == [vault_path, other_vault]
+
+
+async def test_the_theme_does_not_forget_the_vaults_of_a_disconnected_drive(
+    app_data_file, home, save_recent_vaults
+):
+    save_recent_vaults(home / "usb" / "v.kdbx")
+    AppDataOperations.change_theme(ThemeName.DRACULA)
+    data = json.loads(app_data_file.read_text())
+    assert [v["path"] for v in data["recent_vaults"]] == [str(home / "usb/v.kdbx")]
+
+
+async def test_a_theme_that_was_not_saved_can_be_chosen_again(app, monkeypatch):
+    async with app.run_test(size=(120, 40)) as pilot:
+        await open_settings(app, pilot)
+        with monkeypatch.context() as patch:
+            patch.setattr(AppDataOperations, "save", Mock(side_effect=OSError))
+            await pilot.press("t")
+            await pilot.pause()
+        assert saved_theme() == "hush"
+        await pilot.press("enter")
+        await pilot.pause()
+        assert saved_theme() == "nord"
+
+
+async def test_the_windows_behind_change_too(vault_path):
+    """A window over the vault, and the settings over both."""
+    pictures = []
+    for theme_at_start in (False, True):
+        async with open_browser(vault_path) as (app, pilot):
+            if theme_at_start:
+                assert app.theme == "nord"
+            await pilot.press("d", "d")
+            await pilot.pause()
+            if not theme_at_start:
+                app.action_open_settings()
+                await pilot.pause()
+                await pilot.press("t", "q")
+            await wait(pilot, 0.8)
+            app.screen.query_one("#cancel").focus()
+            await wait(pilot, 0.3)
+            pictures.append(painted(app))
+    assert pictures[0] == pictures[1]
