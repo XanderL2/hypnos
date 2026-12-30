@@ -36,4 +36,4 @@ class Brand(Vertical):
         random_logo = random.choice(LOGOS)
 
         yield Static(random_logo, id="logo")
-        yield Static("secrets that make no noise", id="tagline")
+        yield Static("KeePass abstraction for your terminal", id="tagline")
