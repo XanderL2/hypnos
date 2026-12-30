@@ -3,11 +3,12 @@ from datetime import UTC, datetime
 from typing import Any
 
 from lxml.builder import E
+from lxml.etree import SubElement
 from pykeepass.entry import Entry as KpEntry
 from pykeepass.group import Group as KpGroup
 from pykeepass.pykeepass import PyKeePass
 
-from features.entries import EntriesOperations
+from features.entries import EntriesOperations, Entry
 from features.groups import Group, GroupOperations
 from shared.kp_tools import attachments_in, delete_unused_attachments, move_item
 
@@ -60,6 +61,18 @@ class RecycleBinOperations:
         move_item(kp_group, recycle_bin, now)
 
     @classmethod
+    def move_entry_to_recycle_bin(cls, entry: Entry, kp: PyKeePass) -> None:
+        """Creates the recycle bin if the vault has none."""
+        kp_entry = EntriesOperations.find_kp_entry(entry.id, kp)
+        cls._check_id_is_unique(kp_entry, kp)
+        if cls._is_deleted(kp_entry, kp):
+            raise RecycleBinError("This entry is already in the recycle bin.")
+
+        now = datetime.now(UTC)
+        recycle_bin = cls._find_recycle_bin(kp) or cls._create_recycle_bin(kp, now)
+        move_item(kp_entry, recycle_bin, now)
+
+    @classmethod
     def restore(cls, restore_data: RestoreItem, kp: PyKeePass) -> None:
         kp_item = cls._find_deleted(restore_data.item, kp)
         parent_group = GroupOperations.find_kp_group(restore_data.parent_group.id, kp)
@@ -87,6 +100,9 @@ class RecycleBinOperations:
     # ---- Private Methods -----
     @staticmethod
     def _find_recycle_bin(kp: PyKeePass) -> KpGroup | None:
+        if not (kp.tree.findtext("Meta/RecycleBinUUID") or "").strip():
+            return None
+
         try:
             recycle_bin = kp.recyclebin_group
         except (AttributeError, TypeError, ValueError) as error:  # not a valid id
@@ -105,6 +121,12 @@ class RecycleBinOperations:
     @staticmethod
     def _create_recycle_bin(kp: PyKeePass, now: datetime) -> KpGroup:
         """Like the one of KeePass: its passwords are not offered in searches or auto-type."""
+        meta: Any = kp.tree.find("Meta")
+        bin_id = meta.find("RecycleBinUUID")
+        if bin_id is None:
+            bin_id = SubElement(meta, "RecycleBinUUID")
+        bin_id.text = "AAAAAAAAAAAAAAAAAAAAAA=="  # zeros: pykeepass needs an id to read
+
         recycle_bin: Any = kp._create_or_get_recyclebin_group(icon="43")
         recycle_bin._set_subelement_text("EnableAutoType", "False")
         recycle_bin._set_subelement_text("EnableSearching", "False")

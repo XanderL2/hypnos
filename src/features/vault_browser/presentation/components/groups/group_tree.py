@@ -106,6 +106,7 @@ class GroupTree(TallList):
         if nothing_selected:
             return
         positions = [self._position_of(group, rows) for group in groups_to_select]
+        self.index = None  # the focus could choose an old row while they were drawn
         self.index = next((position for position in positions if position), 0)
 
     def _groups_near_selected(self) -> list[Group]:

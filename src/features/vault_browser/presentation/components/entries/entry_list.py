@@ -5,6 +5,8 @@ from textual.widgets import Label
 
 from core.base_app.base_app import BaseApp
 from features.entries import Entry
+from features.entries.presentation.delete_entry_screen import DeleteEntryScreen
+from features.recycle_bin import RecycleBinOperations
 from shared.components import Panel, TallList
 
 from .entry_row import EntryRow
@@ -16,7 +18,6 @@ class EntryList(Vertical):
     It shows the entries it is given (the ones of a group, or the results of a search).
     The shortcuts call these methods while the focus is on the entries:
     `action_delete` (dd), `action_copy_password` (y) and `action_copy_username` (Y).
-    The ones that don't exist yet show a "not available" notice.
     To create (o) and to edit (i) you also need the groups: they are in `VaultBrowserScreen`.
     """
 
@@ -139,13 +140,32 @@ class EntryList(Vertical):
                 f"in {self.app.CLIPBOARD_SECONDS} seconds."
             )
 
+    def action_delete(self) -> None:
+        entry = self._find_updated_entry()
+        if entry is None:
+            self.notify("Choose an entry to delete.", severity="warning")
+            return
+
+        def on_close(_: object) -> None:
+            self.call_later(self.enter)  # or `j` and `dd` would be for the groups
+
+        self.app.push_screen(DeleteEntryScreen(entry), on_close)
+
     def _find_updated_entry(self) -> Entry | None:
-        """The selected entry as it is in the vault: just after an edit the row is still the old one."""
+        """The selected entry as it is in the vault, or None if it was deleted.
+
+        Just after a change, the row is still the old one.
+        """
         selected, session = self.selected_entry, self.app.vault_session
         if selected is None or session is None:
             return None
-        entries = session.opened_vault.root.all_entries()
-        return next((entry for entry in entries if entry.id == selected.id), None)
+        root = session.opened_vault.root
+        recycle_bin = RecycleBinOperations.get_recycle_bin(session.kp)
+        if recycle_bin is not None:
+            root = root.without(recycle_bin)
+        return next(
+            (entry for entry in root.all_entries() if entry.id == selected.id), None
+        )
 
     # ── What it shows ──────────────────────────────────────────────────
 

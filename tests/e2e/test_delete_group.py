@@ -161,16 +161,11 @@ def bin_is_the_root(kp):
     kp.tree.find("Meta/RecycleBinUUID").text = root_id
 
 
-def no_bin_id(kp):
-    kp.tree.find("Meta/RecycleBinUUID").text = None
-
-
 @pytest.mark.parametrize(
     ("prepare", "message"),
     [
         (bin_inside_the_group, "The recycle bin is inside this group."),
         (bin_is_the_root, "This vault's recycle bin is damaged."),
-        (no_bin_id, "This vault's recycle bin is damaged."),
     ],
 )
 async def test_groups_that_can_not_be_deleted(kp, vault, prepare, message):

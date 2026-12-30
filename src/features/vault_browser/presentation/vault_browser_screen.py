@@ -78,6 +78,7 @@ class VaultBrowserScreen(Screen):
             self.query_one(EntryList).enter()
         else:
             sidebar.query_one("#groups").focus()
+        self.watch(self.app, "vault_session", self._on_session_changed, init=False)
 
     def _on_unmount(self) -> None:
         self.app.close_vault_session()
@@ -95,6 +96,11 @@ class VaultBrowserScreen(Screen):
             if self.query_one(part).has_focus_within:
                 hints = part.KEY_HINTS
         self.query_one(AppFooter).hints = hints
+
+    async def _on_session_changed(self) -> None:
+        """The sidebar draws the chosen group again, but a search can have no group chosen."""
+        if self.app.vault_session is not None and self.search_input().value.strip():
+            await self._show_results(keep_selected=True)
 
     async def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         """Another group: show its entries. Another entry: show its details."""

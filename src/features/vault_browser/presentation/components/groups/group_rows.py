@@ -31,13 +31,14 @@ class GroupRow(SidebarRow):
         self.group = group
         self.depth = depth
         self.is_open = is_open
+        self._arrow = Label(self._prefix(), classes="group--prefix")
 
     def cells(self) -> list[Widget]:
-        return [Label(self._prefix(), classes="group--prefix"), *super().cells()]
+        return [self._arrow, *super().cells()]
 
     def set_open(self, is_open: bool) -> None:
         self.is_open = is_open
-        self.query_one(".group--prefix", Label).update(self._prefix())
+        self._arrow.update(self._prefix())
 
     def _prefix(self) -> str:
         branch = "  " * self.depth + "└ " if self.depth else ""
