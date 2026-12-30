@@ -109,7 +109,7 @@ async def test_a_fast_key_after_r_does_not_change_the_group(vault_with):
         await go_to_first_group(app, pilot)
         press_together(app, "r", "G")
         await asyncio.sleep(0.3)
-        assert app.screen.query_one("#name", Input).value == "A"
+        assert app.screen.query_one("#name", Input).value == "AG"  # not "B"
 
 
 async def test_the_hint_is_complete_in_a_narrow_terminal(vault_with):

@@ -39,7 +39,7 @@ async def test_help_opens_once_and_its_filter_hides_the_other_shortcuts(app):
 
         await pilot.press("slash", *"LOCK")
         rows = [row.name for row in app.screen.query(".shortcut") if row.display]
-        assert rows == ["^l lock"]
+        assert rows == ["^l lock vault"]
 
         await pilot.press("escape", "q")
         await wait(pilot, 0.7)
@@ -124,7 +124,7 @@ async def test_ctrl_l_does_not_break_the_new_vault_screen(app):
         await pilot.press("ctrl+l")
         await wait(pilot)
         assert app.is_running
-        assert messages(app) == ["Lock: not available here yet."]
+        assert messages(app) == ["Lock: not available here."]
 
 
 async def test_keys_without_a_shortcut_do_nothing(vault_path):

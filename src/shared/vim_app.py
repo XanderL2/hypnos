@@ -108,6 +108,12 @@ class VimApp(App):
 
         is_enter = isinstance(event, events.Key) and event.key == "enter"
         is_text = isinstance(event, (events.Key, events.Paste)) and self.is_typing()
+        if (
+            isinstance(event, events.Key)
+            and not is_text
+            and await self._ends_sequence(event)
+        ):
+            return
         target = self.focused if is_text or is_enter else None
 
         if is_text and is_enter and self._is_footer_prompt(target):
@@ -173,10 +179,8 @@ class VimApp(App):
 
     def start_editing(self, widget: Widget) -> None:
         """Focus a widget and go inside it, as if you had pressed enter on it."""
-        if widget.screen.is_mounted:
-            widget.screen.set_focus(widget)  # `focus()` would miss the next key
-        else:
-            widget.focus()
+        widget.screen.set_focus(widget)  # `focus()` would miss the next key
+        widget.scroll_visible(animate=False)  # it could have the focus already
         self._editing = widget
         self._update_mode()
 
@@ -219,6 +223,7 @@ class VimApp(App):
             dropdown.expanded = False
             dropdown.focus()
         self._editing = None
+        self.screen.remove_class("-inside")  # now, for a window that opens just after
         self._update_mode()
 
     def on_descendant_focus(self) -> None:
@@ -320,6 +325,15 @@ class VimApp(App):
         if typed in self.KEY_SEQUENCES:
             await self.run_action(self.KEY_SEQUENCES[typed])
 
+    async def _ends_sequence(self, event: events.Key) -> bool:
+        """Any other key ends the sequence: `d j d` is not `dd`. True if the key is used up."""
+        all_keys = {key for sequence in self.KEY_SEQUENCES for key in sequence}
+        if not self._typed_keys or event.character in all_keys:
+            return False
+        screen = self.screen
+        await self._run_typed_keys()
+        return event.key == "escape" and self.screen is not screen  # closed by the `q`
+
     def _forget_typed_keys(self) -> None:
         self._stop_sequence_timer()
         self._typed_keys = ""
@@ -331,13 +345,21 @@ class VimApp(App):
 
     # ── Navigation ─────────────────────────────────────────────────────
 
-    async def action_focus_next_item(self) -> None:
-        await self._run_typed_keys()
-        self.screen.focus_next()
+    def action_focus_next_item(self) -> None:
+        if self._only_scrolls():
+            self.screen.scroll_down(animate=False)
+        else:
+            self.screen.focus_next()
 
-    async def action_focus_previous_item(self) -> None:
-        await self._run_typed_keys()
-        self.screen.focus_previous()
+    def action_focus_previous_item(self) -> None:
+        if self._only_scrolls():
+            self.screen.scroll_up(animate=False)
+        else:
+            self.screen.focus_previous()
+
+    def _only_scrolls(self) -> bool:
+        """True if the screen is too long and has nothing to move between, like the help."""
+        return self.screen.max_scroll_y > 0 and len(self.screen.focus_chain) <= 1
 
     def action_go_top(self) -> None:
         self._go_to_end(first=True)
@@ -351,7 +373,7 @@ class VimApp(App):
             focused.index = 0 if first else len(focused) - 1
             return
         focus_chain = self.screen.focus_chain
-        if focus_chain:
+        if focus_chain and not self._only_scrolls():
             (focus_chain[0] if first else focus_chain[-1]).focus()
         elif first:
             self.screen.scroll_home()
@@ -373,13 +395,17 @@ class VimApp(App):
         self._forget_typed_keys()
 
         closing = super().pop_screen()
+        if self.screen.has_class("-inside") and isinstance(
+            self.screen.focused, ListView
+        ):
+            self._editing = self.screen.focused  # go back inside the same list
         self._update_mode()
         return closing
 
     # ── Features that each component or screen can offer ───────────────
 
     async def action_feature(self, name: str, label: str) -> None:
-        """Run `action_<name>` of the closest one that has it, or say it is not available yet.
+        """Run `action_<name>` of the closest one that has it, or say it is not available here.
 
         It looks in the focused element, then in the components around it and last in the screen.
         So the same key can do different things: `dd` deletes a group or an entry.
@@ -390,9 +416,12 @@ class VimApp(App):
         for place in places:
             method = getattr(place, f"action_{name}", None)
             if method is not None:
+                screen = self.screen
                 await invoke(method)
+                if self.screen is not screen:  # the next keys are for the new window
+                    await self._wait_for(self.screen, and_its_screen=False)
                 return
-        self.notify(f"{label}: not available here yet.", severity="warning")
+        self.notify(f"{label}: not available here.", severity="warning")
 
     # ── Prompt at the bottom: search (/) and commands (:) ─────────────
 

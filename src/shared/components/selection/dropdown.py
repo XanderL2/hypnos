@@ -6,11 +6,13 @@ from textual.widgets._select import SelectOverlay
 
 
 class Dropdown(Select):
-    """Dropdown list that looks like `TextInput`. When open, j/k move through the options."""
+    """Dropdown list that looks like `TextInput`. When open, j/k and gg/G move through the options."""
 
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("j", "option_down", show=False),
         Binding("k", "option_up", show=False),
+        Binding("g", "first_option", show=False),
+        Binding("G", "last_option", show=False),
     ]
 
     def __init__(self, *args, **kwargs) -> None:
@@ -24,6 +26,14 @@ class Dropdown(Select):
     def action_option_up(self) -> None:
         if self.expanded:
             self.query_one(SelectOverlay).action_cursor_up()
+
+    def action_first_option(self) -> None:
+        if self.expanded:
+            self.query_one(SelectOverlay).action_first()
+
+    def action_last_option(self) -> None:
+        if self.expanded:
+            self.query_one(SelectOverlay).action_last()
 
     DEFAULT_CSS = """
     Dropdown {

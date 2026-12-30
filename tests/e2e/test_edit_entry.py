@@ -511,7 +511,7 @@ async def test_ctrl_s_does_not_save(entry, empty_vault):
         await pilot.pause()
         assert isinstance(app.screen, EditEntryScreen)
         assert messages(app) == []
-        assert text_of(app, "#status") == ""  # here `:w` would be text
+        assert text_of(app, "#status") == "esc :w Save"  # `:w` alone would be text
 
         await pilot.press("escape")
         await pilot.pause()
