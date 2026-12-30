@@ -1,40 +1,19 @@
-from typing import ClassVar
-
-from textual import getters
 from textual.app import ComposeResult
-from textual.binding import Binding, BindingType
-from textual.screen import ModalScreen
-from textual.widgets import Button, Input
 
-from core.base_app.base_app import BaseApp
 from core.vault import VaultChangedError, VaultOperations
 from features.groups import Group
-from shared.components import AppFooter, TextInput
+from shared.components import AppFooter
 from shared.errors import FormError
 
 from ..data.entries_operations import EntriesOperations
 from ..domain.entries_entities import CreateEntry
 from ..domain.entries_errors import EntryError
 from .components.entry_form import EntryForm
+from .components.entry_window import EntryWindow
 
 
-class CreateEntryScreen(ModalScreen):
+class CreateEntryScreen(EntryWindow):
     """Window to create an entry."""
-
-    AUTO_FOCUS = ""
-
-    BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("escape", "dismiss", "Cancel", key_display="q"),
-    ]
-
-    DEFAULT_CSS = """
-    CreateEntryScreen {
-        align: center middle;
-        background: $bg-modal-dim 70%;
-    }
-    """
-
-    app = getters.app(BaseApp)
 
     def __init__(self, root_group: Group, selected_group: Group | None = None) -> None:
         """`selected_group` is the one chosen in "Group" when the window opens."""
@@ -48,21 +27,7 @@ class CreateEntryScreen(ModalScreen):
         )
         yield AppFooter(status="[b $accent]:w[/] Create")
 
-    def on_mount(self) -> None:
-        self.app.start_editing(self.query_one("#title", TextInput))
-
     # ── Handlers ──────────────────────────────────────────
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "cancel":
-            self.dismiss()
-        elif event.button.id == "save":
-            self.action_save()
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        if event.input.id in ("title", "username", "password", "url", "expires"):
-            event.stop()
-            self.action_save()
 
     def action_save(self) -> None:
         """Runs with the button, `:w` and enter."""

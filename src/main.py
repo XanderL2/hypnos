@@ -3,6 +3,8 @@ from typing import ClassVar
 from textual.binding import Binding, BindingType
 
 from core.base_app.base_app import BaseApp
+from features.entries.presentation.components.entry_window import EntryWindow
+from features.entries.presentation.discard_changes_screen import DiscardChangesScreen
 from features.help import HelpScreen
 from features.settings import SettingsScreen
 from features.unlock_vault import UnlockVaultScreen
@@ -44,7 +46,30 @@ class HypnosApp(BaseApp):
         self.push_screen(UnlockVaultScreen())
 
     async def action_lock_vault(self) -> None:
-        """Lock the vault, also when there are windows open on top of it."""
+        """Lock the vault, also when there are windows open on top of it.
+
+        If there is an entry with changes that are not saved, it asks first.
+        """
+        question = self.screen
+        if isinstance(question, DiscardChangesScreen) and question.before_locking:
+            return
+        while any(isinstance(s, DiscardChangesScreen) for s in self.screen_stack):
+            self.pop_screen()  # only one question at a time: the one to lock
+
+        if any(isinstance(s, EntryWindow) and s.has_changes for s in self.screen_stack):
+            if self._prompt is not None:
+                self.close_prompt()
+            self.push_screen(
+                DiscardChangesScreen(before_locking=True), self._lock_if_accepted
+            )
+        else:
+            await self._lock_vault()
+
+    async def _lock_if_accepted(self, accepted: bool | None) -> None:
+        if accepted:
+            await self._lock_vault()
+
+    async def _lock_vault(self) -> None:
         if self.vault_session is not None:
             while self.screen.is_modal or isinstance(self.screen, SettingsScreen):
                 self.pop_screen()

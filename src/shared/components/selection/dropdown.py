@@ -1,39 +1,39 @@
 from typing import ClassVar
 
+from textual import events
+from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
 from textual.widgets import Select
-from textual.widgets._select import SelectOverlay
+from textual.widgets._select import SelectCurrent, SelectOverlay
+
+from ..own_keys import run_own_key
+
+
+class DropdownOptions(SelectOverlay):
+    """The list of a `Dropdown`. It runs its keys at once, so fast ones are in order."""
+
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("j", "cursor_down", show=False),
+        Binding("k", "cursor_up", show=False),
+        Binding("g", "first", show=False),
+        Binding("G", "last", show=False),
+    ]
+
+    async def on_key(self, event: events.Key) -> None:
+        await run_own_key(self, event)
 
 
 class Dropdown(Select):
     """Dropdown list that looks like `TextInput`. When open, j/k and gg/G move through the options."""
 
-    BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("j", "option_down", show=False),
-        Binding("k", "option_up", show=False),
-        Binding("g", "first_option", show=False),
-        Binding("G", "last_option", show=False),
-    ]
-
     def __init__(self, *args, **kwargs) -> None:
         kwargs.setdefault("type_to_search", False)
         super().__init__(*args, **kwargs)
 
-    def action_option_down(self) -> None:
-        if self.expanded:
-            self.query_one(SelectOverlay).action_cursor_down()
-
-    def action_option_up(self) -> None:
-        if self.expanded:
-            self.query_one(SelectOverlay).action_cursor_up()
-
-    def action_first_option(self) -> None:
-        if self.expanded:
-            self.query_one(SelectOverlay).action_first()
-
-    def action_last_option(self) -> None:
-        if self.expanded:
-            self.query_one(SelectOverlay).action_last()
+    def compose(self) -> ComposeResult:
+        """Like in `Select`, but with our list of options."""
+        yield SelectCurrent(self.prompt)
+        yield DropdownOptions(type_to_search=self._type_to_search)
 
     DEFAULT_CSS = """
     Dropdown {

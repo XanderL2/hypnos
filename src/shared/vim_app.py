@@ -15,6 +15,7 @@ from textual.widgets import (
     Input,
     ListItem,
     ListView,
+    OptionList,
     Select,
     Static,
     Switch,
@@ -65,7 +66,7 @@ class VimApp(App):
     PROMPT_COMMANDS: ClassVar[dict[str, str]] = {
         "q": "close",
         "q!": "quit",
-        "quit": "quit",
+        "quit": "close",
     }
     """Commands you can type after `:` and the action they run. Subclasses can add more."""
 
@@ -99,7 +100,8 @@ class VimApp(App):
     # a fast `y` could copy the password of the row that was selected before.
 
     async def on_event(self, event: events.Event) -> None:
-        if not isinstance(event, events.InputEvent) or event.is_forwarded:
+        is_input = isinstance(event, (events.InputEvent, events.Paste))
+        if not is_input or event.is_forwarded:
             await super().on_event(event)
             return
 
@@ -123,9 +125,10 @@ class VimApp(App):
 
         if isinstance(event, events.MouseUp):
             self._select_clicked_row(event)
-            target = self._button_at(event)
-        if target is not None and (is_text or isinstance(target, Button)):
-            await self._wait_for(target, and_its_screen=is_text and is_enter)
+            target = self._button_or_options_at(event)
+        if target is not None and (is_text or isinstance(target, (Button, OptionList))):
+            is_answered = (is_text and is_enter) or isinstance(target, OptionList)
+            await self._wait_for(target, and_its_screen=is_answered)
 
     def _row_at(self, event: events.MouseEvent) -> ListItem | None:
         try:
@@ -142,12 +145,12 @@ class VimApp(App):
         if isinstance(row.parent, ListView):
             row.parent.index = row.parent.children.index(row)
 
-    def _button_at(self, event: events.MouseEvent) -> Button | None:
+    def _button_or_options_at(self, event: events.MouseEvent) -> Widget | None:
         try:
             widget, _ = self.get_widget_at(event.x, event.y)
         except NoWidget:
             return None
-        return widget if isinstance(widget, Button) else None
+        return widget if isinstance(widget, (Button, OptionList)) else None
 
     async def _wait_for(self, widget: Widget, and_its_screen: bool) -> None:
         """Until it has the key, so a `^s` or an `esc` just after it doesn't lose the text.
@@ -160,6 +163,8 @@ class VimApp(App):
             # A text box answers with a message to itself, that goes up to the screen one
             # parent at a time. We go behind it, so the box is twice
             path += widget.ancestors_with_self[:-1]
+        if isinstance(widget, OptionList):  # a dropdown sends itself one message more
+            path.insert(0, widget)
         finished = asyncio.Event()
 
         def go_up() -> None:
@@ -180,6 +185,11 @@ class VimApp(App):
         widget.scroll_visible(animate=False)  # it could have the focus already
         self._editing = widget
         self._update_mode()
+
+    def _stop_editing(self) -> None:
+        """The class changes now: it says how to come back if a window opens just after."""
+        self._editing = None
+        self.screen.remove_class("-inside")
 
     def is_editing(self) -> bool:
         """True while you are inside an element (typing, moving in a list...)."""
@@ -213,14 +223,13 @@ class VimApp(App):
 
     def action_leave_item(self) -> None:
         if self._prompt is not None:
-            self._close_prompt()
+            self.close_prompt()
             return
         dropdown = self._open_dropdown()
         if dropdown is not None:
             dropdown.expanded = False
             dropdown.focus()
-        self._editing = None
-        self.screen.remove_class("-inside")  # now, for a window that opens just after
+        self._stop_editing()
         self._update_mode()
 
     def on_descendant_focus(self) -> None:
@@ -233,7 +242,7 @@ class VimApp(App):
             and self.focused is not None
             and self.focused is not self._prompt_input
         ):
-            self._close_prompt(focus_back=False)
+            self.close_prompt(focus_back=False)
 
     def _update_mode(self) -> None:
         def update() -> None:
@@ -377,9 +386,9 @@ class VimApp(App):
         else:
             self.screen.scroll_end()
 
-    def action_close(self) -> None:
+    async def action_close(self) -> None:
         if self.screen.is_modal:
-            self.screen.dismiss()
+            await self.screen.action_dismiss()  # some windows ask first
         elif len(self.screen_stack) > 2:
             self.pop_screen()
 
@@ -392,10 +401,11 @@ class VimApp(App):
         self._forget_typed_keys()
 
         closing = super().pop_screen()
-        if self.screen.has_class("-inside") and isinstance(
-            self.screen.focused, ListView
+        focused = self.screen.focused
+        if self.screen.has_class("-inside") and (
+            isinstance(focused, ListView) or self.screen.is_modal
         ):
-            self._editing = self.screen.focused  # go back inside the same list
+            self._editing = focused  # go back inside the same element
         self._update_mode()
         return closing
 
@@ -444,7 +454,7 @@ class VimApp(App):
         self._prompt_input = footer.open_prompt(symbol)
         self.start_editing(self._prompt_input)
 
-    def _close_prompt(self, focus_back: bool = True) -> None:
+    def close_prompt(self, focus_back: bool = True) -> None:
         footer = self._footer()
         if footer is not None and footer.prompt_is_open:
             footer.close_prompt()
@@ -458,7 +468,7 @@ class VimApp(App):
                     self.screen.set_focus(None)
         self._prompt = None
         self._prompt_input = None
-        self._editing = None
+        self._stop_editing()
         self._update_mode()
 
     def _footer(self) -> AppFooter | None:
@@ -478,7 +488,7 @@ class VimApp(App):
         """Enter in the prompt of the footer."""
         symbol = self._prompt
         text = self._prompt_input.value.strip() if self._prompt_input else ""
-        self._close_prompt()
+        self.close_prompt()
         if symbol == "/":
             self._jump_to_match(text)
         else:

@@ -123,6 +123,7 @@ class EntryForm(VerticalScroll, can_focus=False):
         self._entry = entry
         self._first_texts: dict[str, str] = {}
         self._first_notes = ""
+        self._first_data: tuple[object, ...] = ()
         self._group_names: dict[UUID, str] = {}
         if self._group.id == root_group.id:
             self._group_names[root_group.id] = MAIN_LEVEL
@@ -208,6 +209,7 @@ class EntryForm(VerticalScroll, can_focus=False):
         if self._entry is not None:
             self._first_notes = self.query_one("#notes", TextBox).text
             self._first_texts = self._texts()
+        self._first_data = self._written_data()
         self._update_hints()
 
     # ── What is written ──────────────────────────────────────────
@@ -262,6 +264,13 @@ class EntryForm(VerticalScroll, can_focus=False):
     @property
     def _written_date(self) -> str:
         return self.query_one("#expires", TextInput).value.strip()
+
+    @property
+    def has_changes(self) -> bool:
+        return self._written_data() != self._first_data
+
+    def _written_data(self) -> tuple[object, ...]:
+        return (*self._texts().values(), self._written_date, self.group_id)
 
     def check_data(self) -> None:
         """Raise a `FormError` with the first problem in what is written.
