@@ -1,11 +1,10 @@
+import random
+
 from textual.app import ComposeResult
 from textual.containers import Vertical
 from textual.widgets import Static
 
-LOGO = """\
-╔═╗ ╔═╗ ╔═╗ ╔═╗
-║ ║ ║ ║ ║ ║ ║ ║
-╚═╝ ╚═╝ ╚═╝ ╚═╝"""
+from .ascii_logos import LOGOS
 
 
 class Brand(Vertical):
@@ -33,5 +32,8 @@ class Brand(Vertical):
     """
 
     def compose(self) -> ComposeResult:
-        yield Static(LOGO, id="logo")
+
+        random_logo = random.choice(LOGOS)
+
+        yield Static(random_logo, id="logo")
         yield Static("secrets that make no noise", id="tagline")
