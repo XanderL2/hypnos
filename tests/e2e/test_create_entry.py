@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 import pytest
 from helpers import (
+    SAVE,
     click,
     entries_of,
     entry_titles,
@@ -13,10 +14,11 @@ from helpers import (
     press_together,
     read_file,
     root_of,
+    save,
     session_of,
     text_of,
+    type_together,
 )
-from textual import events
 from textual.widgets import Input, Select, TextArea
 
 from features.entries.presentation.create_entry_screen import CreateEntryScreen
@@ -38,11 +40,6 @@ async def fill(app, pilot, notes="", group_id=None, **texts) -> None:
     window.query_one("#notes", TextArea).text = notes
     if group_id is not None:
         window.query_one("#group", Select).value = group_id
-    await pilot.pause()
-
-
-async def save(pilot) -> None:
-    await pilot.press("ctrl+s")
     await pilot.pause()
 
 
@@ -160,7 +157,7 @@ async def test_changes_of_another_program_are_not_lost(empty_vault):
 async def test_saving_twice_creates_only_one_entry(empty_vault):
     async with open_browser(empty_vault) as (app, pilot):
         await fill(app, pilot, title="New")
-        press_together(app, "ctrl+s", "ctrl+s", "enter")
+        type_together(app, *SAVE, *SAVE[1:], "enter")
         await asyncio.sleep(0.5)
 
         assert [e.title for e in root_of(empty_vault).entries] == ["New"]
@@ -187,10 +184,7 @@ async def test_what_is_typed_just_before_saving_is_saved(empty_vault, box):
         await fill(app, pilot, title="New")
         app.start_editing(app.screen.query_one(f"#{box}"))
         await pilot.pause()
-        for key in ("a", "b", "ctrl+s"):
-            event = events.Key(key, key if len(key) == 1 else None)
-            event.set_sender(app)
-            app.post_message(event)
+        type_together(app, "a", "b", *SAVE)
         await asyncio.sleep(0.5)
 
         assert messages(app) == ["Entry created!"]
@@ -235,7 +229,9 @@ async def test_the_window_can_be_used_in_a_small_terminal(empty_vault, size):
         window = await open_window(app, pilot)
 
         assert window.query_one("#title").size.width >= 10
-        assert "Create" in text_of(app, "#pinned-keys")
+        await pilot.press("escape")
+        await pilot.pause()
+        assert text_of(app, "#status") == ":w Create"
 
 
 @pytest.mark.parametrize("way", ["shortcut", "button"])
@@ -281,7 +277,7 @@ async def test_generating_just_after_saving_does_not_change_what_is_saved(empty_
         await fill(app, pilot, title="New")
         app.start_editing(app.screen.query_one("#password"))
         await pilot.pause()
-        press_together(app, "m", "y", "ctrl+s", "ctrl+g")
+        type_together(app, "m", "y", *SAVE, "ctrl+g")
         await pilot.pause()
         assert messages(app)[0] == "Entry created!"
         assert "New password generated." not in messages(app)
@@ -299,10 +295,10 @@ async def test_saving_just_after_the_generate_button_saves_the_new_password(
         if way == "enter":
             button.focus()
             await pilot.pause()
-            press_together(app, "enter", "ctrl+s")
+            type_together(app, "enter", *SAVE[1:])
         else:
             click(app, *button.region.center)
-            press_together(app, "ctrl+s")
+            type_together(app, *SAVE[1:])
         await pilot.pause()
 
     assert len(root_of(empty_vault).entries[0].password) == 25
@@ -328,7 +324,7 @@ async def test_letters_deleted_just_before_saving_are_not_saved(empty_vault):
         app.start_editing(box)
         box.cursor_position = 5
         await pilot.pause()
-        press_together(app, "backspace", "backspace", "ctrl+s")
+        type_together(app, "backspace", "backspace", *SAVE)
         await pilot.pause()
 
     assert root_of(empty_vault).entries[0].password == "123"
@@ -342,7 +338,7 @@ async def test_notes_deleted_just_before_saving_are_not_saved(empty_vault):
         await pilot.press("end")
         await pilot.pause()
         assert box.cursor_location == (0, 3)
-        press_together(app, "backspace", "backspace", "ctrl+s")
+        type_together(app, "backspace", "backspace", *SAVE)
         await pilot.pause()
 
     assert root_of(empty_vault).entries[0].notes == "1"

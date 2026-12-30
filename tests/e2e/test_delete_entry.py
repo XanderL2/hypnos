@@ -13,6 +13,7 @@ from helpers import (
     press_fast,
     press_together,
     read_file,
+    save,
     session_of,
     text_of,
 )
@@ -237,8 +238,7 @@ async def test_an_edited_result_changes_also_with_the_recycle_bin_open(vault):
         await pilot.pause()
         app.screen.query_one("#title").value = "changed"
         await pilot.pause()
-        await pilot.press("ctrl+s")
-        await pilot.pause()
+        await save(pilot)
         assert entry_titles(app) == ["changed", "b", "c"]
 
 

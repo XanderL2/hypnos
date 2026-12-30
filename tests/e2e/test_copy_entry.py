@@ -6,7 +6,7 @@ import signal
 import sys
 
 import pytest
-from helpers import click, messages, open_browser, press_together
+from helpers import SAVE, click, messages, open_browser, press_together, type_together
 from textual.widgets import Input
 
 from core.base_app import system_clipboard
@@ -147,7 +147,7 @@ async def test_the_new_password_is_copied_just_after_saving_it(
         await pilot.pause()
         app.screen.query_one("#password", Input).value = "new"
         await pilot.pause()
-        press_together(app, "ctrl+s", "y")
+        type_together(app, *SAVE, "y")
         await pilot.pause()
         assert clipboard.text in ("new", "")  # empty while the list is drawn again
         await pilot.press("y")

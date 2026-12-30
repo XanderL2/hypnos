@@ -31,7 +31,7 @@ class AppFooter(Widget):
     The keys come from the active bindings that have `show=True`, so it updates by itself.
     `pinned` are the actions shown on the right side (for example close and quit).
     `hints` are the keys a screen shows while you are INSIDE a list, as (key, text), for example ("y", "Password").
-    `status` is a short text on the right, before the pinned keys.
+    `status` is a short text on the right, before the pinned keys. It is hidden while you type.
     It can also turn into a one-line prompt, like the bottom line of vim (see `open_prompt`).
     """
 
@@ -66,7 +66,6 @@ class AppFooter(Widget):
         & > #status {
             width: auto;
             padding: 0 1;
-            color: $fg-secondary;
         }
         & > #pinned-keys {
             width: auto;
@@ -162,7 +161,8 @@ class AppFooter(Widget):
             key_texts = self._format_hints()
         self.query_one("#keys", Static).update(key_texts)
         self.query_one("#pinned-keys", Static).update(self._format(pinned_keys))
-        self.query_one("#status", Static).update(self.status)
+        is_typing = screen.has_class("-typing")
+        self.query_one("#status", Static).update("" if is_typing else self.status)
 
     def _format_hints(self) -> str:
         first, *others = [f"[b $accent]{key}[/] {text}" for key, text in self.hints]

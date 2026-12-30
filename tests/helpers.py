@@ -181,6 +181,16 @@ def press_together(app, *keys: str) -> None:
         app.post_message(event)
 
 
+SAVE = ("escape", ":", "w", "enter")
+"""The keys to save while you are writing in a box."""
+
+
+async def save(pilot) -> None:
+    """With `:w`, from inside a box or not."""
+    await pilot.press(*SAVE[0 if pilot.app.is_editing() else 1 :])
+    await pilot.pause()
+
+
 def type_together(app, *keys: str) -> None:
     """Like `press_together`, but the letters are also written in the text boxes."""
     for key in keys:

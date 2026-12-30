@@ -25,7 +25,6 @@ class EditEntryScreen(ModalScreen):
 
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("escape", "dismiss", "Exit", key_display="q"),
-        Binding("ctrl+s", "save", "Save", key_display="^s", priority=True),
     ]
 
     DEFAULT_CSS = """
@@ -50,7 +49,7 @@ class EditEntryScreen(ModalScreen):
         yield EntryForm(
             "Edit entry", "Save", self._root_group, self._group, self._entry
         )
-        yield AppFooter(pinned=("save", "dismiss", "quit"))
+        yield AppFooter(status="[b $accent]:w[/] Save")
 
     def on_mount(self) -> None:
         self.app.start_editing(self.query_one("#title", TextInput))
@@ -69,7 +68,7 @@ class EditEntryScreen(ModalScreen):
             self.action_save()
 
     def action_save(self) -> None:
-        """Runs with the button, `^s`, `:w` and enter."""
+        """Runs with the button, `:w` and enter."""
         session = self.app.vault_session
 
         if session is None or not self.is_active:

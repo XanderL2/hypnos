@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from helpers import (
+    SAVE,
     entries_of,
     entry_titles,
     messages,
@@ -12,12 +13,13 @@ from helpers import (
     press_together,
     read_file,
     root_of,
+    save,
     session_of,
     text_of,
+    type_together,
     wait,
     write_group,
 )
-from textual import events
 from textual.widgets import Button, Input, Select, TextArea
 
 from core.vault import VaultOperations
@@ -52,8 +54,7 @@ async def edit(app, pilot, notes=None, group_id=None, **texts) -> None:
     if group_id is not None:
         window.query_one("#group", Select).value = group_id
     await pilot.pause()
-    await pilot.press("ctrl+s")
-    await pilot.pause()
+    await save(pilot)
 
 
 async def test_the_changes_are_saved_and_the_rest_is_kept(entry, empty_vault):
@@ -192,8 +193,7 @@ async def test_nothing_changes_if_it_can_not_be_saved(entry, empty_vault):
         assert "could not be saved" in messages(app)[0]
         assert session_of(app).kp.xml() == before
 
-        await pilot.press("ctrl+s")  # try again, now it can be saved
-        await pilot.pause()
+        await save(pilot)  # try again, now it can be saved
 
     [saved] = entries_of(read_file(empty_vault))
     assert saved.password == "new"
@@ -317,10 +317,7 @@ async def test_what_is_typed_after_saving_is_not_saved(entry, empty_vault):
     async with open_browser(empty_vault) as (app, pilot):
         app.screen.action_edit()
         await pilot.pause()
-        for key in ("X", "ctrl+s", "j", "j"):
-            event = events.Key(key, key if len(key) == 1 else None)
-            event.set_sender(app)
-            app.post_message(event)
+        type_together(app, "X", *SAVE, "j", "j")
         await pilot.pause(0.5)
 
     assert entries_of(read_file(empty_vault))[0].title == "WebmailX"
@@ -375,7 +372,7 @@ async def test_leaving_the_box_just_before_saving_does_not_lose_the_text(
     async with open_browser(empty_vault) as (app, pilot):
         await pilot.press("i")
         await pilot.pause()
-        press_together(app, *"ZZ", "escape", "ctrl+s")
+        type_together(app, *"ZZ", *SAVE)
         await pilot.pause(0.5)
     assert "ZZ" in entries_of(read_file(empty_vault))[0].title
 
@@ -384,7 +381,7 @@ async def test_saving_and_quitting_at_once_saves_without_errors(entry, empty_vau
     async with open_browser(empty_vault) as (app, pilot):
         await pilot.press("i")
         await pilot.pause()
-        press_together(app, *"ZZ", "ctrl+s", "ctrl+q")
+        type_together(app, *"ZZ", *SAVE, "ctrl+q")
         await pilot.pause(0.5)
     assert "ZZ" in entries_of(read_file(empty_vault))[0].title
 
@@ -504,3 +501,18 @@ async def test_an_entry_that_is_being_deleted_can_not_be_edited(
         await pilot.pause(0.4)
         assert not isinstance(app.screen, EditEntryScreen)
     assert root_of(empty_vault).sub_groups[1].entries == []
+
+
+async def test_ctrl_s_does_not_save(entry, empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        await pilot.press("i")
+        await pilot.pause()
+        await pilot.press("X", "ctrl+s")
+        await pilot.pause()
+        assert isinstance(app.screen, EditEntryScreen)
+        assert messages(app) == []
+        assert text_of(app, "#status") == ""  # here `:w` would be text
+
+        await pilot.press("escape")
+        await pilot.pause()
+        assert text_of(app, "#status") == ":w Save"
