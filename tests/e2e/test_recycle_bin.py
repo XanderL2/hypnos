@@ -324,3 +324,41 @@ async def test_keys_pressed_while_a_group_is_being_deleted(vault, monkeypatch, k
             assert isinstance(app.screen, CreateGroupScreen)
         else:
             assert messages(app)[-1] == "Choose a group to rename."
+
+
+# ── The `0` key ────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("start", ["EntryList #entries", "#groups"])
+async def test_0_opens_it_from_the_entries_and_from_the_groups(vault_path, start):
+    async with open_browser(vault_path) as (app, pilot):
+        app.start_editing(app.screen.query_one(start))
+        await pilot.pause()
+        await pilot.press("0")
+        await pilot.pause()
+        view = app.screen.query_one("RecycleBinView")
+        assert view.display and view.has_focus_within
+        assert app.screen.query_one("RecycleBinButton").has_class("-open")
+
+        await pilot.press("0")  # it is already open
+        await pilot.pause()
+        assert view.display and messages(app) == []
+
+
+async def test_0_is_typed_in_the_search_box(vault_path):
+    async with open_browser(vault_path) as (app, pilot):
+        await pilot.press("slash", "0")
+        await pilot.pause()
+        assert app.screen.search_input().value == "0"
+        assert not app.screen.query_one("RecycleBinView").display
+
+
+async def test_0_with_a_window_open_does_not_open_it_behind(vault_path):
+    async with open_browser(vault_path) as (app, pilot):
+        await pilot.press("d", "d")
+        await pilot.pause()
+        window = app.screen
+        await pilot.press("0")
+        await pilot.pause()
+        assert app.screen is window
+        assert not app.screen_stack[-2].query_one("RecycleBinView").display

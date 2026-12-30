@@ -28,6 +28,7 @@ class MyApp(BaseApp):
         "a": "feature('audit', 'Audit')",
         "O": "feature('new_group', 'New group')",
         "r": "feature('rename_group', 'Rename group')",
+        "0": "feature('open_recycle_bin', 'Recycle bin')",
         "u": "feature('restore', 'Restore')",
         "E": "feature('empty_recycle_bin', 'Empty recycle bin')",
     }

@@ -39,6 +39,7 @@ SHORTCUT_GROUPS = [
             ("a", "Audit"),
             ("O", "New group"),
             ("r", "Rename group"),
+            ("0", "Recycle bin"),
             (":w", "Save"),
             ("^l", "Lock"),
             (":set", "Settings"),
