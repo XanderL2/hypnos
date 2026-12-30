@@ -52,7 +52,13 @@ class VaultLocationFields(Vertical):
 
     @property
     def vault_path(self) -> Path:
-        return Path(self._path_text()).expanduser()
+        text = self._path_text()
+        path = Path(text)
+        if text.startswith(
+            "~"
+        ):  # `Path` changes "./~" into "~", which is another folder
+            path = path.expanduser()
+        return path.absolute()
 
     def _path_text(self) -> str:
         name = self.vault_name or "vault"

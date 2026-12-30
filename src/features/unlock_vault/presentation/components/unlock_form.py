@@ -90,9 +90,10 @@ class UnlockForm(Vertical):
 
     def clear_password(self) -> None:
         self.query_one("#password TextInput", TextInput).value = ""
+        self.query_one("#password Toggle", Toggle).value = False
 
     def focus_password(self) -> None:
-        self.app.start_editing(self.query_one("#password", PasswordInput))  # pyright: ignore[reportAttributeAccessIssue]
+        self.app.start_editing(self.query_one("#password TextInput", TextInput))  # pyright: ignore[reportAttributeAccessIssue]
 
     def toggle_password_visibility(self) -> None:
         toggle = self.query_one("#password Toggle", Toggle)
@@ -106,6 +107,8 @@ class UnlockForm(Vertical):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         """Enter in any field does the same as the Unlock button."""
         event.stop()
+        if event.input.id != "vault" and not event.value:
+            return  # an extra enter, pressed while the vault was being created
         button = self.query_one("#unlock", ActionButton)
         button.call_later(button.press)  # a direct press() would not reach the screen
 

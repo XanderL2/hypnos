@@ -50,5 +50,13 @@ class AppData:
     def _remove_recent_vault(self, path: Path) -> None:
 
         for vault in list(self.recent_vaults):  # a copy, to remove while looping
-            if vault.path == path:
+            if vault.path == path or self._is_same_file(vault.path, path):
                 self.recent_vaults.remove(vault)
+
+    @staticmethod
+    def _is_same_file(one: Path, other: Path) -> bool:
+        """Two texts can be the same file: the disk of a Mac ignores the case."""
+        try:
+            return one.samefile(other)
+        except OSError:
+            return False

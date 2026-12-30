@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 
 from textual import getters
 from textual.app import ComposeResult
@@ -98,10 +99,18 @@ class UnlockVaultScreen(Screen):
     def on_button_pressed(self, event: Button.Pressed) -> None:
 
         if event.button.id == "new-vault":
-            self.app.push_screen(CreateVaultScreen())
+            self.app.push_screen(CreateVaultScreen(), self._use_new_vault)
 
         if event.button.id == "unlock":
             self._unlock_vault()
+
+    def _use_new_vault(self, path: Path | None) -> None:
+        if path is None:
+            return
+
+        form = self.query_one(UnlockForm)
+        form.clear_password()  # it was for another vault
+        form.use_vault(short_path(path))
 
     def _unlock_vault(self) -> None:
         if not self.is_active:  # enter was pressed twice

@@ -109,9 +109,46 @@ async def test_recent_vault_shows_its_full_name(home, save_recent_vaults, name):
     assert text.splitlines()[0] == name
 
 
+async def test_after_choosing_a_recent_vault_you_can_type_its_password(
+    vault_path, save_recent_vaults
+):
+    save_recent_vaults(vault_path)
+    app = MyApp()
+    async with app.run_test(size=(140, 45)) as pilot:
+        app.screen.query_one("#vault", TextInput).value = ""
+        await pilot.press("escape")
+        app.start_editing(app.screen.query_one("#recent"))
+        await pilot.press("enter")
+        await wait(pilot)
+        await pilot.press(*PASSWORD, "enter")
+        await wait(pilot)
+        assert isinstance(app.screen, VaultBrowserScreen)
+
+
 async def test_message_after_creating_a_vault_shows_its_full_name(app, home):
     async with app.run_test(size=(140, 45), notifications=True) as pilot:
         await create_vault(pilot, "my [work]", home)
         toast = str(app.screen.query_one(Toast).render())
 
     assert toast.endswith("my [work].kdbx")
+
+
+async def test_a_new_vault_keeps_the_ones_of_a_disconnected_drive(
+    home, save_recent_vaults
+):
+    save_recent_vaults("/Volumes/USB/work.kdbx")
+    app = MyApp()
+    async with app.run_test(size=(140, 45)) as pilot:
+        await create_vault(pilot, "new", home)
+    data = AppDataOperations.read_data_from_json(with_missing_vaults=True)
+    assert [v.path.name for v in data.recent_vaults] == ["new.kdbx", "work.kdbx"]
+
+
+async def test_same_vault_with_other_case_is_not_repeated(app, home):
+    (home / "Documents").mkdir()
+    if not (home / "documents").exists():
+        pytest.skip("this disk does not ignore the case")
+    async with app.run_test(size=(140, 45)) as pilot:
+        await create_vault(pilot, "new", home / "documents")
+        await unlock(pilot, home / "Documents/new.kdbx")
+    assert len(saved_paths()) == 1

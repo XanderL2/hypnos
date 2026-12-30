@@ -57,7 +57,7 @@ class AppDataOperations:
 
     @classmethod
     def add_recent_vault(cls, recent_vault: RecentVault) -> None:
-        app_data = cls.read_data_from_json()
+        app_data = cls.read_data_from_json(with_missing_vaults=True)
         app_data.add_recent_vault(recent_vault)
         cls.save(app_data)
 

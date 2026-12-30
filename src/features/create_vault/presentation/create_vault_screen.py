@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from textual import getters
 from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
@@ -23,7 +25,7 @@ from .components.master_password_fields import MasterPasswordFields
 from .components.vault_location_fields import VaultLocationFields
 
 
-class CreateVaultScreen(Screen):
+class CreateVaultScreen(Screen[Path]):
     """Screen to create a new vault: name, folder, master password and advanced options."""
 
     app = getters.app(BaseApp)
@@ -80,7 +82,12 @@ class CreateVaultScreen(Screen):
 
             with Horizontal(id="buttons"):
                 yield ActionButton("Cancel", id="cancel")
-                yield ActionButton("Create vault", variant="primary", id="create")
+                yield ActionButton(
+                    "Create vault",
+                    variant="primary",
+                    when_pressed=self._create_vault,
+                    id="create",
+                )
 
         yield AppFooter()
 
@@ -92,8 +99,6 @@ class CreateVaultScreen(Screen):
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "cancel":
             self.app.pop_screen()
-        elif event.button.id == "create":
-            self._create_vault()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id in ("name", "folder", "password", "repeat"):
@@ -114,7 +119,7 @@ class CreateVaultScreen(Screen):
             self.app.add_recent_vault(RecentVault(entries=0, path=new_vault.path))
 
             self.notify(f"Vault created: {new_vault.path}", markup=False)
-            self.app.pop_screen()
+            self.dismiss(new_vault.path)
 
         except FormError as error:
             self.notify(str(error), severity="error")

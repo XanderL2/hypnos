@@ -50,7 +50,12 @@ class VaultOperations:
             cls.create_default_groups(kp)
 
         data = VaultFile.build(kp)
-        vault.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            vault.path.parent.mkdir(parents=True, exist_ok=True)
+        except (
+            FileExistsError
+        ) as error:  # a file, or a link to a folder that is not there
+            raise NotADirectoryError("the folder can't be used") from error
         save_file(vault.path, data)
 
     @classmethod

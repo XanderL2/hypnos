@@ -12,6 +12,7 @@ from pykeepass import PyKeePass, create_database
 from pykeepass.entry import Entry as KpEntry
 from pykeepass.kdbx_parsing import KDBX
 from textual import events
+from textual.keys import _character_to_key
 from textual.widgets import Input, Select
 
 from core.vault import UnlockVault, VaultOperations, VaultSession
@@ -176,6 +177,17 @@ def press_together(app, *keys: str) -> None:
     """Keys that arrive at the same time, before the app answers the first one."""
     for key in keys:
         event = events.Key(key, None)
+        event.set_sender(app)
+        app.post_message(event)
+
+
+def type_together(app, *keys: str) -> None:
+    """Like `press_together`, but the letters are also written in the text boxes."""
+    for key in keys:
+        if len(key) == 1:
+            event = events.Key(_character_to_key(key), key)
+        else:
+            event = events.Key(key, "\r" if key == "enter" else None)
         event.set_sender(app)
         app.post_message(event)
 

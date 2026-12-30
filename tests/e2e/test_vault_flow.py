@@ -9,6 +9,7 @@ from helpers import (
     is_on_unlock_screen,
     messages,
     press_fast,
+    type_together,
     unlock,
     wait,
     write,
@@ -118,6 +119,39 @@ async def test_creating_with_enter_twice_does_not_show_an_error(app, home):
         await fill_new_vault(pilot, "x", home)
         await press_fast(pilot, "enter")
         assert messages(app) == [f"Vault created: {home / 'x.kdbx'}"]
+        assert is_on_unlock_screen(app)
+        assert app.is_typing()  # the password
+
+
+async def test_a_new_vault_is_ready_to_be_unlocked(app, home, save_recent_vaults):
+    (home / "old.kdbx").touch()
+    save_recent_vaults(home / "old.kdbx")
+    async with app.run_test(size=(140, 45)) as pilot:
+        app.screen.query_one(PASSWORD_BOX, TextInput).value = "for the old one"
+        await create_vault(pilot, "new", home)
+        assert app.screen.query_one("#vault", TextInput).value == "~/new.kdbx"
+
+        await pilot.press(*PASSWORD, "enter")
+        await wait(pilot)
+        assert isinstance(app.screen, VaultBrowserScreen)
+
+
+@pytest.mark.parametrize("way", ["button", "key"])
+async def test_canceling_a_new_vault_changes_nothing(app, home, vault_path, way):
+    async with app.run_test(size=(140, 45)) as pilot:
+        app.screen.query_one("#vault", TextInput).value = "~/test.kdbx"
+        app.screen.query_one(PASSWORD_BOX, TextInput).value = "written"
+        await fill_new_vault(pilot, "new", home)
+        await pilot.press("escape")
+        if way == "button":
+            await pilot.click("#cancel")
+        else:
+            await pilot.press("q")
+        await wait(pilot, 0.7)
+
+        assert is_on_unlock_screen(app)
+        assert app.screen.query_one("#vault", TextInput).value == "~/test.kdbx"
+        assert app.screen.query_one(PASSWORD_BOX, TextInput).value == "written"
 
 
 async def test_unlocking_with_enter_twice_does_not_show_an_error(app, empty_vault):
@@ -142,3 +176,73 @@ async def test_the_root_folder_is_not_changed_to_the_current_folder(app):
         await fill_new_vault(pilot, "x", "/")
         shown = str(app.screen.query_one("#save-path").render())
         assert shown == "will be saved as /x.kdbx"
+
+
+async def fill_and_go_to(way, pilot, home) -> None:
+    """The next enter creates the vault, from the last box or from the button."""
+    await fill_new_vault(pilot, "new", home)
+    if way == "button":
+        await pilot.press("escape")
+        pilot.app.screen.query_one("#create").focus()
+        await pilot.pause()
+
+
+@pytest.mark.parametrize("way", ["box", "button"])
+@pytest.mark.parametrize(
+    "password", ["made-up-password-1", "a:quiet?horse", "jk-iguana-77", "q!Horse-77"]
+)
+async def test_the_password_typed_while_creating_is_complete(app, home, way, password):
+    """The app does not answer for half a second: the keys wait, and none can be lost."""
+    async with app.run_test(size=(140, 45)) as pilot:
+        await fill_and_go_to(way, pilot, home)
+        type_together(app, "enter", *password)
+        await wait(pilot, 1)
+        assert app.screen.query_one("#vault", TextInput).value == "~/new.kdbx"
+        assert app.screen.query_one(PASSWORD_BOX, TextInput).value == password
+
+
+async def test_a_key_just_after_the_create_button_does_not_stop_it(app, home):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await fill_and_go_to("button", pilot, home)
+        type_together(app, "enter", "?")
+        await wait(pilot, 1)
+        assert (home / "new.kdbx").exists()
+
+
+@pytest.mark.parametrize("way", ["box", "button"])
+async def test_holding_enter_to_create_shows_no_error(app, home, way):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await fill_and_go_to(way, pilot, home)
+        type_together(app, *["enter"] * 6)
+        await wait(pilot, 1)
+        assert messages(app) == [f"Vault created: {home / 'new.kdbx'}"]
+
+
+async def test_the_password_of_a_new_vault_is_hidden(app, home):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await pilot.press("escape", "v")
+        assert not app.screen.query_one(PASSWORD_BOX, TextInput).password
+        await create_vault(pilot, "new", home)
+        assert app.screen.query_one(PASSWORD_BOX, TextInput).password
+
+
+@pytest.mark.parametrize(
+    ("folder", "name"), [("./~", "new"), ("./ work", "new"), (".", "~backup")]
+)
+async def test_a_relative_folder_keeps_its_exact_name(app, home, folder, name):
+    async with app.run_test(size=(140, 45)) as pilot:
+        await create_vault(pilot, name, folder)
+        file = home / folder / f"{name}.kdbx"
+        assert file.is_file(), messages(app)
+        await pilot.press(*PASSWORD, "enter")
+        await wait(pilot)
+        assert app.vault_session.opened_vault.path.samefile(file)
+
+
+async def test_a_broken_link_used_as_folder_is_not_called_a_repeated_vault(app, home):
+    (home / "vaults").symlink_to("/Volumes/NotConnected")
+    async with app.run_test(size=(140, 45)) as pilot:
+        await create_vault(pilot, "new", home / "vaults")
+        assert messages(app) == [
+            "The vault could not be saved: the folder can't be used"
+        ]
