@@ -4,6 +4,7 @@ from textual.binding import Binding, BindingType
 
 from core.base_app.base_app import BaseApp
 from features.help import HelpScreen
+from features.settings import SettingsScreen
 from features.unlock_vault import UnlockVaultScreen
 
 
@@ -37,7 +38,7 @@ class MyApp(BaseApp):
 
     PROMPT_COMMANDS = BaseApp.PROMPT_COMMANDS | {
         "w": "feature('save', 'Save')",
-        "set": "feature('settings', 'Settings')",
+        "set": "open_settings",
         "help": "open_help",
     }
 
@@ -47,13 +48,17 @@ class MyApp(BaseApp):
     def action_lock_vault(self) -> None:
         """Lock the vault, also when there are windows open on top of it."""
         if self.vault_session is not None:
-            while self.screen.is_modal:
+            while self.screen.is_modal or isinstance(self.screen, SettingsScreen):
                 self.pop_screen()
         self.action_feature("lock", "Lock")
 
     def action_open_help(self) -> None:
         if not isinstance(self.screen, HelpScreen):
             self.push_screen(HelpScreen())
+
+    def action_open_settings(self) -> None:
+        if not isinstance(self.screen, SettingsScreen):
+            self.push_screen(SettingsScreen())
 
 
 if __name__ == "__main__":

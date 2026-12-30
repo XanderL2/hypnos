@@ -5,7 +5,7 @@ from functools import partial
 
 from textual.reactive import reactive
 
-from core.app_data import AppData, AppDataOperations, RecentVault
+from core.app_data import AppData, AppDataOperations, RecentVault, ThemeName
 from core.vault import VaultOperations, VaultSession
 from shared.themes import THEMES
 from shared.vim_app import VimApp
@@ -126,6 +126,18 @@ class BaseApp(VimApp):
         self.clear_clipboard_now()
 
     # Themes
+    def change_theme(self, name: ThemeName) -> None:
+        """Textual paints the app again. It is also the theme for the next time."""
+        if name == self.theme:
+            return
+
+        self.theme = name
+        self.app_data.preferences.theme = name
+        try:
+            AppDataOperations.save(self.app_data)
+        except OSError:
+            self.notify("The theme could not be saved.", severity="warning")
+
     def _register_themes(self) -> None:
         for name in list(self.available_themes):
             self.unregister_theme(name)
