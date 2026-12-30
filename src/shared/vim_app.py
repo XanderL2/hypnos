@@ -33,7 +33,7 @@ class VimApp(App):
     Modes (shown in the footer):
     - NORMAL: j/k move the focus, enter goes inside the focused element, keys run shortcuts.
     - INSIDE: keys go to the element (type, move in a list...), esc goes back out.
-    - SEARCH: after `/`, type a text and press enter to jump to it. Then n / N jump to the next / previous match.
+    - SEARCH: after `/`, type a text and press enter to jump to it.
     - COMMAND: after `:`, type a command (w, set, q, q!...) and press enter.
 
     Shortcuts can be several keys in a row, like `gg` or `dd`: see `KEY_SEQUENCES`.
@@ -53,8 +53,6 @@ class VimApp(App):
         "gg": "go_top",
         "G": "go_bottom",
         "/": "search",
-        "n": "search_next",
-        "N": "search_previous",
         ":": "command_mode",
         "q": "close",
         "q!": "quit",
@@ -92,7 +90,6 @@ class VimApp(App):
         self._prompt: str | None = None
         self._prompt_input: Input | None = None
         self._focus_before_prompt: Widget | None = None
-        self._last_search = ""
         self._pressed_row: ListItem | None = None
         self._add_sequence_bindings()
 
@@ -483,8 +480,7 @@ class VimApp(App):
         text = self._prompt_input.value.strip() if self._prompt_input else ""
         self._close_prompt()
         if symbol == "/":
-            self._last_search = text
-            self._jump_to_match(forward=True, from_start=True)
+            self._jump_to_match(text)
         else:
             await self._run_command(text)
 
@@ -499,33 +495,16 @@ class VimApp(App):
 
     # ── Search ─────────────────────────────────────────────────────────
 
-    def action_search_next(self) -> None:
-        self._jump_to_match(forward=True)
-
-    def action_search_previous(self) -> None:
-        self._jump_to_match(forward=False)
-
-    def _jump_to_match(self, forward: bool, from_start: bool = False) -> None:
-        if not self._last_search:
+    def _jump_to_match(self, text: str) -> None:
+        """Go to the first element (or list row) with the text."""
+        if not text:
             return
-        matches = self._find_matches(self._last_search)
+        matches = self._find_matches(text)
         if not matches:
-            self.notify(
-                f"Not found: {self._last_search}", severity="warning", markup=False
-            )
+            self.notify(f"Not found: {text}", severity="warning", markup=False)
             return
 
-        focused = self.focused
-        focused_row = focused.index if isinstance(focused, ListView) else None
-        position = None
-        if focused is not None and (focused, focused_row) in matches:
-            position = matches.index((focused, focused_row))
-        if from_start or position is None:
-            target = matches[0] if forward else matches[-1]
-        else:
-            target = matches[(position + (1 if forward else -1)) % len(matches)]
-
-        widget, row = target
+        widget, row = matches[0]
         widget.focus()
         if isinstance(widget, ListView):
             widget.index = row

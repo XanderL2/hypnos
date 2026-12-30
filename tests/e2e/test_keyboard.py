@@ -46,14 +46,10 @@ async def test_help_opens_once_and_its_filter_hides_the_other_shortcuts(app):
         assert is_on_unlock_screen(app)
 
 
-async def test_search_jumps_and_n_goes_to_the_next_match(app):
+async def test_search_jumps_to_the_first_match(app):
     async with app.run_test(size=(140, 45)) as pilot:
         await pilot.press("escape", "slash", *"vault", "enter")
         assert app.focused.id == "vault"
-        await pilot.press("n", "n")
-        assert app.focused.id == "new-vault"
-        await pilot.press("N")
-        assert app.focused.id == "choose"
 
 
 async def test_the_first_screen_can_not_be_closed_with_q(app):
@@ -113,7 +109,7 @@ async def test_q_is_not_lost_when_another_shortcut_follows(app):
     async with app.run_test(size=(140, 45)) as pilot:
         await pilot.press("escape", "question_mark")
         await wait(pilot)
-        await pilot.press("q", "n")
+        await pilot.press("q", "G")
         await wait(pilot, 0.8)
         assert is_on_unlock_screen(app)
 
@@ -129,6 +125,6 @@ async def test_ctrl_l_does_not_break_the_new_vault_screen(app):
 
 async def test_keys_without_a_shortcut_do_nothing(vault_path):
     async with open_browser(vault_path) as (app, pilot):
-        await pilot.press("a", "ctrl+g")
+        await pilot.press("a", "n", "N", "ctrl+g")
         await pilot.pause()
         assert messages(app) == []

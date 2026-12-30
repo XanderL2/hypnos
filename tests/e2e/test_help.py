@@ -27,7 +27,7 @@ from features.unlock_vault import UnlockVaultScreen
 from features.vault_browser import VaultBrowserScreen
 from main import HypnosApp
 
-NOT_IN_THE_HELP = {"n", "N", ":", ":q", ":q!", ":quit", ":help"}
+NOT_IN_THE_HELP = {":", ":q", ":q!", ":quit", ":help"}
 
 
 @pytest.fixture
