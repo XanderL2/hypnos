@@ -31,7 +31,6 @@ class UnlockVaultScreen(Screen):
 
     app = getters.app(BaseApp)
 
-    TITLE = "MyApp"
     SUB_TITLE = "Unlock Vault"
 
     DEFAULT_CSS = """

@@ -1,4 +1,4 @@
-# Password Manager
+# Hypnos
 
 A password manager for the terminal. It is an alternative to KeePass and uses the same `.kdbx` files.
 

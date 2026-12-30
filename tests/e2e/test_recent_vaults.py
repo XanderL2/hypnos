@@ -7,7 +7,7 @@ from textual.widgets._toast import Toast
 
 from core.app_data import AppDataOperations
 from features.vault_browser import VaultBrowserScreen
-from main import MyApp
+from main import HypnosApp
 from shared.components import ListRow, TextInput
 
 
@@ -31,11 +31,11 @@ async def test_a_message_is_shown_only_while_there_are_no_recent_vaults(
 
 
 async def test_opened_vault_is_offered_the_next_time(vault_path):
-    async with MyApp().run_test() as pilot:
+    async with HypnosApp().run_test() as pilot:
         await unlock(pilot, vault_path)
         assert isinstance(pilot.app.screen, VaultBrowserScreen)
 
-    async with MyApp().run_test() as pilot:
+    async with HypnosApp().run_test() as pilot:
         assert pilot.app.screen.query_one("#vault", TextInput).value == "~/test.kdbx"
 
 
@@ -102,7 +102,7 @@ async def test_recent_vault_shows_its_full_name(home, save_recent_vaults, name):
     (home / name).touch()
     save_recent_vaults(home / name)
 
-    async with MyApp().run_test() as pilot:
+    async with HypnosApp().run_test() as pilot:
         await pilot.pause()
         text = str(pilot.app.screen.query_one(ListRow).query_one(Static).render())
 
@@ -113,7 +113,7 @@ async def test_after_choosing_a_recent_vault_you_can_type_its_password(
     vault_path, save_recent_vaults
 ):
     save_recent_vaults(vault_path)
-    app = MyApp()
+    app = HypnosApp()
     async with app.run_test(size=(140, 45)) as pilot:
         app.screen.query_one("#vault", TextInput).value = ""
         await pilot.press("escape")
@@ -137,7 +137,7 @@ async def test_a_new_vault_keeps_the_ones_of_a_disconnected_drive(
     home, save_recent_vaults
 ):
     save_recent_vaults("/Volumes/USB/work.kdbx")
-    app = MyApp()
+    app = HypnosApp()
     async with app.run_test(size=(140, 45)) as pilot:
         await create_vault(pilot, "new", home)
     data = AppDataOperations.read_data_from_json(with_missing_vaults=True)

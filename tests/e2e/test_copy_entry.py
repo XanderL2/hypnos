@@ -10,7 +10,7 @@ from helpers import SAVE, click, messages, open_browser, press_together, type_to
 from textual.widgets import Input
 
 from core.base_app import system_clipboard
-from main import MyApp
+from main import HypnosApp
 
 
 @pytest.mark.parametrize(
@@ -191,7 +191,7 @@ async def test_an_error_while_copying_does_not_have_the_password(
 
 @pytest.fixture
 def quick_clear(monkeypatch):
-    monkeypatch.setattr(MyApp, "CLIPBOARD_SECONDS", 0.6)
+    monkeypatch.setattr(HypnosApp, "CLIPBOARD_SECONDS", 0.6)
 
 
 @pytest.mark.usefixtures("quick_clear")
@@ -275,13 +275,13 @@ async def test_without_a_clipboard_the_terminal_copies_it(vault_path, clipboard)
 def sent_to_terminal(monkeypatch):
     """The texts that Textual asks the terminal to copy."""
     texts = []
-    copy = MyApp.copy_to_clipboard
+    copy = HypnosApp.copy_to_clipboard
 
     def copy_and_save(app, text):
         texts.append(text)
         copy(app, text)
 
-    monkeypatch.setattr(MyApp, "copy_to_clipboard", copy_and_save)
+    monkeypatch.setattr(HypnosApp, "copy_to_clipboard", copy_and_save)
     return texts
 
 
@@ -290,7 +290,7 @@ def sent_to_terminal(monkeypatch):
 async def test_it_tries_again_if_the_clipboard_is_busy(
     vault_path, clipboard, monkeypatch, name
 ):
-    monkeypatch.setattr(MyApp, "CLEAR_AGAIN_SECONDS", 0.1)
+    monkeypatch.setattr(HypnosApp, "CLEAR_AGAIN_SECONDS", 0.1)
     async with open_browser(vault_path) as (_app, pilot):
         await pilot.press("y")
         clipboard.fail_next = [name, name]
@@ -301,7 +301,7 @@ async def test_it_tries_again_if_the_clipboard_is_busy(
 
 @pytest.mark.usefixtures("quick_clear")
 async def test_it_says_if_it_can_not_be_cleared(vault_path, clipboard, monkeypatch):
-    monkeypatch.setattr(MyApp, "CLEAR_AGAIN_SECONDS", 0.01)
+    monkeypatch.setattr(HypnosApp, "CLEAR_AGAIN_SECONDS", 0.01)
     async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
         clipboard.fail_next = ["clear"] * 11

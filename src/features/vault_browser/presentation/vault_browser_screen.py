@@ -60,7 +60,7 @@ class VaultBrowserScreen(Screen):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="content"):
-            yield TopBar(app_name="MyApp", file_name=Path(self._vault.path).name)
+            yield TopBar(app_name=self.app.title, file_name=Path(self._vault.path).name)
 
             with Horizontal(id="columns"):
                 yield GroupSidebar()

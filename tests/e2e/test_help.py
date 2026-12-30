@@ -25,7 +25,7 @@ from features.recycle_bin.presentation.delete_forever_screen import DeleteForeve
 from features.settings import SettingsScreen
 from features.unlock_vault import UnlockVaultScreen
 from features.vault_browser import VaultBrowserScreen
-from main import MyApp
+from main import HypnosApp
 
 NOT_IN_THE_HELP = {"n", "N", ":", ":q", ":q!", ":quit", ":help"}
 
@@ -176,7 +176,10 @@ def test_the_help_has_the_shortcuts_of_the_app_and_no_others():
     assert len(shown) == len(EFFECTS)
 
     keys = {key for _, keys, _ in shown for key in keys.split()}
-    app_keys = {*MyApp.KEY_SEQUENCES, *(f":{name}" for name in MyApp.PROMPT_COMMANDS)}
+    app_keys = {
+        *HypnosApp.KEY_SEQUENCES,
+        *(f":{name}" for name in HypnosApp.PROMPT_COMMANDS),
+    }
     assert app_keys - keys == NOT_IN_THE_HELP
 
 

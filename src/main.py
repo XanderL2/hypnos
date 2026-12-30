@@ -8,7 +8,9 @@ from features.settings import SettingsScreen
 from features.unlock_vault import UnlockVaultScreen
 
 
-class MyApp(BaseApp):
+class HypnosApp(BaseApp):
+    TITLE = "Hypnos"
+
     # Generic bindings
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("ctrl+l", "lock_vault", show=False, priority=True),
@@ -61,7 +63,7 @@ class MyApp(BaseApp):
 
 
 if __name__ == "__main__":
-    app = MyApp()
+    app = HypnosApp()
     try:
         app.run()
     finally:  # also if there was an error while closing

@@ -17,7 +17,7 @@ from core.app_data import AppDataOperations, RecentVault, ThemeName
 from features.settings import SettingsScreen
 from features.settings.presentation.components.theme_card import ThemeCard
 from features.vault_browser import VaultBrowserScreen
-from main import MyApp
+from main import HypnosApp
 
 
 async def open_settings(app, pilot) -> None:
@@ -56,7 +56,7 @@ async def test_a_theme_is_chosen_with_the_keyboard(app):
         await pilot.pause()
         assert (app.theme, chosen(app), saved_theme()) == ("nord", ["nord"], "nord")
 
-    assert MyApp().theme == "nord"
+    assert HypnosApp().theme == "nord"
 
 
 async def test_a_theme_is_chosen_with_the_mouse(app):

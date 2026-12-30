@@ -21,7 +21,7 @@ from features.groups import Group
 from features.groups.presentation.create_group_screen import CreateGroupScreen
 from features.unlock_vault import UnlockVaultScreen
 from features.vault_browser import VaultBrowserScreen
-from main import MyApp
+from main import HypnosApp
 from shared.components import AppFooter
 
 PASSWORD = "made-up-password-1"
@@ -121,7 +121,7 @@ def names(groups: list[Group]) -> list[str]:
 @asynccontextmanager
 async def open_browser(path, size=(120, 40)):
     """The real app with the vault open, as the unlock screen leaves it."""
-    app = MyApp()
+    app = HypnosApp()
     async with asyncio.timeout(40), app.run_test(size=size) as pilot:
         await pilot.pause()
         app.vault_session = open_vault(path)

@@ -8,7 +8,7 @@ from pykeepass import create_database
 
 from core.app_data.data import app_data_operations
 from core.vault.data import vault_operations
-from main import MyApp
+from main import HypnosApp
 
 
 @pytest.fixture(autouse=True)
@@ -100,7 +100,7 @@ def save_recent_vaults(app_data_file):
 
 @pytest.fixture
 def app():
-    return MyApp()
+    return HypnosApp()
 
 
 @pytest.fixture(scope="session")
