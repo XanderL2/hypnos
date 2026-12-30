@@ -43,9 +43,6 @@ class EntryForm(VerticalScroll, can_focus=False):
 
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("ctrl+g", "generator", "Generate", key_display="^g", priority=True),
-        Binding(
-            "ctrl+r", "toggle_password", "Show / hide", key_display="^r", priority=True
-        ),
     ]
 
     DEFAULT_CSS = """
@@ -312,7 +309,7 @@ class EntryForm(VerticalScroll, can_focus=False):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "show-password":
-            self.action_toggle_password()
+            self.action_toggle_visibility()
 
     def action_generator(self) -> None:
         """`^g` is the generator in the whole app. Here it fills the password."""
@@ -321,7 +318,8 @@ class EntryForm(VerticalScroll, can_focus=False):
         self.password = generate_password()
         self.notify("New password generated.")
 
-    def action_toggle_password(self) -> None:
+    def action_toggle_visibility(self) -> None:
+        """`v`, like in the other screens."""
         box = self.query_one("#password", PasswordBox)
         box.password = not box.password
         self.query_one("#show-password", ActionButton).label = (

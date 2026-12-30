@@ -360,3 +360,18 @@ async def test_a_new_entry_is_always_in_a_group(vault_path):
     root = root_of(vault_path)
     assert root.entries == []
     assert "New" in [entry.title for entry in root.sub_groups[0].entries]
+
+
+async def test_v_shows_and_hides_the_password_only_in_normal_mode(empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        await open_window(app, pilot)
+        box = app.screen.query_one("#password", Input)
+        app.start_editing(box)
+        await pilot.press("v", "ctrl+r")
+        assert (box.value, box.password) == ("v", True)
+
+        await pilot.press("escape", "v")
+        assert (box.value, box.password) == ("v", False)
+        await pilot.press("j", "v")  # from any element of the window
+        assert box.password
+        assert messages(app) == []
