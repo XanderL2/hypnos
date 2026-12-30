@@ -24,7 +24,7 @@ class DeleteGroupScreen(ModalScreen):
     AUTO_FOCUS = "#cancel"  # the safe button, so a quick enter deletes nothing
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("escape", "dismiss", "Exit", key_display="q")
+        Binding("escape", "dismiss", "Cancel", key_display="q")
     ]
 
     DEFAULT_CSS = """
@@ -81,7 +81,7 @@ class DeleteGroupScreen(ModalScreen):
         self._group = group
 
     def compose(self) -> ComposeResult:
-        with Panel(title="Delete group", subtitle="q exit", id="delete-group"):
+        with Panel(title="Delete group", subtitle="q cancel", id="delete-group"):
             name = self._in_one_line(self._group.name)
             yield Static(Content(f"Delete «{name}»?"), id="question")
             yield Static(Content(self._content_text()), id="group-content")

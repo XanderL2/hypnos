@@ -132,7 +132,7 @@ class EntryForm(VerticalScroll, can_focus=False):
         entry = self._entry
         expires_on = entry.expires_on if entry else None
 
-        with Panel(title=self._title, subtitle="q exit", accent=True):
+        with Panel(title=self._title, subtitle="q cancel", accent=True):
             with Horizontal(classes="row"):
                 with Field("Title", id="title-field"):
                     yield TextInput(

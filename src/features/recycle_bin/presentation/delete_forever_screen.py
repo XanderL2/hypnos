@@ -17,7 +17,7 @@ class DeleteForeverScreen(ModalScreen[bool]):
     AUTO_FOCUS = "#cancel"  # the safe button, so a quick enter deletes nothing
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("escape", "dismiss", "Exit", key_display="q")
+        Binding("escape", "dismiss", "Cancel", key_display="q")
     ]
 
     DEFAULT_CSS = """
@@ -75,7 +75,7 @@ class DeleteForeverScreen(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         with Panel(
-            title="Delete forever", subtitle="q exit", id="delete-forever-window"
+            title="Delete forever", subtitle="q cancel", id="delete-forever-window"
         ):
             yield Static(Content(self._in_one_line(self._question)), id="question")
             yield Static(Content(self._in_one_line(self._detail)), id="detail")

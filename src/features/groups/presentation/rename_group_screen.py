@@ -30,7 +30,7 @@ class RenameGroupScreen(ModalScreen):
     AUTO_FOCUS = ""
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("escape", "dismiss", "Exit", key_display="q")
+        Binding("escape", "dismiss", "Cancel", key_display="q")
     ]
 
     DEFAULT_CSS = """
@@ -92,7 +92,7 @@ class RenameGroupScreen(ModalScreen):
 
     def compose(self) -> ComposeResult:
         with Panel(
-            title="Rename group", subtitle="q exit", accent=True, id="rename-group"
+            title="Rename group", subtitle="q cancel", accent=True, id="rename-group"
         ):
             with Field("New name"):
                 yield TextInput(self._old_name, id="name", select_on_focus=False)

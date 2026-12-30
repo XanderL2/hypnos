@@ -24,7 +24,7 @@ class CreateEntryScreen(ModalScreen):
     AUTO_FOCUS = ""
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("escape", "dismiss", "Exit", key_display="q"),
+        Binding("escape", "dismiss", "Cancel", key_display="q"),
     ]
 
     DEFAULT_CSS = """

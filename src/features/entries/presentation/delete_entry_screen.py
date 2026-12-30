@@ -24,7 +24,7 @@ class DeleteEntryScreen(ModalScreen):
     AUTO_FOCUS = "#cancel"  # the safe button, so a quick enter deletes nothing
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("escape", "dismiss", "Exit", key_display="q")
+        Binding("escape", "dismiss", "Cancel", key_display="q")
     ]
 
     DEFAULT_CSS = """
@@ -82,7 +82,7 @@ class DeleteEntryScreen(ModalScreen):
         self._entry = entry
 
     def compose(self) -> ComposeResult:
-        with Panel(title="Delete entry", subtitle="q exit", id="delete-entry"):
+        with Panel(title="Delete entry", subtitle="q cancel", id="delete-entry"):
             title = self._in_one_line(self._entry.title) or "(no title)"
             username = self._in_one_line(self._entry.username) or "(no username)"
             yield Static(Content(f"Delete «{title}»?"), id="question")
