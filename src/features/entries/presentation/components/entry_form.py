@@ -42,7 +42,9 @@ class EntryForm(VerticalScroll, can_focus=False):
     """
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("ctrl+g", "generator", "Generate", key_display="^g", priority=True),
+        Binding(
+            "ctrl+g", "generate_password", "Generate", key_display="^g", priority=True
+        ),
     ]
 
     DEFAULT_CSS = """
@@ -165,7 +167,7 @@ class EntryForm(VerticalScroll, can_focus=False):
                         "↻ generate",
                         id="generate",
                         small=True,
-                        when_pressed=self.action_generator,
+                        when_pressed=self.action_generate_password,
                     )
                 yield StrengthMeter(id="strength")
 
@@ -311,8 +313,7 @@ class EntryForm(VerticalScroll, can_focus=False):
         if event.button.id == "show-password":
             self.action_toggle_visibility()
 
-    def action_generator(self) -> None:
-        """`^g` is the generator in the whole app. Here it fills the password."""
+    def action_generate_password(self) -> None:
         if not (self.is_attached and self.screen.is_active):  # just saved or closed
             return
         self.password = generate_password()

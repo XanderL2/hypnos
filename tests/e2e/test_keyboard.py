@@ -6,6 +6,7 @@ from helpers import (
     footer_mode,
     is_on_unlock_screen,
     messages,
+    open_browser,
     press_button,
     prompt_is_open,
     unlock,
@@ -124,3 +125,10 @@ async def test_ctrl_l_does_not_break_the_new_vault_screen(app):
         await wait(pilot)
         assert app.is_running
         assert messages(app) == ["Lock: not available here yet."]
+
+
+async def test_keys_without_a_shortcut_do_nothing(vault_path):
+    async with open_browser(vault_path) as (app, pilot):
+        await pilot.press("a", "ctrl+g")
+        await pilot.pause()
+        assert messages(app) == []

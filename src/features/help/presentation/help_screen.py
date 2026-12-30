@@ -35,8 +35,6 @@ SHORTCUT_GROUPS = [
     (
         "Vault & tools",
         [
-            ("^g", "Generator"),
-            ("a", "Audit"),
             ("O", "New group"),
             ("r", "Rename group"),
             ("0", "Recycle bin"),

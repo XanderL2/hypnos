@@ -11,9 +11,6 @@ from features.unlock_vault import UnlockVaultScreen
 class MyApp(BaseApp):
     # Generic bindings
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding(
-            "ctrl+g", "feature('generator', 'Generator')", show=False, priority=True
-        ),
         Binding("ctrl+l", "lock_vault", show=False, priority=True),
     ]
 
@@ -26,7 +23,6 @@ class MyApp(BaseApp):
         "Y": "feature('copy_username', 'Copy username')",
         "v": "feature('toggle_visibility', 'Show / hide')",
         "dd": "feature('delete', 'Delete')",
-        "a": "feature('audit', 'Audit')",
         "O": "feature('new_group', 'New group')",
         "r": "feature('rename_group', 'Rename group')",
         "0": "feature('open_recycle_bin', 'Recycle bin')",
