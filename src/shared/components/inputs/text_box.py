@@ -36,6 +36,9 @@ class TextBox(TextArea):
 
     def on_unmount(self) -> None:
         self.screen.bindings_updated_signal.unsubscribe(self)
+        # Textual keeps it in the app until the theme changes, with its text inside
+        watchers = getattr(self.app, "__watchers", {}).get("theme", [])
+        watchers[:] = [watcher for watcher in watchers if watcher[0] is not self]
 
     @property
     def read_only(self) -> bool:  # pyright: ignore[reportIncompatibleVariableOverride]

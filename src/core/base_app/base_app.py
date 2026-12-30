@@ -23,6 +23,9 @@ class BaseApp(VimApp):
     CLEAR_AGAIN_SECONDS = 1
     """How long to wait to try again if the clipboard can't be cleared."""
 
+    LOCK_AFTER_MINUTES = 5
+    """The vault locks itself after this time without keys or mouse."""
+
     app_data: reactive[AppData] = reactive(AppDataOperations.read_data_from_json)
     vault_session: reactive[VaultSession | None] = reactive(None)
 

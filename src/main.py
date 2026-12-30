@@ -1,5 +1,9 @@
+import sys
+import time
+from functools import partial
 from typing import ClassVar
 
+from textual import events
 from textual.binding import Binding, BindingType
 
 from core.base_app.base_app import BaseApp
@@ -42,8 +46,65 @@ class HypnosApp(BaseApp):
         "help": "open_help",
     }
 
+    def __init__(self) -> None:
+        super().__init__()
+        self._last_used = self._clock()
+        self._news_after_locking: str | None = None
+
     def on_mount(self) -> None:
         self.push_screen(UnlockVaultScreen())
+        # `call_later`: locking from the timer itself leaves the entries in memory
+        self.set_interval(1, partial(self.call_later, self._lock_if_not_used))
+
+    # ── Locking ────────────────────────────────────────────────────────
+
+    async def on_event(self, event: events.Event) -> None:
+        """Every key and mouse event counts as using the app."""
+        is_input = isinstance(event, (events.InputEvent, events.Paste))
+        if not is_input or event.is_forwarded:
+            await super().on_event(event)
+            return
+
+        # The computer could be sleeping: this can come before the timer
+        was_locked_now = await self._lock_if_not_used()
+        self._last_used = self._clock()
+        # Not with a mouse that only moves over the window: nobody would read it
+        is_back = isinstance(event, (events.Key, events.MouseDown, events.Paste))
+        if is_back and self._news_after_locking is not None:
+            self.notify(self._news_after_locking, severity="warning", timeout=10)
+            self._news_after_locking = None
+        if not was_locked_now:  # that key was for the vault, not for the password box
+            await super().on_event(event)
+
+    @staticmethod
+    def _clock() -> float:
+        """Seconds that also count while the computer sleeps, and nobody can change."""
+        if sys.platform == "win32":
+            return time.monotonic()
+        # Linux has its own clock for it. In macOS the normal one already does it
+        return time.clock_gettime(getattr(time, "CLOCK_BOOTTIME", time.CLOCK_MONOTONIC))
+
+    async def _lock_if_not_used(self) -> bool:
+        """Lock the vault without asking: there is nobody to answer. True if it did."""
+        seconds = self._clock() - self._last_used
+        if self.vault_session is None or seconds < self.LOCK_AFTER_MINUTES * 60:
+            return False
+
+        self._last_used = self._clock()  # so it doesn't lock twice
+        self._news_after_locking = (
+            f"Locked after {self.LOCK_AFTER_MINUTES} minutes of inactivity."
+        )
+        if self._has_unsaved_changes():
+            self._news_after_locking += " The entry you were writing was not saved."
+        await self._lock_vault()
+        self.clear_clipboard_now()
+        return True
+
+    def _has_unsaved_changes(self) -> bool:
+        return any(
+            isinstance(screen, EntryWindow) and screen.has_changes
+            for screen in self.screen_stack
+        )
 
     async def action_lock_vault(self) -> None:
         """Lock the vault, also when there are windows open on top of it.
@@ -56,7 +117,7 @@ class HypnosApp(BaseApp):
         while any(isinstance(s, DiscardChangesScreen) for s in self.screen_stack):
             self.pop_screen()  # only one question at a time: the one to lock
 
-        if any(isinstance(s, EntryWindow) and s.has_changes for s in self.screen_stack):
+        if self._has_unsaved_changes():
             if self._prompt is not None:
                 self.close_prompt()
             self.push_screen(
@@ -70,10 +131,15 @@ class HypnosApp(BaseApp):
             await self._lock_vault()
 
     async def _lock_vault(self) -> None:
-        if self.vault_session is not None:
+        was_open = self.vault_session is not None
+        if was_open:
             while self.screen.is_modal or isinstance(self.screen, SettingsScreen):
                 self.pop_screen()
         await self.action_feature("lock", "Lock")
+        if was_open and isinstance(self.screen, UnlockVaultScreen):
+            self.screen.focus_password()  # or the password would be typed as shortcuts
+
+    # ── Screens ────────────────────────────────────────────────────────
 
     def action_open_help(self) -> None:
         if not isinstance(self.screen, HelpScreen):

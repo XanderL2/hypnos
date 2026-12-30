@@ -83,13 +83,17 @@ class UnlockVaultScreen(Screen):
                 yield UnlockForm(initial_vault_path=last_vault_used_path)
                 yield RecentVaults(recent_vaults)  # pyright: ignore[reportArgumentType]
 
-            yield Static("Locks after 5 min of inactivity", id="security-info")
+            minutes = self.app.LOCK_AFTER_MINUTES
+            yield Static(f"Locks after {minutes} min of inactivity", id="security-info")
 
         yield AppFooter()
 
     def on_mount(self) -> None:
-        self.query_one(UnlockForm).focus_password()
+        self.focus_password()
         self.watch(self.app, "app_data", self._on_app_data_changed, init=False)
+
+    def focus_password(self) -> None:
+        self.query_one(UnlockForm).focus_password()
 
     def _on_app_data_changed(self) -> None:
         self.query_one(RecentVaults).refresh(recompose=True)

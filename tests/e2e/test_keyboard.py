@@ -74,13 +74,14 @@ async def test_leaving_the_prompt_with_tab_closes_it(app):
         assert not prompt_is_open(app)
 
 
-async def test_footer_says_normal_when_you_can_not_type(app, empty_vault):
+async def test_footer_says_if_you_can_type_after_locking(app, empty_vault):
     async with app.run_test(size=(140, 45)) as pilot:
         await unlock(pilot, empty_vault)
         await pilot.press("enter", "ctrl+l")
         await wait(pilot)
-        await pilot.press("x")
-        assert app.screen.query_one(PASSWORD_BOX).value == ""
+        assert footer_mode(app) == "INSIDE"
+        await pilot.press("x", "escape", "x")
+        assert app.screen.query_one(PASSWORD_BOX).value == "x"
         assert footer_mode(app) == "NORMAL"
 
 
