@@ -3,6 +3,7 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.content import Content
 from textual.widgets import Label
 
+from features.entries import Entry
 from features.groups import Group
 from shared.components import ActionButton, Dropdown, Field
 from shared.utils import time_ago
@@ -70,6 +71,8 @@ class DeletedDetails(VerticalScroll, can_focus=False):
         super().__init__(**kwargs)
         self._root_group = root_group
         self._groups_by_id = {root_group.id: root_group}
+        self._is_for_entry = False
+        self._last_chosen: dict[bool, object] = {}  # one for entries, one for groups
 
     def compose(self) -> ComposeResult:
         yield Label(id="deleted-title", markup=False)
@@ -98,29 +101,37 @@ class DeletedDetails(VerticalScroll, can_focus=False):
         if item is None:
             return
 
+        is_entry = isinstance(item.content, Entry)
+        if is_entry != self._is_for_entry:
+            dropdown = self.query_one("#restore-in", Dropdown)
+            self._last_chosen[self._is_for_entry] = dropdown.value
+            self._is_for_entry = is_entry
+            self._update_groups(chosen_id=self._last_chosen.get(is_entry))
+
         self.query_one("#deleted-title", Label).update(title_of(item))
         self.query_one("#deleted-summary", Label).update(summary_of(item) or "—")
         self.query_one("#deleted-date", Label).update(time_ago(item.deleted_at))
 
     def show_groups(self, root_group: Group) -> None:
         """Change the groups of "Restore in". Keeps the chosen one if it still exists."""
-        dropdown = self.query_one("#restore-in", Dropdown)
-        chosen_id = dropdown.value
-
         self._root_group = root_group
-        self._groups_by_id = {root_group.id: root_group}
+        self._update_groups(chosen_id=self.query_one("#restore-in", Dropdown).value)
+
+    def _update_groups(self, chosen_id: object) -> None:
+        dropdown = self.query_one("#restore-in", Dropdown)
         options = self._options()
+        ids = [id for _, id in options]
         with self.prevent(Dropdown.Changed):
             dropdown.set_options(options)
-            dropdown.value = (
-                chosen_id if chosen_id in self._groups_by_id else root_group.id
-            )
+            dropdown.value = chosen_id if chosen_id in ids else ids[0]
 
     def _options(self) -> list[tuple[Content, object]]:
-        return [
-            (Content("Main level"), self._root_group.id),
-            *self._group_options(self._root_group),
-        ]
+        """The main level is not for the entries, unless there are no groups."""
+        self._groups_by_id = {self._root_group.id: self._root_group}
+        options = self._group_options(self._root_group)
+        if self._is_for_entry and options:
+            return options
+        return [(Content("Main level"), self._root_group.id), *options]
 
     def _group_options(
         self, parent: Group, path: str = ""

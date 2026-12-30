@@ -14,10 +14,13 @@ from helpers import (
     root_of,
     session_of,
     text_of,
+    wait,
+    write_group,
 )
 from textual import events
 from textual.widgets import Button, Input, Select, TextArea
 
+from core.vault import VaultOperations
 from features.entries import EditEntry, EntriesOperations
 from features.entries.presentation.edit_entry_screen import EditEntryScreen
 from features.vault_browser import VaultBrowserScreen
@@ -384,3 +387,120 @@ async def test_saving_and_quitting_at_once_saves_without_errors(entry, empty_vau
         press_together(app, *"ZZ", "ctrl+s", "ctrl+q")
         await pilot.pause(0.5)
     assert "ZZ" in entries_of(read_file(empty_vault))[0].title
+
+
+# ── Entries that another program left without a group ──────────────
+
+
+@pytest.fixture
+def loose_entry(kp):
+    """ "Loose" has no group. "Mail" is an empty group."""
+    kp.add_group(kp.root_group, "Mail")
+    kp.add_entry(kp.root_group, "Loose", "ana", "old")
+    kp.save()
+
+
+async def test_a_loose_entry_stays_there_until_you_move_it(loose_entry, empty_vault):
+    async with open_browser(empty_vault) as (app, pilot):
+        app.screen.query_one("#groups").index = 0  # All
+        await pilot.pause()
+        assert len(app.screen.query(".entry--no-group")) == 1
+        await edit(app, pilot, password="new")
+        [saved] = root_of(empty_vault).entries
+        assert saved.password == "new"
+        assert len(app.screen.query(".entry--no-group")) == 1
+
+        mail = session_of(app).opened_vault.root.sub_groups[0].id
+        await edit(app, pilot, group_id=mail)
+        assert entry_titles(app) == ["Loose"]
+        assert len(app.screen.query(".entry--no-group")) == 0
+        assert not app.screen.query_one("#no-group").display
+
+        app.screen.action_edit()
+        await pilot.pause()
+        root = session_of(app).opened_vault.root
+        assert root.id not in app.screen.query_one("#group")._legal_values
+
+    root = root_of(empty_vault)
+    assert root.entries == []
+    assert [entry.title for entry in root.sub_groups[0].entries] == ["Loose"]
+
+
+@pytest.mark.parametrize("size", [(120, 40), (80, 24)])
+async def test_only_the_loose_entries_have_the_tag(kp, loose_entry, empty_vault, size):
+    mail = kp.find_groups(name="Mail", first=True)
+    kp.add_entry(mail, "In a group", "ana", "")
+    kp.add_entry(kp.add_group(mail, "Inside"), "Deep", "ana", "")
+    kp.save()
+    async with open_browser(empty_vault, size=size) as (app, pilot):
+        app.action_search()
+        await pilot.press(*"ana")
+        await pilot.pause()
+        assert entry_titles(app) == ["Loose", "In a group", "Deep"]
+        [tag] = app.screen.query(".entry--no-group")
+        assert tag.parent.parent.entry.title == "Loose"
+        if size == (120, 40):  # in a small terminal, only the details have space for it
+            assert app.screen.query_one("#entries").region.contains_region(tag.region)
+
+        details_tag = app.screen.query_one("#no-group")
+        assert app.screen.region.contains_region(details_tag.region)
+        assert details_tag.display
+        await pilot.press("enter", "j")
+        await pilot.pause()
+        assert not details_tag.display
+
+
+async def test_in_a_vault_without_groups_there_is_no_tag(kp, empty_vault):
+    """There is nothing to choose. With the first group, the tag appears."""
+    kp.add_entry(kp.root_group, "Loose", "ana", "old")
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        assert entry_titles(app) == ["Loose"]
+        assert not app.screen.query(".entry--no-group")
+        assert not app.screen.query_one("#no-group").display
+
+        await write_group(app, pilot, "Mail")
+        await pilot.press("enter")
+        await pilot.pause()
+        app.screen.query_one("#groups").index = 0  # All
+        await pilot.pause()
+        assert len(app.screen.query(".entry--no-group")) == 1
+        assert app.screen.query_one("#no-group").display
+
+
+@pytest.mark.parametrize("width", [80, 100, 113, 114, 120])
+async def test_the_tag_is_never_cut(loose_entry, empty_vault, width):
+    async with open_browser(empty_vault, size=(width, 30)) as (app, pilot):
+        app.screen.query_one("#groups").index = 0  # All
+        await wait(pilot, 0.3)
+        [tag] = app.screen.query(".entry--no-group")
+        entries = app.screen.query_one("#entries").region
+        assert not tag.display or entries.contains_region(tag.region)
+        assert app.screen.query_one("#no-group").display
+
+
+async def test_an_entry_that_is_being_deleted_can_not_be_edited(
+    kp, entry, empty_vault, monkeypatch
+):
+    """It came back from the recycle bin, in the first group."""
+    kp.add_entry(kp.add_group(kp.root_group, "Banks"), "Bank", "ana", "")
+    kp.save()
+    real_save = VaultOperations.save
+
+    async with open_browser(empty_vault) as (app, pilot):
+        app.screen.query_one("#groups").index = 2  # Banks
+        await pilot.pause()
+        app.screen.query_one("EntryList").enter()
+        await pilot.press("d", "d")
+        await pilot.pause()
+
+        def save_while_typing(session):
+            press_together(app, "i")
+            real_save(session)
+
+        monkeypatch.setattr(VaultOperations, "save", save_while_typing)
+        app.screen.query_one("#delete").focus()
+        await pilot.press("enter")
+        await pilot.pause(0.4)
+        assert not isinstance(app.screen, EditEntryScreen)
+    assert root_of(empty_vault).sub_groups[1].entries == []

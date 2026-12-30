@@ -147,6 +147,7 @@ class RecycleBinView(Horizontal):
         item = self._selected_item
         if item is None:
             return None
+        self._show_details()  # after a fast `j`, "Restore in" is still for the other item
         return RestoreItem(
             item=item, parent_group=self.query_one(DeletedDetails).parent_group
         )

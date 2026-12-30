@@ -383,3 +383,67 @@ async def test_0_and_a_fast_u_restore_the_first_item(vault, was_open):
         press_together(app, "0", "u")
         await pilot.pause(0.5)
         assert messages(app) == [f"«{title_of(first)}» restored!"]
+
+
+@pytest.mark.parametrize("fast", [False, True])
+async def test_entries_are_restored_in_a_group_and_groups_in_the_main_level(
+    vault, fast
+):
+    async with open_browser(vault) as (app, pilot):
+        await open_bin(app, pilot)
+        for keys in (["j", "u"], ["u"]):  # Netflix, and then Old
+            if fast:
+                press_together(app, *keys)
+            else:
+                await pilot.press(*keys)
+            await pilot.pause(0.3)
+        assert messages(app) == ["«Netflix» restored!", "«Old» restored!"]
+
+    root = root_of(vault)
+    assert root.entries == []
+    assert [entry.title for entry in root.sub_groups[0].entries] == ["Netflix"]
+    assert names(root.sub_groups) == ["Mail", "Banks", "Recycle Bin", "Old"]
+
+
+async def test_the_chosen_group_is_kept_for_the_next_entry(kp, vault):
+    kp.trash_entry(kp.add_entry(kp.root_group, "Second", "ana", ""))
+    kp.save()
+    async with open_browser(vault) as (app, pilot):
+        await open_bin(app, pilot)
+        await pilot.press("j")
+        await pilot.pause()
+        banks = session_of(app).opened_vault.root.sub_groups[1].id
+        app.screen.query_one("#restore-in", Select).value = banks
+        await pilot.press("u")
+        await pilot.pause()
+        await pilot.press("u")
+        await pilot.pause()
+    entries = root_of(vault).sub_groups[1].entries
+    assert {entry.title for entry in entries} == {"Netflix", "Second"}
+
+
+async def test_without_groups_an_entry_is_restored_in_the_main_level(kp, empty_vault):
+    kp.trash_entry(kp.add_entry(kp.root_group, "Netflix", "ana", ""))
+    kp.save()
+    async with open_browser(empty_vault) as (app, pilot):
+        await open_bin(app, pilot)
+        await pilot.press("u")
+        await pilot.pause()
+    assert [entry.title for entry in root_of(empty_vault).entries] == ["Netflix"]
+
+
+async def test_the_chosen_group_is_kept_after_passing_over_a_group(vault):
+    async with open_browser(vault) as (app, pilot):
+        await open_bin(app, pilot)
+        await pilot.press("j")  # Netflix
+        await pilot.pause()
+        banks = session_of(app).opened_vault.root.sub_groups[1].id
+        app.screen.query_one("#restore-in", Select).value = banks
+        for key in ("k", "j", "u"):
+            await pilot.press(key)
+            await pilot.pause()
+        await pilot.press("u")  # Old, in the main level
+        await pilot.pause()
+    root = root_of(vault)
+    assert [entry.title for entry in root.sub_groups[1].entries] == ["Netflix"]
+    assert "Old" in names(root.sub_groups)

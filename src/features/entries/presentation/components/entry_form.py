@@ -115,16 +115,21 @@ class EntryForm(VerticalScroll, can_focus=False):
         entry: Entry | None = None,
         **kwargs,
     ) -> None:
-        """`group` is the one chosen at the start. `entry` is the one you are editing."""
+        """`group` is the one chosen at the start. `entry` is the one you are editing.
+
+        The main level is only for an entry that is already there, or if there are no groups.
+        """
         super().__init__(**kwargs)
         self._title = title
         self._save_label = save_label
         self._root_group = root_group
-        self._group = group or root_group
+        self._group = group or next(iter(root_group.sub_groups), root_group)
         self._entry = entry
         self._first_texts: dict[str, str] = {}
         self._first_notes = ""
-        self._group_names: dict[UUID, str] = {root_group.id: MAIN_LEVEL}
+        self._group_names: dict[UUID, str] = {}
+        if self._group.id == root_group.id:
+            self._group_names[root_group.id] = MAIN_LEVEL
         self._add_group_names(root_group)
 
     def compose(self) -> ComposeResult:

@@ -115,8 +115,11 @@ class VaultBrowserScreen(Screen):
                 await self._show_group(event.item, keep_selected=vault_changed)
             self._shown_group = group
         elif event.list_view.id == "entries":
-            entry = event.item.entry if isinstance(event.item, EntryRow) else None
-            self.query_one(EntryDetails).show(entry)
+            details = self.query_one(EntryDetails)
+            if isinstance(event.item, EntryRow):
+                details.show(event.item.entry, event.item.is_loose)
+            else:
+                details.show(None)
 
     async def on_list_view_selected(self, event: ListView.Selected) -> None:
         """Enter on a group: go to its entries."""
@@ -203,7 +206,7 @@ class VaultBrowserScreen(Screen):
 
     def action_edit(self) -> None:
         entry_list = self.query_one(EntryList)
-        entry = entry_list.selected_entry if entry_list.display else None
+        entry = entry_list.find_updated_entry() if entry_list.display else None
         if entry is None:
             self.notify("Choose an entry to edit.", severity="warning")
             return

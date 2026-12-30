@@ -9,18 +9,25 @@ STRENGTH_CLASSES = ["-empty", "-weak", "-weak", "-fair", "-strong", "-strong"]
 
 
 class EntryRow(TallRow):
-    """Dumb component, one entry: a dot with the color of its password strength, the title and the username."""
+    """Dumb component, one entry: a dot with the color of its password strength, the title and the username.
 
-    def __init__(self, entry: Entry) -> None:
+    The loose ones, that are not in any group, have a "no group" tag.
+    """
+
+    def __init__(self, entry: Entry, is_loose: bool = False) -> None:
         super().__init__()
         self.entry = entry
+        self.is_loose = is_loose
 
     def cells(self) -> list[Widget]:
         strength_class = STRENGTH_CLASSES[password_strength(self.entry.password)]
-        return [
+        cells = [
             Label("●", classes=f"entry--dot {strength_class}"),
             Label(
                 self.entry.title or "(no title)", classes="entry--title", markup=False
             ),
             Label(self.entry.username, classes="entry--username", markup=False),
         ]
+        if self.is_loose:
+            cells.append(Label("no group", classes="entry--no-group"))
+        return cells

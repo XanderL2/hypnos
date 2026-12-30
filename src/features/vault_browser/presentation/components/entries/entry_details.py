@@ -33,6 +33,20 @@ class EntryDetails(VerticalScroll, can_focus=False):
         margin-bottom: 1;
     }
 
+    EntryDetails #no-group {
+        display: none;
+        margin-bottom: 1;
+        color: $warning;
+    }
+
+    EntryDetails.-no-group #title {
+        margin-bottom: 0;
+    }
+
+    EntryDetails.-no-group #no-group {
+        display: block;
+    }
+
     EntryDetails #username, EntryDetails #url {
         width: 100%;
     }
@@ -49,16 +63,18 @@ class EntryDetails(VerticalScroll, can_focus=False):
 
     def compose(self) -> ComposeResult:
         yield Label(id="title", markup=False)
+        yield Label("no group · i to choose one", id="no-group")
         yield Field("Username", Label(id="username", markup=False))
         with Field("Password"):
             yield PasswordText(id="password")
             yield StrengthBar()
         yield Field("URL", Label(id="url", markup=False))
 
-    def show(self, entry: Entry | None) -> None:
+    def show(self, entry: Entry | None, is_loose: bool = False) -> None:
         self._entry = entry
         self._password_is_visible = False
         self.set_class(entry is None, "-empty")
+        self.set_class(entry is not None and is_loose, "-no-group")
         if entry is None:
             return
 

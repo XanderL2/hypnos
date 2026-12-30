@@ -346,3 +346,17 @@ async def test_notes_deleted_just_before_saving_are_not_saved(empty_vault):
         await pilot.pause()
 
     assert root_of(empty_vault).entries[0].notes == "1"
+
+
+async def test_a_new_entry_is_always_in_a_group(vault_path):
+    """From "All" there is no group chosen: it goes to the first one."""
+    async with open_browser(vault_path) as (app, pilot):
+        await fill(app, pilot, title="New")
+        root = session_of(app).opened_vault.root
+        assert root.id not in app.screen.query_one("#group")._legal_values
+        assert text_of(app, "#footnote") == "will be saved in Mail"
+        await save(pilot)
+
+    root = root_of(vault_path)
+    assert root.entries == []
+    assert "New" in [entry.title for entry in root.sub_groups[0].entries]

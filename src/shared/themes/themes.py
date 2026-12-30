@@ -128,7 +128,7 @@ _HUSH_LIGHT = {
     "accent-hover": "#4a37b5",
     "accent-secondary": "#2a6fb0",
     "success": "#2f8a68",
-    "warning": "#c2660a",
+    "warning": "#8f4803",
     "error": "#c2412f",
     "strength-weak": "#c2412f",
     "strength-fair": "#c2660a",
