@@ -1,4 +1,4 @@
-name: Continous Integration Pipeline
+name: Continuous Integration Pipeline
 
 on:
   push:
@@ -7,9 +7,26 @@ on:
 
 jobs:
 
-  executing_tests:
-    runs-on: ubuntu_latest
+  lint_code:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
 
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Check code
+        run: ruff check src tests
+
+      - name: Check format
+        run: ruff format --check src tests
+
+
+  execute_tests:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
