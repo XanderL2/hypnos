@@ -64,6 +64,8 @@ class HypnosApp(BaseApp):
         if not is_input or event.is_forwarded:
             await super().on_event(event)
             return
+        if not self.screen_stack:  # the app is closing
+            return
 
         # The computer could be sleeping: this can come before the timer
         was_locked_now = await self._lock_if_not_used()

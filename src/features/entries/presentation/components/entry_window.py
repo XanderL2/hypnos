@@ -39,7 +39,9 @@ class EntryWindow(ModalScreen):
     @property
     def has_changes(self) -> bool:
         """True if something would be lost by closing the window."""
-        return self.is_mounted and self.query_one(EntryForm).has_changes
+        if not self.is_mounted or self._pruning:  # `_pruning`: the app is closing
+            return False
+        return self.query_one(EntryForm).has_changes
 
     # ── Handlers ──────────────────────────────────────────
 
@@ -56,7 +58,7 @@ class EntryWindow(ModalScreen):
 
     async def action_dismiss(self, result: object = None) -> None:
         """Runs with the Cancel button, `q` and `esc`. It asks first if there are changes."""
-        if not self.is_active:
+        if not self.is_active or self._pruning:
             return
         if self.has_changes:
             self.app.push_screen(DiscardChangesScreen(), self._close_if_accepted)

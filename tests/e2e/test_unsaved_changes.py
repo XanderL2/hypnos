@@ -1,5 +1,6 @@
 """Closing the window of an entry never loses what you wrote without asking."""
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -151,6 +152,15 @@ async def test_very_fast_keys_never_discard(vault):
         await pilot.pause(0.5)
         assert window in app.screen_stack
         assert title_of(window).value == "WebmailX"
+
+
+@pytest.mark.parametrize("seconds", [0, 0.02, 0.05, 0.08, 0.12])
+async def test_keys_while_the_app_closes(vault, seconds):
+    """The app closes with keys that did not run yet. It must not show an error."""
+    async with open_browser(vault) as (app, pilot):
+        await open_window(app, pilot)
+        type_together(app, "X", *["escape"] * 6, "enter")
+        await asyncio.sleep(seconds)
 
 
 # ── Locking ────────────────────────────────────────────────────────
