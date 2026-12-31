@@ -1,0 +1,21 @@
+name: Set up the project
+description: Install Python and the development dependencies
+
+inputs:
+  python-version:
+    description: Python version to install
+    default: '3.13'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: requirements-dev.txt
+
+    - name: Install dev dependencies
+      run: pip install -r requirements-dev.txt
+      shell: bash

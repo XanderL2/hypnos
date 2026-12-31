@@ -1,0 +1,49 @@
+name: Continuous Delivery Pipeline
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  tests_and_lint_code:
+    uses: ./.github/workflows/ci.yaml
+
+  build_app_for_multiple_os:
+    needs: tests_and_lint_code
+
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up the project
+        uses: ./.github/actions/setup-python
+
+      - name: Build the app
+        run: pyinstaller --noconfirm --clean --onedir --name hypnos --paths src --collect-data pykeepass --collect-submodules textual.widgets --collect-submodules rich._unicode_data --exclude-module tkinter --exclude-module textual_dev --exclude-module setuptools --optimize 1 --noupx src/main.py
+
+      - name: Compress the app
+        run: tar -czf hypnos-${{ runner.os }}-${{ runner.arch }}.tar.gz -C dist hypnos
+        shell: bash
+
+      - name: Upload compressed app as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: hypnos-${{ runner.os }}-${{ runner.arch }}
+          path: hypnos-*.tar.gz
+          if-no-files-found: error
