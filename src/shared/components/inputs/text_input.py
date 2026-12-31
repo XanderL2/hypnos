@@ -58,7 +58,13 @@ class TextInput(Input):
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action.startswith(("delete_", "cut", "paste")) and not self._can_type():
             return False
+        if action in ("copy", "cut") and self.password:  # nobody would remove it later
+            return False
         return super().check_action(action, parameters)
+
+    def on_paste(self, event: events.Paste) -> None:
+        if len(event.text.splitlines()) > 1:
+            self.notify("Only the first line was pasted.", severity="warning")
 
     async def _on_key(self, event: events.Key) -> None:
         if event.is_printable and not self._can_type():

@@ -129,7 +129,7 @@ class AppDataOperations:
         entries = raw_recent_vault["entries"]
 
         return RecentVault(
-            path=Path(raw_recent_vault["path"]),
+            path=Path(raw_recent_vault["path"]).resolve(),
             last_opened=cls._date_from_text(raw_recent_vault["last_opened"]),
             entries=entries if isinstance(entries, int) else 0,
         )

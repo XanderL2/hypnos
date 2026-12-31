@@ -2,9 +2,16 @@ from .date_utils import time_ago
 from .file_utils import save_file
 from .password_utils import generate_password, password_strength
 from .path_utils import short_path
-from .text_utils import DIRECTION_MARKS, has_control_characters, printable, visible_text
+from .text_utils import (
+    CONTROL_CHARACTERS,
+    DIRECTION_MARKS,
+    has_control_characters,
+    printable,
+    visible_text,
+)
 
 __all__ = [
+    "CONTROL_CHARACTERS",
     "DIRECTION_MARKS",
     "generate_password",
     "has_control_characters",

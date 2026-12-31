@@ -56,6 +56,9 @@ class VaultOperations:
             FileExistsError
         ) as error:  # a file, or a link to a folder that is not there
             raise NotADirectoryError("the folder can't be used") from error
+
+        if vault.path.exists():  # again: preparing the vault is slow
+            raise FileExistsError("Vault already exists")
         save_file(vault.path, data)
 
     @classmethod
@@ -63,21 +66,18 @@ class VaultOperations:
         try:
             data = Path(vault.path).read_bytes()
             kp = VaultFile.read(data, vault.password)
+            opened_vault = Vault(
+                name=kp.tree.findtext("Meta/DatabaseName") or "",
+                path=Path(vault.path).absolute(),
+                encryption=Encryption(kp.encryption_algorithm),
+                root=GroupOperations.get_root_group(kp),
+            )
         except CredentialsError as error:
             raise WrongPasswordError from error
         except PermissionError as error:
             raise VaultPermissionError from error
         except Exception as error:
             raise DamagedVaultError from error
-
-        root_group = GroupOperations.get_root_group(kp)
-
-        opened_vault = Vault(
-            name=kp.database_name,
-            path=Path(vault.path).absolute(),
-            encryption=Encryption(kp.encryption_algorithm),
-            root=root_group,
-        )
 
         return VaultSession(opened_vault, kp, file_hash=cls._hash(data))
 

@@ -9,9 +9,10 @@ from pykeepass.pykeepass import PyKeePass
 
 from ..domain.vault_errors import DamagedVaultError, VaultSaveError
 
-MAX_ARGON2_ROUNDS = 1000
+# With more than this, a vault would need minutes to open
 MAX_ARGON2_MEMORY = 4 * 1024**3  # 4 GB
-MAX_AES_ROUNDS = 1_000_000_000
+MAX_ARGON2_WORK = 64 * 1024**3  # its memory, once for each round
+MAX_AES_ROUNDS = 200_000_000
 
 
 class VaultFile:
@@ -77,8 +78,8 @@ class VaultFile:
             aes_rounds = values["R"].value if "R" in values else 0
 
         if (
-            argon2_rounds > MAX_ARGON2_ROUNDS
-            or memory > MAX_ARGON2_MEMORY
+            memory > MAX_ARGON2_MEMORY
+            or argon2_rounds * memory > MAX_ARGON2_WORK
             or aes_rounds > MAX_AES_ROUNDS
         ):
             raise DamagedVaultError

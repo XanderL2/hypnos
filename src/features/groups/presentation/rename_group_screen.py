@@ -21,7 +21,7 @@ from ..domain.groups_entities import (
     RenameGroup,
     is_valid_group_name,
 )
-from ..domain.groups_errors import GroupNotFoundError
+from ..domain.groups_errors import GroupError
 
 
 class RenameGroupScreen(ModalScreen):
@@ -156,8 +156,8 @@ class RenameGroupScreen(ModalScreen):
         except FormError as error:
             self.notify(str(error), severity="error")
 
-        except GroupNotFoundError:
-            self.notify("This group doesn't exist anymore.", severity="error")
+        except GroupError as error:
+            self.notify(str(error), severity="error")
 
         except VaultChangedError:
             GroupOperations.restore_group(self._group, old_copy, kp)

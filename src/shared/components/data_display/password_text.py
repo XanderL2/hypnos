@@ -9,6 +9,8 @@ from shared.utils import printable
 class PasswordText(Widget):
     """Shows a password with digits and symbols in other colors, so it is easy to read."""
 
+    ALLOW_SELECT = False  # the spaces are drawn as `·`, so the copy would be wrong
+
     DEFAULT_CSS = """
     PasswordText {
         width: 1fr;
@@ -17,7 +19,7 @@ class PasswordText(Widget):
     }
     """
 
-    value: reactive[str] = reactive("")
+    value: reactive[str] = reactive("", layout=True)
 
     def __init__(self, value: str = "", **kwargs) -> None:
         super().__init__(**kwargs)

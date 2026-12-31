@@ -8,7 +8,7 @@ from pykeepass.pykeepass import PyKeePass
 from features.entries import EntriesOperations
 
 from ..domain.groups_entities import CreateGroup, Group, RenameGroup
-from ..domain.groups_errors import GroupNotFoundError
+from ..domain.groups_errors import GroupError, GroupNotFoundError
 
 
 class GroupOperations:
@@ -23,9 +23,7 @@ class GroupOperations:
     @classmethod
     def create_new_group(cls, create_group_data: CreateGroup, kp: PyKeePass) -> Group:
 
-        parent_group = cls.find_kp_group(
-            group_id=create_group_data.parent_group.id, kp=kp
-        )
+        parent_group = cls._find_unique_kp_group(create_group_data.parent_group.id, kp)
 
         name = create_group_data.name
 
@@ -44,7 +42,7 @@ class GroupOperations:
         new_name = rename_group_data.new_name
         group_id = rename_group_data.group.id
 
-        kp_group = cls.find_kp_group(group_id, kp)
+        kp_group = cls._find_unique_kp_group(group_id, kp)
         kp_group.name = new_name
         kp_group.touch(modify=True)
 
@@ -69,7 +67,7 @@ class GroupOperations:
         if isinstance(kp_group, KpGroup):
             return kp_group
 
-        raise GroupNotFoundError("The group doesn't exist in the vault")
+        raise GroupNotFoundError("This group doesn't exist anymore.")
 
     @classmethod
     def group_from_kp_group(cls, kp_group: KpGroup) -> Group:
@@ -79,3 +77,11 @@ class GroupOperations:
             entries=EntriesOperations.get_entries_from_kp_groups(kp_group),
             sub_groups=[cls.group_from_kp_group(sub) for sub in kp_group.subgroups],
         )
+
+    # ---- Private Methods -----
+    @classmethod
+    def _find_unique_kp_group(cls, group_id: UUID, kp: PyKeePass) -> KpGroup:
+        """With a repeated id, the change could be made in the other one."""
+        if len(kp.find_groups(uuid=group_id) or []) > 1:
+            raise GroupError("Two groups of this vault have the same id.")
+        return cls.find_kp_group(group_id, kp)

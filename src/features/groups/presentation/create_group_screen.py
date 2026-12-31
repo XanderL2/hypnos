@@ -20,6 +20,7 @@ from ..domain.groups_entities import (
     Group,
     is_valid_group_name,
 )
+from ..domain.groups_errors import GroupError
 
 
 class CreateGroupScreen(ModalScreen):
@@ -147,7 +148,7 @@ class CreateGroupScreen(ModalScreen):
             self.notify("Group created!")
             self.dismiss()
 
-        except FormError as error:
+        except (FormError, GroupError) as error:
             self.notify(str(error), severity="error")
 
         except VaultChangedError:

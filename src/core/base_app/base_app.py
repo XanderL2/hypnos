@@ -3,6 +3,9 @@ import signal
 from contextlib import suppress
 from functools import partial
 
+from rich.cells import cached_cell_len
+from rich.segment import Segments
+from rich.traceback import Traceback
 from textual.await_complete import AwaitComplete
 from textual.reactive import reactive
 
@@ -12,6 +15,7 @@ from shared.themes import THEMES
 from shared.vim_app import VimApp
 
 from .system_clipboard import SystemClipboard
+from .terminal_safety import hide_control_characters
 
 
 class BaseApp(VimApp):
@@ -31,6 +35,7 @@ class BaseApp(VimApp):
 
     def __init__(self) -> None:
         super().__init__()
+        hide_control_characters()
         self.system_clipboard = SystemClipboard()
         self._copied_text: str | None = None
         self._terminal_has_text = False
@@ -48,6 +53,7 @@ class BaseApp(VimApp):
         self._clipboard = (
             ""  # what `^v` pastes in the app, not the clipboard of the system
         )
+        cached_cell_len.cache_clear()  # it keeps the last texts that were drawn
 
     def refresh_vault_session(self) -> None:
         """Call it after changing the vault, to show the changes on the screens."""
@@ -121,6 +127,19 @@ class BaseApp(VimApp):
                 asyncio.get_running_loop().add_signal_handler(
                     getattr(signal, name), self._close_by_signal
                 )
+
+    def _fatal_error(self) -> None:
+        """Like the one of Textual, but its report shows the variables: also passwords."""
+        if self.debug:  # `textual run --dev`, with the vaults of the tests
+            super()._fatal_error()
+            return
+
+        self.bell()
+        report = Traceback(width=None)
+        self._exit_renderables.append(
+            Segments(self.console.render(report, self.console.options))
+        )
+        self._close_messages_no_wait()
 
     def _close_by_signal(self) -> None:
         self.clear_clipboard_now()

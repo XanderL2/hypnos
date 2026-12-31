@@ -7,8 +7,11 @@ DIRECTION_MARKS = "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
 """They change the order of the letters on the screen: a name can look like another one."""
 
 CONTROL_CHARACTERS = {
-    code: "\ufffd" for code in (*range(32), *range(127, 160)) if chr(code) not in "\t\n"
+    code: "\ufffd"
+    for code in (*range(32), *range(127, 160), *map(ord, DIRECTION_MARKS))
+    if chr(code) not in "\t\n"
 }
+"""What is drawn in the place of the characters that can deceive you."""
 
 
 def visible_text(text: str) -> str:

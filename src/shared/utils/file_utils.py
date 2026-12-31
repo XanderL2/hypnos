@@ -11,6 +11,8 @@ def save_file(path: Path, data: bytes) -> None:
     A new file can only be read by its owner. An old one keeps its permissions.
     """
     path = path.resolve()  # if it is a link, save the real file
+    if path.exists() and not os.access(path, os.W_OK):
+        raise PermissionError("The file is read only")
     descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=".saving-")
 
     try:
