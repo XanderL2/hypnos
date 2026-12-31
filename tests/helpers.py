@@ -3,9 +3,13 @@
 import asyncio
 import base64
 import hashlib
-from contextlib import asynccontextmanager
+import os
+import time
+from contextlib import asynccontextmanager, contextmanager
 from typing import Any
+from unittest.mock import patch
 
+import pytest
 from construct import Container
 from lxml.builder import E
 from pykeepass import PyKeePass, create_database
@@ -26,6 +30,24 @@ from shared.components import AppFooter
 
 PASSWORD = "made-up-password-1"
 PASSWORD_BOX = "#password TextInput"
+
+needs_permissions = pytest.mark.skipif(
+    os.name == "nt", reason="chmod does not take permissions away in Windows"
+)
+
+
+@contextmanager
+def nothing_can_be_saved():
+    """Like a folder without permission, but it also works in Windows."""
+    with patch("shared.utils.file_utils.tempfile.mkstemp", side_effect=PermissionError):
+        yield
+
+
+async def wait_until(condition, seconds: float = 10) -> None:
+    """For what can be slow in the computers of GitHub. The test checks it later."""
+    end = time.monotonic() + seconds
+    while not condition() and time.monotonic() < end:
+        await asyncio.sleep(0.05)
 
 
 # ── Test vaults ──────────────────────────────────────────

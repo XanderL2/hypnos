@@ -8,7 +8,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pytest
-from helpers import PASSWORD, entries_of, kdbx3_header, make_vault, open_vault
+from helpers import (
+    PASSWORD,
+    entries_of,
+    kdbx3_header,
+    make_vault,
+    needs_permissions,
+    nothing_can_be_saved,
+    open_vault,
+)
 from hypothesis import given, seed, settings
 from hypothesis import strategies as st
 from pykeepass import PyKeePass
@@ -95,6 +103,7 @@ def test_create_leaves_nothing_when_saving_fails(home, monkeypatch):
         assert list(home.iterdir()) == []
 
 
+@needs_permissions
 def test_create_without_permission_gives_a_permission_error(tmp_path):
     folder = tmp_path / "read_only"
     folder.mkdir()
@@ -110,10 +119,12 @@ def test_create_without_permission_gives_a_permission_error(tmp_path):
 
 
 def test_folder_is_not_a_vault(tmp_path):
-    with pytest.raises(DamagedVaultError):
+    # Windows says that there is no permission to read a folder
+    with pytest.raises((DamagedVaultError, VaultPermissionError)):
         open_vault(tmp_path)
 
 
+@needs_permissions
 def test_vault_without_permission_gives_its_own_error(vault_path):
     vault_path.chmod(0)
     try:
@@ -172,13 +183,9 @@ def test_save_keeps_the_data_that_the_app_does_not_show(vault_path):
 def test_failed_save_keeps_the_old_vault_and_can_be_repeated(vault_path):
     before = vault_path.read_bytes()
     session = open_vault(vault_path)
-    vault_path.parent.chmod(0o500)
-    try:
-        with pytest.raises(OSError):
-            add_group(session)
-        assert vault_path.read_bytes() == before
-    finally:
-        vault_path.parent.chmod(0o700)
+    with nothing_can_be_saved(), pytest.raises(OSError):
+        add_group(session)
+    assert vault_path.read_bytes() == before
 
     VaultOperations.save(session)
     assert open_vault(vault_path).opened_vault.root.has_sub_group("New")
@@ -250,6 +257,7 @@ def test_a_failed_save_leaves_no_temporary_files(vault_path, monkeypatch):
     assert list(vault_path.parent.iterdir()) == [vault_path]
 
 
+@needs_permissions
 def test_save_keeps_a_private_file_private(vault_path):
     vault_path.chmod(0o600)
     add_group(open_vault(vault_path))

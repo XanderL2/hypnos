@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from helpers import needs_permissions
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -61,6 +62,7 @@ def test_deleted_vaults_are_not_in_the_recent_list(home, save_recent_vaults):
     assert [vault.path for vault in vaults] == [kept]
 
 
+@needs_permissions
 def test_vaults_in_a_folder_without_permission_stay_in_the_list(
     home, save_recent_vaults
 ):

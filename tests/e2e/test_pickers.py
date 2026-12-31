@@ -3,6 +3,7 @@
 from helpers import (
     is_on_unlock_screen,
     messages,
+    needs_permissions,
     press_button,
     press_fast,
     wait,
@@ -77,6 +78,7 @@ async def test_choose_works_when_the_folder_can_not_be_checked(app, home):
         locked.chmod(0o700)
 
 
+@needs_permissions
 async def test_you_can_go_up_from_a_folder_without_permission(app, home):
     locked = home / "locked"
     locked.mkdir(mode=0)

@@ -141,7 +141,11 @@ class EntriesOperations:
     @staticmethod
     def _start_of(day: date) -> datetime:
         """An entry expires when the day starts, in the time zone of the computer."""
-        return datetime.combine(day, time()).astimezone()
+        start = datetime.combine(day, time())
+        try:
+            return start.astimezone()
+        except OSError:  # Windows has no time zones after the year 3000
+            return start.replace(tzinfo=UTC)
 
     @classmethod
     def _set_expiry_date(cls, kp_entry: KpEntry, expires_on: date | None) -> None:
@@ -187,6 +191,8 @@ class EntriesOperations:
             return expires_at.astimezone().date()
         except (ValueError, OverflowError):  # the first or the last day that exists
             return date.min if expires_at.year == date.min.year else None
+        except OSError:  # Windows has no time zones before 1970 or after the year 3000
+            return expires_at.date()
 
     @staticmethod
     def _read_time(kp_entry: KpEntry, name: str) -> datetime | None:

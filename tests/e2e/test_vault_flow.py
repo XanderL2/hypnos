@@ -8,6 +8,7 @@ from helpers import (
     fill_new_vault,
     is_on_unlock_screen,
     messages,
+    needs_permissions,
     press_fast,
     type_together,
     unlock,
@@ -61,6 +62,7 @@ async def test_unlock_explains_what_is_wrong(app, empty_vault, path, password, m
         assert is_on_unlock_screen(app)
 
 
+@needs_permissions
 async def test_a_vault_without_read_permission_is_explained(app, empty_vault):
     empty_vault.chmod(0)
     try:
@@ -93,6 +95,7 @@ async def test_create_explains_what_is_wrong(
         assert isinstance(app.screen, CreateVaultScreen)
 
 
+@needs_permissions
 async def test_create_in_a_folder_without_permission_is_explained(app, home):
     locked = home / "locked"
     locked.mkdir(mode=0o500)

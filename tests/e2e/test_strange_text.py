@@ -8,6 +8,7 @@ from helpers import (
     press_button,
     unlock,
     wait,
+    wait_until,
     write,
 )
 
@@ -58,6 +59,7 @@ async def test_creating_in_the_folder_of_an_unknown_user_does_not_close_the_app(
 async def test_unlocking_a_strange_path_does_not_close_the_app(app, path):
     async with app.run_test(size=(140, 45)) as pilot:
         await unlock(pilot, path)
+        await wait_until(lambda: messages(app))
         assert messages(app)
         assert app.screen.query_one(PASSWORD_BOX)
 

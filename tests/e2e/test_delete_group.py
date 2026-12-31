@@ -17,7 +17,7 @@ from helpers import (
     session_of,
     text_of,
 )
-from lxml.etree import tostring
+from lxml.etree import XMLSyntaxError, fromstring, tostring
 from pykeepass import PyKeePass
 from pykeepass.group import Group as KpGroup
 
@@ -262,11 +262,24 @@ async def test_two_groups_with_the_same_id(kp, vault, same_as):
     assert vault.read_bytes() == before
 
 
+def can_be_read(xml: str) -> bool:
+    try:
+        fromstring(xml)
+    except XMLSyntaxError:
+        return False
+    return True
+
+
 async def test_too_many_levels_do_not_make_a_vault_that_can_not_be_opened(
     kp, empty_vault
 ):
+    # The most levels that can be opened. It depends on the version of the XML library
+    levels = 200
+    while can_be_read("<a>" * (levels + 6) + "</a>" * (levels + 6)):
+        levels += 1
+
     group = kp.root_group
-    for number in range(251):
+    for number in range(levels):
         group = kp.add_group(group, f"g{number}")
     kp.save()
     before = empty_vault.read_bytes()

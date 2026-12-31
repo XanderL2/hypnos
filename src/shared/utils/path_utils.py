@@ -7,5 +7,5 @@ def short_path(folder: Path) -> str:
     if folder == home:
         return "~/"
     if home in folder.parents:
-        return f"~/{folder.relative_to(home)}"
+        return f"~/{folder.relative_to(home).as_posix()}"
     return str(folder)

@@ -10,6 +10,7 @@ from helpers import (
     entries_of,
     entry_titles,
     messages,
+    nothing_can_be_saved,
     open_browser,
     press_together,
     read_file,
@@ -124,15 +125,11 @@ async def test_wrong_data_is_refused(empty_vault, texts, message):
 
 
 async def test_nothing_changes_if_the_entry_can_not_be_saved(empty_vault):
-    folder = empty_vault.parent
     async with open_browser(empty_vault) as (app, pilot):
         before = session_of(app).kp.xml()
         await fill(app, pilot, title="New")
-        folder.chmod(0o500)
-        try:
+        with nothing_can_be_saved():
             await save(pilot)
-        finally:
-            folder.chmod(0o700)
 
         assert "could not be saved" in messages(app)[0]
         assert session_of(app).kp.xml() == before

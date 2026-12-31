@@ -9,6 +9,7 @@ from helpers import (
     entries_of,
     entry_titles,
     messages,
+    nothing_can_be_saved,
     open_browser,
     press_together,
     read_file,
@@ -182,14 +183,10 @@ async def test_an_entry_with_a_repeated_id_is_not_changed(kp, entry, empty_vault
 
 
 async def test_nothing_changes_if_it_can_not_be_saved(entry, empty_vault):
-    folder = empty_vault.parent
     async with open_browser(empty_vault) as (app, pilot):
         before = session_of(app).kp.xml()
-        folder.chmod(0o500)
-        try:
+        with nothing_can_be_saved():
             await edit(app, pilot, password="new")
-        finally:
-            folder.chmod(0o700)
         assert "could not be saved" in messages(app)[0]
         assert session_of(app).kp.xml() == before
 
@@ -249,6 +246,7 @@ async def test_a_refused_change_is_not_saved_later(kp, entry, empty_vault):
         assert session_of(app).kp.xml() == before
 
 
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="not in Windows")
 @pytest.mark.parametrize("zone", ["America/Bogota", "Asia/Tokyo"])
 async def test_the_expiry_date_is_right_in_old_vaults(kdbx3_path, monkeypatch, zone):
     monkeypatch.setenv("TZ", zone)

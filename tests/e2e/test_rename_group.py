@@ -9,6 +9,7 @@ from helpers import (
     entry_titles,
     messages,
     names,
+    nothing_can_be_saved,
     open_browser,
     open_new_group_window,
     press_together,
@@ -17,6 +18,7 @@ from helpers import (
     row_titles,
     session_of,
     text_of,
+    wait_until,
 )
 from pykeepass import PyKeePass
 from textual import events
@@ -108,8 +110,10 @@ async def test_a_fast_key_after_r_does_not_change_the_group(vault_with):
     async with open_browser(vault_with("A", "B")) as (app, pilot):
         await go_to_first_group(app, pilot)
         press_together(app, "r", "G")
-        await asyncio.sleep(0.3)
-        assert app.screen.query_one("#name", Input).value == "AG"  # not "B"
+        await wait_until(lambda: app.screen.query("#name"))
+        name = app.screen.query_one("#name", Input)
+        await wait_until(lambda: name.value != "A")
+        assert name.value == "AG"  # not "B"
 
 
 async def test_the_hint_is_complete_in_a_narrow_terminal(vault_with):
@@ -223,11 +227,8 @@ async def test_the_same_name_closes_without_saving(vault_with):
 async def test_the_old_name_comes_back_if_it_can_not_be_saved(vault_with):
     path = vault_with("Mail")
     async with open_browser(path) as (app, pilot):
-        path.parent.chmod(0o500)
-        try:
+        with nothing_can_be_saved():
             await rename(app, pilot, "Work")
-        finally:
-            path.parent.chmod(0o700)
 
         assert "could not be renamed" in messages(app)[0]
         assert names_in_memory(app) == ["Mail"]
@@ -281,11 +282,8 @@ async def test_a_failed_rename_does_not_change_the_dates(vault_with):
     path = vault_with("Mail")
     async with open_browser(path) as (app, pilot):
         before = session_of(app).kp.xml()
-        path.parent.chmod(0o500)
-        try:
+        with nothing_can_be_saved():
             await rename(app, pilot, "Work")
-        finally:
-            path.parent.chmod(0o700)
         assert session_of(app).kp.xml() == before
 
 

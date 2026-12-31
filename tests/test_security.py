@@ -8,7 +8,13 @@ import time
 from typing import Any
 
 import pytest
-from helpers import PASSWORD, make_kdbx3_vault, make_vault, open_vault
+from helpers import (
+    PASSWORD,
+    make_kdbx3_vault,
+    make_vault,
+    needs_permissions,
+    open_vault,
+)
 from pykeepass import PyKeePass
 from textual.content import Content
 
@@ -110,7 +116,7 @@ def test_with_a_repeated_id_the_wrong_group_is_not_changed(vault_path):
 # ── Files ──────────────────────────────────────────
 
 
-@pytest.mark.skipif(os.name == "nt", reason="other permissions")
+@needs_permissions
 def test_a_read_only_vault_is_not_replaced(vault_path):
     session = open_vault(vault_path)
     before = vault_path.read_bytes()
@@ -145,17 +151,20 @@ def test_an_impossible_recent_vault_is_ignored(app_data_file, vault_path, path):
         {"path": str(vault_path), "last_opened": None, "entries": 1},
     ]
     app_data_file.write_text(json.dumps({"recent_vaults": vaults}))
-    for with_missing in (True, False):
-        data = AppDataOperations.read_data_from_json(with_missing)
-        assert [vault.path for vault in data.recent_vaults] == [vault_path.resolve()]
-    for vault in list(data.recent_vaults):
-        data.add_recent_vault(vault)
+    [vault] = AppDataOperations.read_data_from_json().recent_vaults
+    assert vault.path == vault_path.resolve()
+
+    AppDataOperations.add_recent_vault(vault)
+    assert list(AppDataOperations.read_data_from_json().recent_vaults) == [vault]
 
 
 # ── Screen ──────────────────────────────────────────
 
 ORDERS = "\x1b]52;c;AAAA\x07\x9d0;title\x9c\x9b31m\u202egpj.exe"
 """Write the clipboard, change the title of the window, a color, and backwards text."""
+
+if os.name == "nt":  # its file names can not have the oldest control characters
+    ORDERS = re.sub("[\x00-\x1f]", "", ORDERS)
 
 
 async def test_nothing_can_give_orders_to_the_terminal(app, home, monkeypatch):

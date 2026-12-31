@@ -7,6 +7,7 @@ from helpers import (
     create_group,
     messages,
     names,
+    nothing_can_be_saved,
     open_browser,
     open_new_group_window,
     press_together,
@@ -53,14 +54,10 @@ async def test_a_name_can_be_used_again_only_in_another_place(kp, empty_vault):
 
 
 async def test_nothing_changes_if_the_group_can_not_be_saved(empty_vault):
-    folder = empty_vault.parent
     async with open_browser(empty_vault) as (app, pilot):
         before = session_of(app).kp.xml()
-        folder.chmod(0o500)
-        try:
+        with nothing_can_be_saved():
             await create_group(app, pilot, "New")
-        finally:
-            folder.chmod(0o700)
 
         assert "could not be saved" in messages(app)[0]
         assert session_of(app).kp.xml() == before

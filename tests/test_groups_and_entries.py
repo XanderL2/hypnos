@@ -1,5 +1,6 @@
 """Groups and entries with real .kdbx files, without the interface."""
 
+from datetime import date
 from uuid import uuid4
 
 import pytest
@@ -7,6 +8,7 @@ from helpers import names, read_file, root_of
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
+from features.entries import CreateEntry, EntriesOperations
 from features.groups import CreateGroup, Group, GroupOperations
 from features.groups.domain.groups_entities import is_valid_group_name
 
@@ -110,3 +112,9 @@ def test_notes_are_not_shown_in_error_reports(kp, empty_vault):
     kp.add_entry(kp.root_group, "Title", "ana", "", notes="made-up-note")
     kp.save()
     assert "made-up-note" not in repr(root_of(empty_vault).entries)
+
+
+@pytest.mark.parametrize("day", [date(1969, 7, 20), date(3500, 5, 5)])
+def test_dates_that_windows_can_not_change_of_time_zone(kp, day):
+    data = CreateEntry("Mail", "ana", "s3cret", "", "", kp.root_group.uuid, day)
+    assert EntriesOperations.create_entry(data, kp).expires_on == day

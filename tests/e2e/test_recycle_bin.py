@@ -230,6 +230,7 @@ def full_bin(kp, empty_vault):
 
 
 async def double_click(app, pilot, selector: str) -> None:
+    app.CLICK_CHAIN_TIME_THRESHOLD = 60  # also a double click in a slow computer
     x, y = app.screen.query_one(selector).region.center
     for _ in range(2):
         click(app, int(x), int(y))

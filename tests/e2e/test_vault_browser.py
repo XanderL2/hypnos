@@ -15,6 +15,7 @@ from helpers import (
     row_titles,
     session_of,
     text_of,
+    wait_until,
 )
 
 from features.groups.presentation.create_group_screen import CreateGroupScreen
@@ -101,10 +102,10 @@ async def test_odd_data_from_other_programs_is_shown(kp, empty_vault):
     ],
 )
 async def test_search_finds_entries_in_all_the_groups(small_vault, text, found):
-    async with open_browser(small_vault) as (app, pilot):
+    async with open_browser(small_vault) as (app, _):
         assert isinstance(app.screen, VaultBrowserScreen)
         app.screen.search_input().value = text
-        await pilot.pause()
+        await wait_until(lambda: entry_titles(app) == found)
         assert entry_titles(app) == found
 
 

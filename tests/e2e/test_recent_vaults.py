@@ -43,7 +43,7 @@ async def test_master_password_is_never_saved(app, vault_path, app_data_file):
     async with app.run_test() as pilot:
         await unlock(pilot, vault_path)
 
-    assert str(vault_path) in app_data_file.read_text()
+    assert saved_paths() == [vault_path.resolve()]
     assert PASSWORD not in app_data_file.read_text()
 
 
