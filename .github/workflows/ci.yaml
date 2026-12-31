@@ -18,6 +18,9 @@ jobs:
         with:
           python-version: '3.13'
 
+      - name: Install dev dependencies
+        run: pip install -r requirements-dev.txt
+
       - name: Check code
         run: ruff check src tests
 
