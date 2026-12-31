@@ -3,9 +3,17 @@ import shutil
 
 import copykitten
 import pytest
-from helpers import PASSWORD, make_it_quick, make_kdbx3_vault, make_vault, read_file
+from helpers import (
+    PASSWORD,
+    make_it_quick,
+    make_kdbx3_vault,
+    make_vault,
+    read_file,
+    wait_until,
+)
 from pykeepass import create_database
 from textual.notifications import Notification
+from textual.pilot import Pilot
 
 from core.app_data.data import app_data_operations
 from core.vault.data import vault_operations
@@ -68,6 +76,20 @@ class FakeClipboard:
 def messages_stay(monkeypatch):
     """In a slow computer they were gone (after 5 seconds) before the test read them."""
     monkeypatch.setattr(Notification, "has_expired", False)
+
+
+@pytest.fixture(autouse=True)
+def long_pauses_wait_for_the_keys(monkeypatch):
+    """`q` waits half a second for another key. In a slow computer it can be more."""
+    real_pause = Pilot.pause
+
+    async def pause(pilot, delay=None):
+        await real_pause(pilot, delay)
+        if delay is not None and delay >= 0.5:
+            await wait_until(lambda: pilot.app._sequence_timer is None)
+            await real_pause(pilot)
+
+    monkeypatch.setattr(Pilot, "pause", pause)
 
 
 @pytest.fixture(autouse=True)
