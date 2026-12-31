@@ -1,4 +1,5 @@
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from textual import getters
@@ -11,6 +12,7 @@ from core.app_data import RecentVault
 from core.base_app.base_app import BaseApp
 from core.vault import (
     DamagedVaultError,
+    UnlockVault,
     VaultOperations,
     VaultPermissionError,
     WrongPasswordError,
@@ -105,7 +107,7 @@ class UnlockVaultScreen(Screen):
             self.app.push_screen(CreateVaultScreen(), self._use_new_vault)
 
         if event.button.id == "unlock":
-            self._unlock_vault()
+            self._start_unlocking(event.button)
 
     def _use_new_vault(self, path: Path | None) -> None:
         if path is None:
@@ -115,16 +117,24 @@ class UnlockVaultScreen(Screen):
         form.clear_password()  # it was for another vault
         form.use_vault(short_path(path))
 
-    def _unlock_vault(self) -> None:
+    def _start_unlocking(self, button: Button) -> None:
+        """The app stops while the key is calculated, so first it has to draw the "Wait…"."""
+        try:
+            vault = self.query_one(UnlockForm).get_valid_data()
+        except FormError as error:
+            self.notify(str(error), severity="error")
+            return
+
+        button.label = "Wait…"
+        self.set_timer(0.05, partial(self._unlock_vault, vault, button))
+
+    def _unlock_vault(self, vault: UnlockVault, button: Button) -> None:
+        button.label = "Unlock"
         if not self.is_active:  # enter was pressed twice
             return
 
         try:
-            vault = self.query_one(UnlockForm).get_valid_data()
             vault_session = VaultOperations.unlock_vault(vault)
-        except FormError as error:
-            self.notify(str(error), severity="error")
-            return
         except WrongPasswordError:
             self.notify("Wrong master password.", severity="error")
             return

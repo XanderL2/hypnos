@@ -146,7 +146,7 @@ def test_the_recycle_bin_and_its_groups_can_not_be_deleted(kp, vault, name, mess
     group = RecycleBinOperations.get_recycle_bin(session.kp)
     assert group is not None
     if name == "Banks":
-        group = group.sub_groups[0]
+        group = GroupOperations.group_from_kp_group(find(session.kp, "Banks"))
     with pytest.raises(RecycleBinError, match=message):
         RecycleBinOperations.move_group_to_recycle_bin(group, session.kp)
 

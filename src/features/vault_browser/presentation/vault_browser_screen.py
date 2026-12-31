@@ -112,8 +112,8 @@ class VaultBrowserScreen(Screen):
     async def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         """Another group: show its entries. Another entry: show its details."""
         if isinstance(event.item, SidebarRow):
-            if self.query_one(GroupSidebar).recycle_bin_is_open:
-                return  # the recycle bin was opened just after choosing this row
+            if event.item is not self.query_one(GroupSidebar).selected_row:
+                return  # another row, or the recycle bin, was chosen just after this one
             group = event.item.group.id if isinstance(event.item, GroupRow) else None
             vault_changed = group == self._shown_group
             if vault_changed and self.search_input().value:

@@ -46,8 +46,7 @@ class TallRow(ListItem):
 
     def __init__(self) -> None:
         super().__init__()
-        self._top = _Edge(self.HAS_BAR, classes="-top")
-        self._bottom = _Edge(self.HAS_BAR, classes="-bottom")
+        self._edges: list[_Edge] = []
         self._is_filled = False
         self._is_composed = False
 
@@ -69,12 +68,14 @@ class TallRow(ListItem):
 
     def _parts(self) -> list[Widget]:
         line = Horizontal(*self.cells(), classes="row--line")
-        return [self._top, line, self._bottom]
+        top = _Edge(self.HAS_BAR, classes="-top")
+        bottom = _Edge(self.HAS_BAR, classes="-bottom")
+        self._edges = [top, bottom]
+        return [top, line, bottom]
 
     def paint_edges(self, top: str, bottom: str, has_focus: bool) -> None:
-        self._top.half = top
-        self._bottom.half = bottom
-        for edge in (self._top, self._bottom):
+        for edge, half in zip(self._edges, (top, bottom)):  # none if it is not filled
+            edge.half = half
             edge.set_class(has_focus, "-focus")
 
 
@@ -102,8 +103,9 @@ class TallList(ItemList):
         & > .row--line { height: 1; padding: 0 1; }
         & > _Edge { height: 1; color: $bg-selected; }
         & > _Edge.-top { display: none; }
-        &:first-child { height: 3; }
-        &:first-child > _Edge.-top { display: block; }
+        /* Not `:first-child`: Textual would calculate the styles of each row alone */
+        &.-first { height: 3; }
+        &.-first > _Edge.-top { display: block; }
 
         &.-hovered > .row--line { background: $bg-surface; }
         &.-highlight > .row--line { background: $bg-selected; }
@@ -120,6 +122,7 @@ class TallList(ItemList):
     def __init__(self, *children: ListItem, **kwargs) -> None:
         super().__init__(*children, **kwargs)
         self._painted_rows: list[TallRow] = []
+        self._first_row: Widget | None = None
 
     def on_mount(self) -> None:
         self.watch(self, "virtual_size", self._fill_visible_rows, init=False)
@@ -158,6 +161,7 @@ class TallList(ItemList):
 
     def _fill_visible_rows(self) -> None:
         """Also the ones of the page before and the page after, to not see them empty."""
+        self._mark_first_row()
         page = (self.size.height or DEFAULT_PAGE) // ROW_HEIGHT + 1
         first = int(self.scroll_y) // ROW_HEIGHT
         rows = list(self.children[max(first - page, 0) : first + 2 * page])
@@ -166,6 +170,16 @@ class TallList(ItemList):
         for row in rows:
             if isinstance(row, TallRow):
                 row.fill()
+
+    def _mark_first_row(self) -> None:
+        first_row = self.children[0] if self.children else None
+        if first_row is self._first_row:
+            return
+        if self._first_row is not None:
+            self._first_row.remove_class("-first")
+        if first_row is not None:
+            first_row.add_class("-first")
+        self._first_row = first_row
 
     def _paint_edges(self) -> None:
         """Paint the half line above and the half line below the selected row."""

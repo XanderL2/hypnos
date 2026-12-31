@@ -88,13 +88,16 @@ class EntriesOperations:
 
     @classmethod
     def entry_from_kp_entry(cls, kp_entry: KpEntry) -> Entry:
+        # Not `kp_entry.title` and the others: each one searches the entry again
+        fields = kp_entry._element.findall("String")
+        texts = {f.findtext("Key"): f.findtext("Value") for f in reversed(fields)}
         return Entry(
             id=kp_entry.uuid,
-            title=kp_entry.title or "",
-            username=kp_entry.username or "",
-            password=kp_entry.password or "",
-            notes=kp_entry.notes or "",
-            url=kp_entry.url or "",
+            title=texts.get("Title") or "",
+            username=texts.get("UserName") or "",
+            password=texts.get("Password") or "",
+            notes=texts.get("Notes") or "",
+            url=texts.get("URL") or "",
             expires_on=cls._expiry_date(kp_entry),
             modified_at=cls._read_time(kp_entry, "LastModificationTime"),
         )

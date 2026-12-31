@@ -21,12 +21,15 @@ class RecycleBinOperations:
 
     @classmethod
     def get_recycle_bin(cls, kp: PyKeePass) -> Group | None:
-        """None if the vault has no recycle bin, or if it is damaged."""
+        """Only its id and name: what is inside is in `get_deleted_items`.
+
+        None if the vault has no recycle bin, or if it is damaged.
+        """
         try:
             recycle_bin = cls._find_recycle_bin(kp)
         except RecycleBinError:
             return None
-        return GroupOperations.group_from_kp_group(recycle_bin) if recycle_bin else None
+        return Group(recycle_bin.uuid, recycle_bin.name or "") if recycle_bin else None
 
     @classmethod
     def get_deleted_items(cls, kp: PyKeePass) -> list[DeletedItem]:

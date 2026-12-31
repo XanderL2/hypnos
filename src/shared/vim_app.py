@@ -189,7 +189,7 @@ class VimApp(App):
     def _stop_editing(self) -> None:
         """The class changes now: it says how to come back if a window opens just after."""
         self._editing = None
-        self.screen.remove_class("-inside")
+        self.screen.remove_class("-inside", "-typing", "-search", "-command")
 
     def is_editing(self) -> bool:
         """True while you are inside an element (typing, moving in a list...)."""
@@ -247,10 +247,15 @@ class VimApp(App):
     def _update_mode(self) -> None:
         def update() -> None:
             editing = self.is_editing()
-            self.screen.set_class(editing, "-inside")
-            self.screen.set_class(self.is_typing(), "-typing")
-            self.screen.set_class(editing and self._prompt == "/", "-search")
-            self.screen.set_class(editing and self._prompt == ":", "-command")
+            # All at once: each change of class paints again all the rows of the lists
+            self.screen.update_classes(
+                {
+                    "-inside": editing,
+                    "-typing": self.is_typing(),
+                    "-search": editing and self._prompt == "/",
+                    "-command": editing and self._prompt == ":",
+                }
+            )
             self.screen.refresh_bindings()
 
         self.call_after_refresh(update)

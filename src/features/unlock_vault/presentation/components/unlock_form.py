@@ -4,7 +4,7 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Input, Static
 
-from core.vault import UnlockVault, VaultPermissionError
+from core.vault import UnlockVault
 from shared.components import (
     ActionButton,
     Field,
@@ -117,7 +117,7 @@ class UnlockForm(Vertical):
         try:
             self._validate_form()
         except PermissionError as error:  # the folder of the vault can not be read
-            raise VaultPermissionError from error
+            raise FormError("You don't have permission to read this vault.") from error
 
         path = str(Path(self.vault_path).expanduser())
         return UnlockVault(path=path, password=self.password)

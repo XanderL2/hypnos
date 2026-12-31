@@ -5,9 +5,13 @@ from typing import Any
 
 from lxml.etree import fromstring, tostring
 from pykeepass.kdbx_parsing import KDBX
+from pykeepass.kdbx_parsing.common import rotate_seeds
 from pykeepass.pykeepass import PyKeePass
 
 from ..domain.vault_errors import DamagedVaultError, VaultSaveError
+from .aes_key import use_fast_aes_kdf
+
+use_fast_aes_kdf()
 
 # With more than this, a vault would need minutes to open
 MAX_ARGON2_MEMORY = 4 * 1024**3  # 4 GB
@@ -45,15 +49,16 @@ class VaultFile:
     def _build(cls, kp: PyKeePass) -> bytes:
         fromstring(tostring(kp.tree))  # fails if it could not be opened again
 
-        file = BytesIO()
-        kp.save(file)
-
         header_hash = cls._header_hash_element(kp)
         if header_hash is None:
+            file = BytesIO()
+            kp.save(file)
             return file.getvalue()
 
-        # `save` changed the header, so write its new hash and build the file again
-        header_hash.text = cls._hash_of_header(file.getvalue())
+        # Like `kp.save`, but the hash of the new header has to be written before
+        rotate_seeds(kp.kdbx)
+        header = KDBX.header.build({"value": kp.kdbx.header.value})  # pyright: ignore[reportOptionalMemberAccess]
+        header_hash.text = cls._hash_of_header(header)
         return KDBX.build(
             kp.kdbx,
             password=kp.password,
