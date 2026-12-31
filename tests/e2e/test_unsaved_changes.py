@@ -154,7 +154,7 @@ async def test_very_fast_keys_never_discard(vault):
         assert title_of(window).value == "WebmailX"
 
 
-@pytest.mark.parametrize("seconds", [0, 0.02, 0.05, 0.08, 0.12])
+@pytest.mark.parametrize("seconds", [0, 0.02, 0.03, 0.05, 0.08, 0.12])
 async def test_keys_while_the_app_closes(vault, seconds):
     """The app closes with keys that did not run yet. It must not show an error."""
     async with open_browser(vault) as (app, pilot):

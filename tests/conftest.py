@@ -5,6 +5,7 @@ import copykitten
 import pytest
 from helpers import PASSWORD, make_it_quick, make_kdbx3_vault, make_vault, read_file
 from pykeepass import create_database
+from textual.notifications import Notification
 
 from core.app_data.data import app_data_operations
 from core.vault.data import vault_operations
@@ -61,6 +62,12 @@ class FakeClipboard:
             raise copykitten.CopykittenError
         if self.is_broken:
             raise copykitten.CopykittenError
+
+
+@pytest.fixture(autouse=True)
+def messages_stay(monkeypatch):
+    """In a slow computer they were gone (after 5 seconds) before the test read them."""
+    monkeypatch.setattr(Notification, "has_expired", False)
 
 
 @pytest.fixture(autouse=True)

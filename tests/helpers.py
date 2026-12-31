@@ -150,6 +150,10 @@ async def open_browser(path, size=(120, 40)):
         await app.push_screen(VaultBrowserScreen())
         await pilot.pause()
         yield app, pilot
+        # Like the real app: first it stops reading the keys, and then it closes the screens
+        app.exit()
+        assert app._task is not None
+        await app._task
 
 
 async def open_new_group_window(app, pilot) -> CreateGroupScreen:

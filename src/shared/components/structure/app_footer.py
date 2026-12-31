@@ -132,6 +132,8 @@ class AppFooter(Widget):
         self.remove_class("-prompt")
 
     def _update(self, screen: Screen) -> None:
+        if not self.children:  # the app closed while this window was opening
+            return
         for mode in ("-inside", "-search", "-command"):
             self.set_class(screen.has_class(mode), mode)
         if screen.has_class("-command"):
