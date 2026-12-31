@@ -1,5 +1,6 @@
 import errno
 import json
+from collections import deque
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
@@ -163,3 +164,10 @@ def test_dates_with_time_zone_can_be_read(home, save_recent_vaults):
     [recent] = AppDataOperations.read_data_from_json().recent_vaults
 
     assert recent.last_opened == datetime.fromisoformat("2026-01-01T00:00:00+00:00")
+
+
+def test_a_vault_is_added_to_a_list_with_an_impossible_path():
+    """Windows accepts this path when it reads the list, and fails later."""
+    data = AppData(recent_vaults=deque([RecentVault(Path("/a\0b.kdbx"))]))
+    data.add_recent_vault(RecentVault(Path("/vaults/new.kdbx")))
+    assert len(data.recent_vaults) == 2

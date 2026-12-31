@@ -58,5 +58,5 @@ class AppData:
         """Two texts can be the same file: the disk of a Mac ignores the case."""
         try:
             return one.samefile(other)
-        except OSError:
+        except (OSError, ValueError):  # not there, or an impossible path
             return False
