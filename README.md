@@ -35,6 +35,30 @@ textual console
 textual console -x EVENT -x DEBUG -x SYSTEM
 ```
 
+## Build the executable
+
+You need the development dependencies. The build works only for the system where you run it: Linux, macOS or Windows.
+
+```bash
+pyinstaller --noconfirm --clean --onedir --name hypnos --paths src --collect-data pykeepass --collect-submodules textual.widgets --collect-submodules rich._unicode_data --exclude-module tkinter --exclude-module textual_dev --exclude-module setuptools --optimize 1 --noupx src/main.py
+```
+
+Run it:
+
+```bash
+./dist/hypnos/hypnos
+```
+
+On Windows it is `dist\hypnos\hypnos.exe`. The executable needs the other files of the folder `dist/hypnos`: always move the whole folder.
+
+| Option | Why |
+| --- | --- |
+| `--onedir` | Opens much faster than one single file (`--onefile`), which unpacks itself each time |
+| `--collect-data`, `--collect-submodules` | Add the files that PyInstaller does not find alone |
+| `--exclude-module` | Leaves out what the app does not use |
+| `--optimize 1` | Removes the debug code of Python |
+| `--noupx` | Does not compress the files on Windows, because it can break them |
+
 ## Tests
 
 > **Status:** all the tests pass. If one fails, the last change broke something.
