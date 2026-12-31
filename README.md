@@ -44,7 +44,10 @@ Tests verify that the app works and that your passwords are safe. If a change br
 ### Run the tests
 
 ```bash
-# All the tests
+# All the tests, several at the same time (faster)
+pytest -n auto
+
+# All the tests, one by one
 pytest
 
 # Only the tests with "vault" in the name

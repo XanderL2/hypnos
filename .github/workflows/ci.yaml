@@ -18,6 +18,7 @@ jobs:
         with:
           python-version: '3.13'
 
+
       - name: Install dev dependencies
         run: pip install -r requirements-dev.txt
 
@@ -43,4 +44,4 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Run tests
-        run: pytest -v
+        run: pytest -n auto
