@@ -44,6 +44,32 @@ jobs:
       - name: Upload compressed app as an artifact
         uses: actions/upload-artifact@v7
         with:
-          name: hypnos-${{ runner.os }}-${{ runner.arch }}
+          name: hypnos-release-${{ runner.os }}-${{ runner.arch }}
           path: hypnos-*.tar.gz
           if-no-files-found: error
+
+  publish_app_release:
+    needs: build_app_for_multiple_os
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: hypnos-release*
+          path: releases_executables
+          merge-multiple: true
+
+      - name: Create the checksums
+        run: cd releases_executables && sha256sum * > checksums.txt
+
+      - name: Create the release
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: releases_executables/*
+          artifactErrorsFailBuild: true
+          name: Hypnos ${{ github.ref_name }}
+          draft: true
