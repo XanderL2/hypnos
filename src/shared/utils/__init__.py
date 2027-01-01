@@ -1,6 +1,7 @@
 from .date_utils import time_ago
 from .file_utils import save_file
-from .password_utils import generate_password, password_strength
+from .password_strength import password_strength
+from .password_utils import generate_password
 from .path_utils import short_path
 from .text_utils import (
     CONTROL_CHARACTERS,

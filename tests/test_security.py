@@ -31,6 +31,7 @@ from features.groups import CreateGroup, GroupOperations, RenameGroup
 from features.groups.domain.groups_errors import GroupError
 from features.vault_browser import VaultBrowserScreen
 from shared.utils import generate_password, password_strength
+from shared.utils.password_strength import _bits
 
 # ── Vaults ──────────────────────────────────────────
 
@@ -235,7 +236,19 @@ async def test_the_report_of_an_error_does_not_show_the_variables(app, capsys):
         ("87654321", 1),
         ("abcdefghijklmnopqrstuvwxyz", 1),
         ("qwertyuiopasdfghjklz", 1),
-        ("Password123456", 3),
+        ("Password123!", 1),
+        ("P@ssw0rd2024!", 2),
+        ("Contraseña2024", 1),
+        ("Barcelona2024!", 2),
+        ("1qaz2wsx3edc", 1),
+        ("682915037264", 2),
+        ("mydogiscalledtobby", 3),
+        ("1q2w3e4r5t6y7u8i9o0p", 1),
+        ("qqwweerrttyyuuiioopp", 1),
+        ("p.a.s.s.w.o.r.d", 1),
+        ("1 2 3 4 5 6 7 8 9 10", 2),
+        ("LauraGomez15/08/1990", 3),
+        ("Laura1990 0991arual", 2),
         ("correct horse battery staple", 4),
     ],
 )
@@ -246,6 +259,18 @@ def test_passwords_that_are_easy_to_guess_are_not_strong(password, most):
 def test_the_strength_of_a_random_password_is_not_reduced():
     assert password_strength(generate_password(20)) >= 4
     assert password_strength("correct horse battery staple") == 4
+
+
+@pytest.mark.parametrize(
+    "passwords",
+    [
+        ("kvzqmxwp", "kVzqMxWp", "kVz4MxWp", "kVz4M#Wp9t"),  # more kinds of characters
+        ("k7Q!x", "k7Q!xZ2$", "k7Q!xZ2$mP9w", "k7Q!xZ2$mP9w#Lr4"),  # longer
+    ],
+)
+def test_a_better_password_has_more_strength(passwords):
+    levels = [_bits(password) for password in passwords]
+    assert levels == sorted(set(levels))
 
 
 def test_a_wrong_password_says_nothing_more(vault_path):

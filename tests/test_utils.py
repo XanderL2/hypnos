@@ -1,10 +1,12 @@
 from pathlib import Path
+from unicodedata import normalize
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from shared.utils import generate_password, password_strength, short_path
+from shared.utils.password_strength import WORDS
 from shared.utils.password_utils import SYMBOLS
 
 NAMES = st.text(
@@ -32,10 +34,51 @@ def test_password_strength_is_from_0_to_5(password):
     assert (strength == 0) == (password == "")
 
 
-@given(st.text(), st.text())
+@given(st.text())
 @settings(max_examples=300, deadline=None)
-def test_a_longer_password_is_never_weaker(password, extra):
-    assert password_strength(password + extra) >= password_strength(password)
+def test_a_random_end_makes_any_password_very_strong(password):
+    assert password_strength(password + generate_password(25)) == 5
+
+
+@given(st.text(max_size=5))
+@settings(max_examples=300, deadline=None)
+def test_a_short_password_is_always_weak(password):
+    assert password_strength(password) <= 2
+
+
+@given(st.text(min_size=1, max_size=30), st.integers(2, 20))
+@settings(max_examples=300, deadline=None)
+def test_repeating_a_password_helps_very_little(password, times):
+    assert password_strength(password * times) <= password_strength(password) + 1
+
+
+@given(st.sampled_from(WORDS), st.randoms(), st.integers(0, 999))
+@settings(max_examples=300, deadline=None)
+def test_a_disguised_word_is_weak(word, random, number):
+    """Like `P4sSw0rd12`."""
+    disguises = {"a": "aA4@", "e": "eE3", "i": "iI1!", "o": "oO0", "s": "sS5$"}
+    letters = [random.choice(disguises.get(x, x + x.upper())) for x in word]
+    assert password_strength("".join(letters) + str(number)) <= 2
+
+
+@given(st.sampled_from(WORDS), st.sampled_from("-._ /"), st.integers(1950, 2029))
+@settings(max_examples=300, deadline=None)
+def test_the_usual_tricks_do_not_make_a_word_strong(word, separator, year):
+    text = f"{word.title()}{year}"
+    for trick in (
+        separator.join(text),
+        "".join(char * 2 for char in text),
+        text + text[::-1],
+        f"{word}15{separator}08{separator}{year}",
+    ):
+        assert password_strength(trick) <= 2
+
+
+@given(st.text(st.characters(max_codepoint=0x24F)))
+@settings(max_examples=300, deadline=None)
+def test_the_way_to_write_the_accents_changes_nothing(password):
+    one, two = normalize("NFC", password), normalize("NFD", password)
+    assert password_strength(two) == password_strength(one)
 
 
 @given(length=st.integers(4, 200))
