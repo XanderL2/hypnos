@@ -72,7 +72,7 @@ def test_a_vault_that_needs_minutes_to_open_is_refused(tmp_path):
     start = time.monotonic()
     with pytest.raises(DamagedVaultError):
         VaultFile.read(data, PASSWORD)
-    assert time.monotonic() - start < 1
+    assert time.monotonic() - start < 20  # and not minutes
 
 
 def test_an_old_vault_that_needs_minutes_to_open_is_refused(tmp_path):

@@ -5,12 +5,14 @@ import copykitten
 import pytest
 from helpers import (
     PASSWORD,
+    end_wait,
     make_it_quick,
     make_kdbx3_vault,
     make_vault,
     read_file,
-    wait_until,
+    wait_for_app,
 )
+from hypothesis import HealthCheck, settings
 from pykeepass import create_database
 from textual.notifications import Notification
 from textual.pilot import Pilot
@@ -18,6 +20,11 @@ from textual.pilot import Pilot
 from core.app_data.data import app_data_operations
 from core.vault.data import vault_operations
 from main import HypnosApp
+
+settings.register_profile(
+    "any_computer", deadline=None, suppress_health_check=[HealthCheck.too_slow]
+)
+settings.load_profile("any_computer")
 
 
 @pytest.fixture(autouse=True)
@@ -79,16 +86,27 @@ def messages_stay(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def long_pauses_wait_for_the_keys(monkeypatch):
-    """`q` waits half a second for another key. In a slow computer it can be more."""
-    real_pause = Pilot.pause
+def the_speed_does_not_matter(monkeypatch):
+    """Textual guesses when the app has finished, and in a slow computer it was wrong.
+
+    The tests wait for the app instead. `q` waits half a second for another key: here
+    that time only ends in a pause of half a second or more."""
+    real_press, real_pause = HypnosApp._press_keys, Pilot.pause
+    monkeypatch.setattr(HypnosApp, "SEQUENCE_TIMEOUT", 1000)
+    monkeypatch.setattr(HypnosApp, "ANSWER_TIMEOUT", 30)
+
+    async def press_keys(app, keys):
+        for key in keys:
+            await real_press(app, [key])
+            await wait_for_app(app)
 
     async def pause(pilot, delay=None):
         await real_pause(pilot, delay)
+        await wait_for_app(pilot.app)
         if delay is not None and delay >= 0.5:
-            await wait_until(lambda: pilot.app._sequence_timer is None)
-            await real_pause(pilot)
+            await end_wait(pilot.app, HypnosApp.SEQUENCE_TIMEOUT)
 
+    monkeypatch.setattr(HypnosApp, "_press_keys", press_keys)
     monkeypatch.setattr(Pilot, "pause", pause)
 
 

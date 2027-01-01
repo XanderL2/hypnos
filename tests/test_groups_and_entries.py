@@ -15,7 +15,7 @@ from features.groups.domain.groups_entities import is_valid_group_name
 FEW = settings(
     max_examples=40,
     deadline=None,
-    suppress_health_check=[HealthCheck.function_scoped_fixture],
+    suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow],
 )
 
 # Text that a .kdbx file (XML) can keep, without spaces around, like the form leaves it.

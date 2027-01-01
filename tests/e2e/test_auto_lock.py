@@ -13,6 +13,7 @@ from helpers import (
     read_file,
     text_of,
     type_together,
+    wait_until,
 )
 from test_after_lock import reachable_from, vault_data_in
 from textual import events
@@ -50,6 +51,10 @@ def vault(kp, empty_vault):
 
 def password_of(app) -> str:
     return app.screen.query_one("#password TextInput", Input).value
+
+
+def has_text_box(app) -> bool:
+    return any(isinstance(x, TextBox) for x in reachable_from(app))
 
 
 def is_locked(app) -> bool:
@@ -192,7 +197,7 @@ async def test_nothing_stays_in_memory_while_you_are_away(vault, clock, keys):
         await pilot.pause()
         clock.wait(FIVE_MINUTES)
         # Not `pilot.pause()`: it sends messages, and nobody does it when you are away
-        await asyncio.sleep(3.5)
+        await wait_until(lambda: is_locked(app) and not vault_data_in(app))
         assert is_locked(app)
         assert vault_data_in(app) == []
 
@@ -204,14 +209,14 @@ async def test_the_notes_do_not_stay_in_memory(kp, vault, clock, is_automatic):
     async with open_browser(vault) as (app, pilot):
         await pilot.press("i")
         await pilot.pause()
-        assert any(isinstance(x, TextBox) for x in reachable_from(app))
+        assert has_text_box(app)
         if is_automatic:
             clock.wait(FIVE_MINUTES)
         else:
             await pilot.press("ctrl+l")
-        await asyncio.sleep(3.5)
+        await wait_until(lambda: is_locked(app) and not has_text_box(app))
         assert is_locked(app)
-        assert not any(isinstance(x, TextBox) for x in reachable_from(app))
+        assert not has_text_box(app)
 
 
 @pytest.mark.parametrize("is_automatic", [True, False])

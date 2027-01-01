@@ -1,7 +1,5 @@
 """The slow work is done once. The tests count it, because times depend on the computer."""
 
-import asyncio
-
 import pytest
 from helpers import (
     PASSWORD,
@@ -11,6 +9,7 @@ from helpers import (
     open_browser,
     open_vault,
     press_together,
+    wait_until,
     write,
 )
 from hypothesis import given, settings
@@ -142,6 +141,14 @@ async def test_a_key_pressed_while_it_says_wait_is_not_in_the_password(app, vaul
         assert screen.query_one(PASSWORD_BOX).value == ""
 
 
+def passwords_in(app) -> list:
+    return [
+        x
+        for x in reachable_from(app)
+        if isinstance(x, UnlockVault) or (isinstance(x, str) and x == PASSWORD)
+    ]
+
+
 async def test_the_password_to_unlock_does_not_stay_in_memory(app, vault_path):
     async with app.run_test(size=(120, 40)) as pilot:
         await write(pilot, "#vault", str(vault_path))
@@ -149,8 +156,6 @@ async def test_the_password_to_unlock_does_not_stay_in_memory(app, vault_path):
         await pilot.press("enter")
         await pilot.pause(0.5)
         await pilot.press("ctrl+l")
-        await asyncio.sleep(1.5)
+        await wait_until(lambda: not passwords_in(app))
         assert is_on_unlock_screen(app)
-        found = reachable_from(app)
-        assert not any(isinstance(x, UnlockVault) for x in found)
-        assert not any(isinstance(x, str) and x == PASSWORD for x in found)
+        assert passwords_in(app) == []

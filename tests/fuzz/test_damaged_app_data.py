@@ -9,7 +9,7 @@ from core.app_data import AppData, AppDataOperations
 FUZZ = settings(
     max_examples=300,
     deadline=None,
-    suppress_health_check=[HealthCheck.function_scoped_fixture],
+    suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow],
 )
 
 ANY_JSON = st.recursive(

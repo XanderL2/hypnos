@@ -43,11 +43,47 @@ def nothing_can_be_saved():
         yield
 
 
-async def wait_until(condition, seconds: float = 10) -> None:
+async def wait_until(condition, seconds: float = 30) -> None:
     """For what can be slow in the computers of GitHub. The test checks it later."""
     end = time.monotonic() + seconds
     while not condition() and time.monotonic() < end:
         await asyncio.sleep(0.05)
+
+
+async def wait_for_app(app, seconds: float = 30) -> None:
+    """Until the app has nothing else to do, in a fast computer or in a slow one."""
+    end = time.monotonic() + seconds
+    times_free = 0
+    while times_free < 3:  # one message can send another one
+        if app._exit or app._exception or not app._running:
+            return
+        times_free = 0 if _is_busy(app) else times_free + 1
+        if time.monotonic() > end:
+            raise TimeoutError("The app is still busy")
+        await asyncio.sleep(0.001)
+
+
+def _is_busy(app) -> bool:
+    if app.animator._animations or app.animator._scheduled:  # like a scroll
+        return True
+    for pump in (app, *app._registry):
+        queue = pump._message_queue
+        is_waiting = queue.empty() and queue.ready_event._waiters
+        if pump._running and not pump._closing and not is_waiting:
+            return True
+    if not app.screen_stack or app.size.area == 1:  # so small is never drawn completely
+        return False
+    screen = app.screen
+    return bool(screen._callbacks or screen._dirty_widgets or screen._layout_required)
+
+
+async def end_wait(app, seconds: float) -> None:
+    """Run now what the app was going to do after these seconds. Nobody has to wait."""
+    for timer in list(app._timers):
+        if timer._interval == seconds:
+            timer.stop()
+            app.call_later(timer._callback)
+    await wait_for_app(app)
 
 
 # ── Test vaults ──────────────────────────────────────────
@@ -144,14 +180,14 @@ def names(groups: list[Group]) -> list[str]:
 async def open_browser(path, size=(120, 40)):
     """The real app with the vault open, as the unlock screen leaves it."""
     app = HypnosApp()
-    async with asyncio.timeout(40), app.run_test(size=size) as pilot:
+    async with asyncio.timeout(120), app.run_test(size=size) as pilot:
         await pilot.pause()
         app.vault_session = open_vault(path)
         await app.push_screen(VaultBrowserScreen())
         await pilot.pause()
         yield app, pilot
         # Like the real app: first it stops reading the keys, and then it closes the screens
-        app.exit()
+        HypnosApp.exit(app)  # some tests change `app.exit`
         assert app._task is not None
         await app._task
 

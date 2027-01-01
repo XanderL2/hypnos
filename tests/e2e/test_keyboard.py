@@ -11,11 +11,13 @@ from helpers import (
     prompt_is_open,
     unlock,
     wait,
+    wait_until,
     write,
 )
 
 from features.help import HelpScreen
 from features.vault_browser import VaultBrowserScreen
+from main import HypnosApp
 
 
 async def test_shortcuts_are_text_while_typing(app):
@@ -129,3 +131,12 @@ async def test_keys_without_a_shortcut_do_nothing(vault_path):
         await pilot.press("a", "n", "N", "ctrl+g")
         await pilot.pause()
         assert messages(app) == []
+
+
+async def test_q_waits_a_moment_for_another_key(empty_vault, monkeypatch):
+    """With the real clock."""
+    monkeypatch.setattr(HypnosApp, "SEQUENCE_TIMEOUT", 0.3)
+    async with open_browser(empty_vault) as (app, pilot):
+        await pilot.press("q")
+        await wait_until(lambda: app.vault_session is None)
+        assert app.vault_session is None

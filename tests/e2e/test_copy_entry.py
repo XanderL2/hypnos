@@ -8,6 +8,7 @@ import pytest
 from helpers import (
     SAVE,
     click,
+    end_wait,
     messages,
     open_browser,
     press_together,
@@ -196,56 +197,54 @@ async def test_an_error_while_copying_does_not_have_the_password(
 # ── Removed after a while ──────────────────────────────────────────
 
 
-@pytest.fixture
-def quick_clear(monkeypatch):
-    monkeypatch.setattr(HypnosApp, "CLIPBOARD_SECONDS", 0.6)
+async def end_copy_time(app) -> None:
+    await end_wait(app, HypnosApp.CLIPBOARD_SECONDS)
 
 
-@pytest.mark.usefixtures("quick_clear")
-async def test_it_is_removed_after_a_while(vault_path, clipboard):
-    async with open_browser(vault_path) as (_app, pilot):
+async def test_it_is_removed_after_a_while(vault_path, clipboard, monkeypatch):
+    """With the real clock."""
+    monkeypatch.setattr(HypnosApp, "CLIPBOARD_SECONDS", 0.3)
+    async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
-        assert clipboard.text != ""
-        await pilot.pause(0.9)
+        assert "Password copied!" in messages(app)[0]
+        await wait_until(lambda: clipboard.text == "")
         assert clipboard.text == ""
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_copying_again_starts_the_time_again(vault_path, clipboard):
-    async with open_browser(vault_path) as (_app, pilot):
+    async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
-        await pilot.pause(0.4)
+        [first_time] = [t for t in app._timers if t._interval == app.CLIPBOARD_SECONDS]
         await pilot.press("Y")
-        await pilot.pause(0.4)
+        assert first_time._callback is not None
+        app.call_later(first_time._callback)
+        await pilot.pause()
         assert clipboard.text == "ana"
-        await pilot.pause(0.5)
+        await end_copy_time(app)
         assert clipboard.text == ""
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_what_the_user_copies_later_is_not_removed(vault_path, clipboard):
-    async with open_browser(vault_path) as (_app, pilot):
+    async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
         clipboard.text = "from another program"
-        await pilot.pause(0.9)
+        await end_copy_time(app)
     assert clipboard.text == "from another program"
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_an_empty_clipboard_is_not_an_error(vault_path, clipboard):
     async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
         clipboard.text = ""
-        await pilot.pause(0.9)
+        await end_copy_time(app)
         assert app.is_running
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_it_is_removed_after_locking_too(vault_path, clipboard):
     async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y", "ctrl+l")
         assert app.vault_session is None
-        await pilot.pause(0.9)
+        await end_copy_time(app)
         assert clipboard.text == ""
 
 
@@ -265,13 +264,12 @@ async def test_closing_without_copying_does_not_touch_the_clipboard(
     assert clipboard.text == "from another program"
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_without_a_clipboard_the_terminal_copies_it(vault_path, clipboard):
     clipboard.is_broken = True
     async with open_browser(vault_path) as (app, pilot):
         await pilot.press("Y")
         assert app.clipboard == "ana"
-        await pilot.pause(0.9)
+        await end_copy_time(app)
         assert app.clipboard == ""
 
 
@@ -292,27 +290,27 @@ def sent_to_terminal(monkeypatch):
     return texts
 
 
-@pytest.mark.usefixtures("quick_clear")
 @pytest.mark.parametrize("name", ["paste", "clear"])
 async def test_it_tries_again_if_the_clipboard_is_busy(
     vault_path, clipboard, monkeypatch, name
 ):
-    monkeypatch.setattr(HypnosApp, "CLEAR_AGAIN_SECONDS", 0.1)
-    async with open_browser(vault_path) as (_app, pilot):
+    monkeypatch.setattr(HypnosApp, "CLEAR_AGAIN_SECONDS", 0.01)
+    async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
         clipboard.fail_next = [name, name]
-        await pilot.pause(1.2)
+        await end_copy_time(app)
+        await wait_until(lambda: clipboard.text == "")
         assert clipboard.fail_next == []
         assert clipboard.text == ""
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_it_says_if_it_can_not_be_cleared(vault_path, clipboard, monkeypatch):
     monkeypatch.setattr(HypnosApp, "CLEAR_AGAIN_SECONDS", 0.01)
     async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
         clipboard.fail_next = ["clear"] * 11
-        await pilot.pause(1.2)
+        await end_copy_time(app)
+        await wait_until(lambda: len(messages(app)) == 2)
         assert "could not be cleared" in messages(app)[-1]
         assert clipboard.text != ""
     assert clipboard.text == ""  # the last try, when closing
@@ -325,33 +323,30 @@ async def test_closing_tries_again_if_the_clipboard_is_busy(vault_path, clipboar
     assert clipboard.text == ""
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_the_first_copy_is_removed_if_the_second_one_fails(
     vault_path, clipboard, sent_to_terminal
 ):
-    async with open_browser(vault_path) as (_app, pilot):
+    async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
         clipboard.fail_next = ["copy"]
         await pilot.press("Y")
         assert sent_to_terminal == ["ana"]
-        await pilot.pause(0.9)
+        await end_copy_time(app)
         assert clipboard.text == ""
         assert sent_to_terminal == ["ana", " "]
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_the_terminal_is_cleared_if_only_the_first_copy_was_there(
     vault_path, clipboard, sent_to_terminal
 ):
     async with open_browser(vault_path) as (app, pilot):
         clipboard.fail_next = ["copy"]
         await pilot.press("y", "Y")
-        await pilot.pause(0.9)
+        await end_copy_time(app)
         assert sent_to_terminal == ["s3cret-pässword", " "]
         assert clipboard.text == app.clipboard == ""
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_what_the_user_copies_in_the_app_is_not_removed(
     vault_path, clipboard, sent_to_terminal
 ):
@@ -359,19 +354,18 @@ async def test_what_the_user_copies_in_the_app_is_not_removed(
     async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
         app.copy_to_clipboard("of the user")
-        await pilot.pause(0.9)
+        await end_copy_time(app)
         assert app.clipboard == "of the user"
         assert sent_to_terminal[-1] == "of the user"
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_the_terminal_is_cleared_after_locking(
     vault_path, clipboard, sent_to_terminal
 ):
     clipboard.is_broken = True
-    async with open_browser(vault_path) as (_app, pilot):
+    async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y", "ctrl+l")
-        await pilot.pause(0.9)
+        await end_copy_time(app)
         assert sent_to_terminal[-1] == " "
 
 
@@ -394,7 +388,6 @@ async def test_the_app_works_without_the_library(vault_path, monkeypatch):
         assert app.clipboard == "ana"
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_a_late_end_of_the_first_copy_does_not_remove_the_second(
     vault_path, clipboard
 ):
@@ -406,14 +399,13 @@ async def test_a_late_end_of_the_first_copy_does_not_remove_the_second(
         assert clipboard.text == "ana"
 
 
-@pytest.mark.usefixtures("quick_clear")
 async def test_other_line_ends_are_still_our_text(kp, empty_vault, clipboard):
     kp.add_entry(kp.root_group, "a", "", "one\ntwo")
     kp.save()
-    async with open_browser(empty_vault) as (_app, pilot):
+    async with open_browser(empty_vault) as (app, pilot):
         await pilot.press("y")
         clipboard.text = "one\r\ntwo"
-        await pilot.pause(0.9)
+        await end_copy_time(app)
         assert clipboard.text == ""
 
 
