@@ -40,7 +40,7 @@ add_to_path() {
         bash-Darwin) config="$HOME/.bash_profile" ;;
         bash-*) config="$HOME/.bashrc" ;;
         *)
-            echo "Done. Add $BIN_DIR to your PATH, and then run: hypnos"
+            echo "Done. Add $BIN_DIR to your PATH, open a new terminal and run: hypnos"
             return
             ;;
     esac
@@ -49,7 +49,6 @@ add_to_path() {
         printf '\n# Hypnos\n%s\n' "$line" >> "$config"
         echo "Added $BIN_DIR to your PATH, in $config."
     fi
-    echo "Done. Open a new terminal and run: hypnos"
 }
 
 main() {
