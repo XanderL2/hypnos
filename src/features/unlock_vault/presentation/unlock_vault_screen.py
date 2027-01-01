@@ -166,7 +166,7 @@ class UnlockVaultScreen(Screen):
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         self.query_one(UnlockForm).use_vault(event.item.name)  # pyright: ignore[reportArgumentType]
 
-    def action_toggle_visibility(self) -> None:
+    def action_toggle_password(self) -> None:
         self.query_one(UnlockForm).toggle_password_visibility()
 
     def action_lock(self) -> None:

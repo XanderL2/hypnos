@@ -84,7 +84,7 @@ async def test_odd_data_from_other_programs_is_shown(kp, empty_vault):
         assert row_titles(app) == ["All", "", "Same", "Same"]
         assert text_of(app, "#title") == "(no title)"
 
-        await pilot.press("j", "v")
+        await pilot.press("j", "V")
         await pilot.pause()
         assert text_of(app, "#title") == "one\ntwo [/b]"
         assert text_of(app, "#password") == "a[/p]\nb"

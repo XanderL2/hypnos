@@ -27,10 +27,10 @@ async def test_a_long_password_is_seen_complete(kp, empty_vault, size):
     kp.add_entry(kp.root_group, "Webmail", "ana", LONG)
     kp.save()
     async with open_browser(empty_vault, size=size) as (app, pilot):
-        await pilot.press("v")
+        await pilot.press("V")
         await pilot.pause()
         assert drawn(app, app.screen.query_one("#password", PasswordText)) == LONG
-        await pilot.press("v")
+        await pilot.press("V")
         await pilot.pause()
         assert app.screen.query_one("#password", PasswordText).region.height == 1
 
@@ -72,7 +72,7 @@ async def test_the_texts_that_were_drawn_do_not_stay_in_memory(kp, empty_vault):
     kp.add_entry(kp.root_group, "Webmail", "ana", LONG)
     kp.save()
     async with open_browser(empty_vault) as (app, pilot):
-        await pilot.press("v")
+        await pilot.press("V")
         await pilot.pause()
         cached_cell_len(LONG)
         app.close_vault_session()

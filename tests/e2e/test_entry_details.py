@@ -48,6 +48,39 @@ async def test_the_notes_are_hidden_like_the_password(show):
         assert text_of(app, "EntryDetails #notes") == HIDDEN_PASSWORD
 
 
+async def test_it_says_how_to_see_the_password(show):
+    async with show() as (app, pilot):
+        hint = "EntryDetails #password-field .field--hint"
+        assert text_of(app, hint) == "V to see it"
+        await pilot.press("V")
+        assert text_of(app, hint) == ""
+        await pilot.press("V")
+        assert text_of(app, hint) == "V to see it"
+
+
+async def test_without_a_password_there_is_nothing_to_see(kp, empty_vault):
+    kp.add_entry(kp.root_group, "Mail", "ana", "")
+    kp.save()
+    async with open_browser(empty_vault) as (app, _):
+        assert text_of(app, "EntryDetails #password-field .field--hint") == ""
+
+
+async def test_the_password_and_the_notes_are_shown_apart(show):
+    async with show(notes="a note") as (app, pilot):
+        seen = []
+        for key in ("v", "V", "v", "V"):
+            await pilot.press(key)
+            seen.append(
+                [text_of(app, f"EntryDetails #{x}") for x in ("notes", "password")]
+            )
+        assert seen == [
+            ["a note", HIDDEN_PASSWORD],
+            ["a note", "secret"],
+            [HIDDEN_PASSWORD, "secret"],
+            [HIDDEN_PASSWORD, HIDDEN_PASSWORD],
+        ]
+
+
 @pytest.mark.parametrize("notes", ["x" * 100_000, "line\n" * 5_000])
 async def test_very_long_notes_show_only_the_start(show, notes):
     async with show(notes=notes) as (app, pilot):
@@ -126,15 +159,16 @@ async def test_the_next_entry_is_seen_from_the_top_and_hidden(kp, empty_vault):
         kp.add_entry(kp.root_group, name, "ana", "secret", notes="a line\n" * 30)
     kp.save()
     async with open_browser(empty_vault, size=(80, 24)) as (app, pilot):
-        await pilot.press("v", "ctrl+d", "j")
+        await pilot.press("v", "V", "ctrl+d", "j")
         await pilot.pause()
         assert app.screen.query_one("EntryDetails").scroll_y == 0
         assert text_of(app, "EntryDetails #notes") == HIDDEN_PASSWORD
+        assert text_of(app, "EntryDetails #password") == HIDDEN_PASSWORD
 
 
 async def test_the_recycle_bin_hides_what_was_shown(show):
     async with show(notes="a note") as (app, pilot):
-        await pilot.press("v", "0", "escape")
+        await pilot.press("v", "V", "0", "escape")
         app.screen.query_one("GroupTree").focus()
         app.screen.query_one("GroupTree").index = 0
         await pilot.pause()

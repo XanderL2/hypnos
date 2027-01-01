@@ -74,12 +74,13 @@ class EntryDetails(VerticalScroll, can_focus=False):
         super().__init__(**kwargs)
         self._entry: Entry | None = None
         self._password_is_visible = False
+        self._notes_are_visible = False
 
     def compose(self) -> ComposeResult:
         yield Label(id="title", markup=False)
         yield Label("no group · i to choose one", id="no-group")
         yield Field("Username", Label(id="username", markup=False))
-        with Field("Password"):
+        with Field("Password", id="password-field"):
             yield PasswordText(id="password")
             yield StrengthBar()
         yield Field("URL", Label(id="url", markup=False))
@@ -104,13 +105,17 @@ class EntryDetails(VerticalScroll, can_focus=False):
         self._update_expiry_date(entry.expires_on)
         self.hide_password_and_notes()
 
-    def toggle_password_visibility(self) -> None:
-        """The notes too."""
+    def toggle_password(self) -> None:
         self._password_is_visible = not self._password_is_visible
+        self._update_hidden_texts()
+
+    def toggle_notes(self) -> None:
+        self._notes_are_visible = not self._notes_are_visible
         self._update_hidden_texts()
 
     def hide_password_and_notes(self) -> None:
         self._password_is_visible = False
+        self._notes_are_visible = False
         self._update_hidden_texts()
 
     def _update_expiry_date(self, expires_on: date | None) -> None:
@@ -132,16 +137,22 @@ class EntryDetails(VerticalScroll, can_focus=False):
     def _update_hidden_texts(self) -> None:
         entry = self._entry
         password_text = self.query_one(PasswordText)
+        password_field = self.query_one("#password-field", Field)
         notes_label = self.query_one("#notes", Label)
         notes_field = self.query_one("#notes-field", Field)
 
         if entry is not None and self._password_is_visible:
             password_text.value = entry.password or "—"
-            notes_label.update(self._start_of_notes())
-            notes_field.set_hint("")
+            password_field.set_hint("")
         else:
             is_empty = entry is None or not entry.password
             password_text.value = "—" if is_empty else HIDDEN_PASSWORD
+            password_field.set_hint("" if is_empty else "V to see it")
+
+        if self._notes_are_visible:
+            notes_label.update(self._start_of_notes())
+            notes_field.set_hint("")
+        else:
             notes_label.update(HIDDEN_PASSWORD)
             notes_field.set_hint("v to see them")
 

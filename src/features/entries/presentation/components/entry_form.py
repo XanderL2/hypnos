@@ -320,7 +320,7 @@ class EntryForm(VerticalScroll, can_focus=False):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "show-password":
-            self.action_toggle_visibility()
+            self.action_toggle_password()
 
     def action_generate_password(self) -> None:
         if not (self.is_attached and self.screen.is_active):  # just saved or closed
@@ -328,8 +328,8 @@ class EntryForm(VerticalScroll, can_focus=False):
         self.password = generate_password()
         self.notify("New password generated.")
 
-    def action_toggle_visibility(self) -> None:
-        """`v`, like in the other screens."""
+    def action_toggle_password(self) -> None:
+        """`V`, like in the other screens."""
         box = self.query_one("#password", PasswordBox)
         box.password = not box.password
         self.query_one("#show-password", ActionButton).label = (

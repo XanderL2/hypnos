@@ -243,10 +243,15 @@ class VaultBrowserScreen(Screen):
         half_page = max(1, details.size.height // 2)
         details.scroll_relative(y=direction * half_page, animate=False)
 
-    def action_toggle_visibility(self) -> None:
+    def action_toggle_password(self) -> None:
         details = self.query_one(EntryDetails)
         if details.display:  # not while the recycle bin is open
-            details.toggle_password_visibility()
+            details.toggle_password()
+
+    def action_toggle_notes(self) -> None:
+        details = self.query_one(EntryDetails)
+        if details.display:
+            details.toggle_notes()
 
     def action_lock(self) -> None:
         self.app.pop_screen()

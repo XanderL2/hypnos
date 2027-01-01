@@ -95,9 +95,13 @@ EFFECTS: dict[tuple[str, str, str], list[tuple[list[str], Callable[[Any], bool]]
     ("Entries", "Y", "Copy username"): [
         (["Y"], lambda app: app.copied.text == "user-one")
     ],
-    ("Entries", "v", "Show / hide"): [
-        (["v"], lambda app: text_of(app, "EntryDetails #password") == "password-one"),
-        (["v"], lambda app: "password" not in text_of(app, "EntryDetails #password")),
+    ("Entries", "v", "Show notes"): [
+        (["v"], lambda app: "•" not in text_of(app, "EntryDetails #notes")),
+        (["v"], lambda app: "•" in text_of(app, "EntryDetails #notes")),
+    ],
+    ("Entries", "V", "Show password"): [
+        (["V"], lambda app: text_of(app, "EntryDetails #password") == "password-one"),
+        (["V"], lambda app: "password" not in text_of(app, "EntryDetails #password")),
     ],
     ("Entries", "^d ^u", "Scroll details"): [
         (
@@ -129,9 +133,9 @@ EFFECTS: dict[tuple[str, str, str], list[tuple[list[str], Callable[[Any], bool]]
     ("New / edit entry", "enter", "Save, in a box"): [
         (["X", "enter"], lambda app: "oneX" in titles(app))
     ],
-    ("New / edit entry", "esc v", "Show / hide"): [
-        (["escape", "v"], lambda app: not password_box(app).password),
-        (["v"], lambda app: password_box(app).password),
+    ("New / edit entry", "esc V", "Show password"): [
+        (["escape", "V"], lambda app: not password_box(app).password),
+        (["V"], lambda app: password_box(app).password),
     ],
     ("New / edit entry", "esc :w", "Save"): [
         (["X", "escape", ":", "w", "enter"], lambda app: "oneX" in titles(app))

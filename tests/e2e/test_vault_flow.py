@@ -223,7 +223,7 @@ async def test_holding_enter_to_create_shows_no_error(app, home, way):
 
 async def test_the_password_of_a_new_vault_is_hidden(app, home):
     async with app.run_test(size=(140, 45)) as pilot:
-        await pilot.press("escape", "v")
+        await pilot.press("escape", "V")
         assert not app.screen.query_one(PASSWORD_BOX, TextInput).password
         await create_vault(pilot, "new", home)
         assert app.screen.query_one(PASSWORD_BOX, TextInput).password

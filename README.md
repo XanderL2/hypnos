@@ -35,7 +35,7 @@ Hypnos keeps your passwords in an encrypted `.kdbx` file on your computer. It is
 - The vault **locks itself after 5 minutes** without keys or mouse.
 - Copied passwords and usernames **leave the clipboard after 20 seconds**.
 - If another program changed the vault, Hypnos **does not overwrite it**.
-- Passwords are hidden until you ask to see them.
+- Passwords and notes are hidden until you ask to see them.
 - Your master password is never saved. **If you forget it, nobody can open your vault.**
 
 Hypnos can't protect you if there is a virus on your computer. It does not support key files yet.
@@ -104,7 +104,7 @@ The keyboard is based on Vim. There are two modes, and the bar at the bottom sho
 | `i` | Edit the entry |
 | `r` | Rename the group |
 | `y` `Y` | Copy the password / the username |
-| `v` | Show or hide the password |
+| `v` `V` | Show or hide the notes / the password |
 | `dd` | Delete |
 | `0` | Open the recycle bin |
 | `ctrl+g` | New random password, in the entry window |

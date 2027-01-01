@@ -190,7 +190,7 @@ async def test_nothing_can_give_orders_to_the_terminal(app, home, monkeypatch):
         app.vault_session = open_vault(path)
         app.push_screen(VaultBrowserScreen())
         await look()
-        for keys in ("j", "enter", "v", "r", "escape", "escape", "0"):
+        for keys in ("j", "enter", "v", "V", "r", "escape", "escape", "0"):
             await pilot.press(keys)
             await look()
         app.notify(f"\x9b {path}")

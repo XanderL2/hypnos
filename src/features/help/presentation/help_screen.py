@@ -30,7 +30,8 @@ SHORTCUT_GROUPS = [
             ("i", "Edit"),
             ("y", "Copy password"),
             ("Y", "Copy username"),
-            ("v", "Show / hide"),
+            ("v", "Show notes"),
+            ("V", "Show password"),
             ("^d ^u", "Scroll details"),
             ("dd", "Delete"),
         ],
@@ -58,7 +59,7 @@ SHORTCUT_GROUPS = [
         [
             ("^g", "New password"),
             ("enter", "Save, in a box"),
-            ("esc v", "Show / hide"),
+            ("esc V", "Show password"),
             ("esc :w", "Save"),
         ],
     ),

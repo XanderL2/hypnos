@@ -230,7 +230,7 @@ async def test_the_password_is_hidden_until_you_ask_to_see_it(entry, empty_vault
         button = app.screen.query_one("#show-password", Button)
         assert (box.password, str(button.label)) == (True, "show")
 
-        await pilot.press("escape", "v")
+        await pilot.press("escape", "V")
         assert (box.password, str(button.label)) == (False, "hide")
 
 
