@@ -19,6 +19,7 @@ from helpers import (
     session_of,
     text_of,
     type_together,
+    wait_until,
 )
 from textual.widgets import Input, Select, TextArea
 
@@ -155,6 +156,7 @@ async def test_saving_twice_creates_only_one_entry(empty_vault):
     async with open_browser(empty_vault) as (app, pilot):
         await fill(app, pilot, title="New")
         type_together(app, *SAVE, *SAVE[1:], "enter")
+        await wait_until(lambda: messages(app))
         await asyncio.sleep(0.5)
 
         assert [e.title for e in root_of(empty_vault).entries] == ["New"]
@@ -182,7 +184,7 @@ async def test_what_is_typed_just_before_saving_is_saved(empty_vault, box):
         app.start_editing(app.screen.query_one(f"#{box}"))
         await pilot.pause()
         type_together(app, "a", "b", *SAVE)
-        await asyncio.sleep(0.5)
+        await wait_until(lambda: messages(app))
 
         assert messages(app) == ["Entry created!"]
 

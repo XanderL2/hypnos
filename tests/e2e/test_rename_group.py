@@ -101,7 +101,8 @@ async def test_the_window_does_not_close_because_of_an_older_q(vault_with):
     async with open_browser(vault_with("Mail")) as (app, pilot):
         await go_to_first_group(app, pilot)
         await pilot.press("q", "r")
-        await asyncio.sleep(0.7)
+        await wait_until(lambda: app.vault_session is None)
+        await asyncio.sleep(0.2)
         assert not isinstance(app.screen, VaultBrowserScreen)
         assert app.vault_session is None  # `q` closed the vault first, like with `O`
 
@@ -266,6 +267,7 @@ async def test_enter_twice_renames_once(vault_with):
     async with open_browser(vault_with("Mail")) as (app, pilot):
         await open_rename_window(app, pilot, "Work")
         press_together(app, "enter", "enter")
+        await wait_until(lambda: messages(app))
         await asyncio.sleep(0.4)
         assert messages(app) == ["Group renamed!"]
         assert isinstance(app.screen, VaultBrowserScreen)

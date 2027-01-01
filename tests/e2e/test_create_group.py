@@ -16,6 +16,7 @@ from helpers import (
     row_titles,
     session_of,
     text_of,
+    wait_until,
     write_group,
 )
 from textual import events
@@ -98,6 +99,7 @@ async def test_pressing_enter_twice_creates_only_one_group(empty_vault):
     async with open_browser(empty_vault) as (app, pilot):
         await write_group(app, pilot, "New")
         press_together(app, "enter", "enter")
+        await wait_until(lambda: messages(app))
         await asyncio.sleep(0.5)
 
         assert names(root_of(empty_vault).sub_groups) == ["New"]

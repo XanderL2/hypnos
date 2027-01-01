@@ -1,12 +1,19 @@
 """Copy the password (y) and the username (Y) of the selected entry."""
 
-import asyncio
 import os
 import signal
 import sys
 
 import pytest
-from helpers import SAVE, click, messages, open_browser, press_together, type_together
+from helpers import (
+    SAVE,
+    click,
+    messages,
+    open_browser,
+    press_together,
+    type_together,
+    wait_until,
+)
 from textual.widgets import Input
 
 from core.base_app import system_clipboard
@@ -423,6 +430,6 @@ async def test_closing_the_terminal_clears_the_clipboard(vault_path, clipboard, 
     async with open_browser(vault_path) as (app, pilot):
         await pilot.press("y")
         os.kill(os.getpid(), getattr(signal, name))
-        await asyncio.sleep(0.2)
+        await wait_until(lambda: app._exit and not clipboard.text)
         assert clipboard.text == ""
         assert app._exit
