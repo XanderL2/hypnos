@@ -1,34 +1,180 @@
 <div align="center">
 
-# Hypnos
+# 🌙 Hypnos
 
-**A password manager for your terminal, inspired by Vim and compatible with KeePass.**
+### Your passwords, in your terminal
 
-[![CI](https://github.com/XanderL2/hypnos/actions/workflows/ci.yaml/badge.svg)](https://github.com/XanderL2/hypnos/actions/workflows/ci.yaml)
-![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
-![Linux, macOS and Windows](https://img.shields.io/badge/system-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
+A password manager inspired by **Vim** and compatible with **KeePass**.<br>
+No account, no server, no cloud.
 
-<!-- ![The vault browser of Hypnos](docs/images/browser.png) -->
+[![Release](https://img.shields.io/github/v/release/XanderL2/hypnos?style=flat-square&label=release&color=b8a6ff&labelColor=151922)](https://github.com/XanderL2/hypnos/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/XanderL2/hypnos/ci.yaml?branch=main&style=flat-square&label=tests&labelColor=151922)](https://github.com/XanderL2/hypnos/actions/workflows/ci.yaml)
+![Linux, macOS and Windows](https://img.shields.io/badge/system-Linux%20%7C%20macOS%20%7C%20Windows-7cc4ff?style=flat-square&labelColor=151922)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-7ee0c3?style=flat-square&labelColor=151922)](LICENSE)
+
+[**Install**](#installation) · [**First steps**](#first-steps) · [**Shortcuts**](#shortcuts) · [**Security**](#security) · [**Development**](#development)
+
+<img src="docs/images/unlock.png" alt="The unlock screen of Hypnos, with the Dracula theme" width="850">
 
 </div>
 
-Hypnos keeps your passwords in an encrypted `.kdbx` file on your computer. It is the same format as KeePass, so you can open your vault with KeePassXC and other apps too. There is no account, no server and no cloud.
+---
+
+Hypnos keeps your passwords in an encrypted `.kdbx` file on your computer. It is the same format as KeePass, so you can open your vault with KeePassXC and other apps too.
 
 ## Features
 
-- **KeePass vaults:** create and open `.kdbx` files, with AES-256 or ChaCha20.
-- **Inspired by Vim:** move with `j` and `k`, delete with `dd`, search with `/` and save with `:w`. The mouse works too.
-- **Groups and entries:** with username, password, URL, notes and expiry date.
-- **Password generator:** strong random passwords with one shortcut.
-- **Search:** find any entry of the vault.
-- **Recycle bin:** restore what you deleted by mistake.
-- **Themes:** Hush, Nord, Dracula and Hush Light.
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>🔐 KeePass vaults</b><br>Create and open <code>.kdbx</code> files, with AES-256 or ChaCha20.</td>
+    <td width="50%" valign="top"><b>⌨️ Inspired by Vim</b><br>Move with <code>j</code> and <code>k</code>, delete with <code>dd</code>, save with <code>:w</code>. The mouse works too.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>🗂️ Groups and entries</b><br>With username, password, URL, notes and expiry date.</td>
+    <td width="50%" valign="top"><b>🎲 Password generator</b><br>Strong random passwords with one shortcut.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>🔎 Search</b><br>Find any entry of the vault.</td>
+    <td width="50%" valign="top"><b>♻️ Recycle bin</b><br>Restore what you deleted by mistake.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>⏱️ Automatic lock</b><br>The vault locks itself after 5 minutes without keys or mouse.</td>
+    <td width="50%" valign="top"><b>🎨 Themes</b><br>Hush, Nord, Dracula and Hush Light.</td>
+  </tr>
+</table>
 
-<!--
-| Unlock | Edit an entry |
+## Screenshots
+
+<div align="center">
+
+**All your entries, with the details on the right**
+
+<img src="docs/images/browser.png" alt="A vault open in Hypnos, with its groups, its entries and the details of one entry. Nord theme" width="850">
+
+<br>
+
+**Edit an entry and see how strong its password is**
+
+<img src="docs/images/entry.png" alt="The window to edit an entry, with the strength of its password. Dracula theme" width="850">
+
+</div>
+
+## Installation
+
+You don't need Python or administrator permissions. Hypnos works on macOS (Apple Silicon), Linux (x64) and Windows (x64).
+
+The same command **installs and updates** Hypnos.
+
+### macOS and Linux
+
+Run this in your terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/XanderL2/hypnos/main/install.sh | sh
+```
+
+### Windows
+
+Run this in **PowerShell**. It does not work in the Command Prompt (`cmd`):
+
+```powershell
+irm https://raw.githubusercontent.com/XanderL2/hypnos/main/install.ps1 | iex
+```
+
+### Open Hypnos
+
+Open a **new** terminal and run:
+
+```bash
+hypnos
+```
+
+> [!NOTE]
+> The first time can be slow on macOS, because the system checks the app.
+
+The installer checks the SHA-256 of the download. You can also download the files from the [releases page](https://github.com/XanderL2/hypnos/releases).
+
+### Update
+
+Close Hypnos and run the [install command](#installation) of your system again. It replaces the app with the latest version. Your vaults and settings stay the same.
+
+## Uninstall
+
+Close Hypnos first.
+
+> [!NOTE]
+> These commands **do not delete your vaults**: your `.kdbx` files stay where you saved them.
+
+### macOS and Linux
+
+```bash
+rm -r ~/.local/share/hypnos
+rm ~/.local/bin/hypnos
+```
+
+The installer may have added two lines to `~/.zshrc`, `~/.bashrc` or `~/.bash_profile`: `# Hypnos` and the `PATH` line below it. You can delete them if no other program uses `~/.local/bin`.
+
+### Windows
+
+Run this in **PowerShell**:
+
+```powershell
+Remove-Item "$env:LOCALAPPDATA\Programs\hypnos" -Recurse
+```
+
+The folder stays in your user `Path`. It does nothing, but you can remove it in "Edit environment variables for your account".
+
+<details>
+<summary><b>Delete the settings too</b> (optional)</summary>
+
+Hypnos keeps its settings and the list of recent vaults in another folder:
+
+| System | Command |
 | --- | --- |
-| ![Unlock screen](docs/images/unlock.png) | ![Window to edit an entry](docs/images/edit.png) |
--->
+| macOS | `rm -r ~/Library/Application\ Support/password_manager` |
+| Linux | `rm -r ~/.local/share/password_manager` |
+| Windows (PowerShell) | `Remove-Item "$env:LOCALAPPDATA\password_manager" -Recurse` |
+
+</details>
+
+## First steps
+
+1. Open Hypnos and create a vault, or write the path of one that you already have.
+2. Press <kbd>O</kbd> to create a group and <kbd>o</kbd> to create an entry.
+3. Press <kbd>y</kbd> to copy the password of the selected entry.
+4. Press <kbd>?</kbd> to see all the shortcuts.
+
+## Shortcuts
+
+There are two modes, like in Vim, and the bar at the bottom shows the current one:
+
+- **NORMAL:** the keys are shortcuts.
+- **INSIDE:** you write in a text box. Press <kbd>esc</kbd> to go back to NORMAL.
+
+| Move | |
+| --- | --- |
+| <kbd>j</kbd> <kbd>k</kbd> | Down / up |
+| <kbd>enter</kbd> <kbd>esc</kbd> | Go inside / leave |
+| <kbd>gg</kbd> <kbd>G</kbd> | Top / bottom |
+| <kbd>/</kbd> | Search |
+
+| Entries and groups | |
+| --- | --- |
+| <kbd>o</kbd> <kbd>O</kbd> | New entry / new group |
+| <kbd>i</kbd> | Edit the entry |
+| <kbd>r</kbd> | Rename the group |
+| <kbd>y</kbd> <kbd>Y</kbd> | Copy the password / the username |
+| <kbd>v</kbd> <kbd>V</kbd> | Show or hide the notes / the password |
+| <kbd>dd</kbd> | Delete |
+| <kbd>0</kbd> | Open the recycle bin |
+| <kbd>ctrl</kbd>+<kbd>g</kbd> | New random password, in the entry window |
+
+| App | |
+| --- | --- |
+| <kbd>ctrl</kbd>+<kbd>l</kbd> | Lock the vault |
+| <kbd>:set</kbd> | Settings |
+| <kbd>?</kbd> | Help |
+| <kbd>q</kbd> <kbd>:q!</kbd> | Close / quit |
 
 ## Security
 
@@ -36,82 +182,12 @@ Hypnos keeps your passwords in an encrypted `.kdbx` file on your computer. It is
 - Copied passwords and usernames **leave the clipboard after 20 seconds**.
 - If another program changed the vault, Hypnos **does not overwrite it**.
 - Passwords and notes are hidden until you ask to see them.
-- Your master password is never saved. **If you forget it, nobody can open your vault.**
+- Your master password is never saved.
+
+> [!WARNING]
+> If you forget your master password, **nobody can open your vault**.
 
 Hypnos can't protect you if there is a virus on your computer. It does not support key files yet.
-
-## Installation
-
-You don't need Python. Download the file for your system from the [releases page](https://github.com/XanderL2/hypnos/releases):
-
-| System | File |
-| --- | --- |
-| Linux (x64) | `hypnos-Linux-X64.tar.gz` |
-| macOS (Apple Silicon) | `hypnos-macOS-ARM64.tar.gz` |
-| Windows (x64) | `hypnos-Windows-X64.tar.gz` |
-
-To check your download, compare its SHA-256 with the one in `checksums.txt`.
-
-### Linux and macOS
-
-Run this in the folder of the download. On Linux, change the name of the file:
-
-```bash
-tar -xzf hypnos-macOS-ARM64.tar.gz
-sudo mkdir -p /opt /usr/local/bin
-sudo mv hypnos /opt/hypnos
-sudo ln -s /opt/hypnos/hypnos /usr/local/bin/hypnos
-```
-
-On macOS, the app is not signed by Apple, so the system blocks it. After you check the SHA-256, allow it:
-
-```bash
-sudo xattr -dr com.apple.quarantine /opt/hypnos
-```
-
-Now run `hypnos` from any folder. The first time can be slow on macOS, because the system checks the app.
-
-### Windows
-
-```powershell
-tar -xzf hypnos-Windows-X64.tar.gz
-.\hypnos\hypnos.exe
-```
-
-To run it from any folder, add the `hypnos` folder to your `Path`.
-
-## First steps
-
-1. Open Hypnos and create a vault, or write the path of one that you already have.
-2. Press `O` to create a group and `o` to create an entry.
-3. Press `y` to copy the password of the selected entry.
-4. Press `?` to see all the shortcuts.
-
-## Shortcuts
-
-The keyboard is based on Vim. There are two modes, and the bar at the bottom shows the current one:
-
-- **NORMAL:** the keys are shortcuts.
-- **INSIDE:** you write in a text box. Press `esc` to go back to NORMAL.
-
-| Key | Action |
-| --- | --- |
-| `j` `k` | Move down / up |
-| `enter` / `esc` | Go inside / leave |
-| `gg` `G` | Top / bottom |
-| `/` | Search |
-| `o` `O` | New entry / new group |
-| `i` | Edit the entry |
-| `r` | Rename the group |
-| `y` `Y` | Copy the password / the username |
-| `v` `V` | Show or hide the notes / the password |
-| `dd` | Delete |
-| `0` | Open the recycle bin |
-| `ctrl+g` | New random password, in the entry window |
-| `ctrl+l` | Lock the vault |
-| `:set` | Settings |
-| `?` | Help |
-| `q` `:q!` | Close / quit |
 
 ## Development
 
@@ -155,7 +231,8 @@ ruff check --fix src tests
 ruff format src tests
 ```
 
-### Build the executable
+<details>
+<summary><b>Build the executable</b></summary>
 
 You need the development dependencies. The build works only for the system where you run it: Linux, macOS or Windows.
 
@@ -179,7 +256,10 @@ On Windows it is `dist\hypnos\hypnos.exe`. The executable needs the other files 
 | `--optimize 1` | Removes the debug code of Python |
 | `--noupx` | Does not compress the files on Windows, because it can break them |
 
-### Tests
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
 
 > **Status:** all the tests pass. If one fails, the last change broke something.
 
@@ -225,6 +305,8 @@ pytest -v
 - Use only test vaults and test passwords, never real ones.
 - If you find an error, write a test first. Then fix the code.
 - Do not change a test only to make it pass.
+
+</details>
 
 ## Thanks
 
